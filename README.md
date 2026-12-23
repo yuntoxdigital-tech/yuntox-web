@@ -57,6 +57,9 @@ The first browser run needs `pnpm exec playwright install chromium`.
    registration are confirmed; the rest are marked as assumptions.
 3. Adjust the `http-*` adapters in each feature's `data` folder. Screens and domain rules do not change.
 
+Payment, evidence, signatures and the other person's answer are simulated only in `demo` mode; `http` mode hides
+them until their providers are connected.
+
 ## Structure
 
 ```
