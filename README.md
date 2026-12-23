@@ -14,7 +14,7 @@ Requires Node.js 22.14 or later and pnpm 11.
 
 ```bash
 pnpm install
-cp .env.example .env.local
+cp .env.example .env
 pnpm dev
 ```
 
@@ -32,23 +32,25 @@ closed. Agreements stay in the browser's local storage.
 
 ## Commands
 
-| Command         | What it does                                         |
-| --------------- | ---------------------------------------------------- |
-| `pnpm dev`      | Development server                                   |
-| `pnpm check`    | Format, lint, types, unit tests and production build |
-| `pnpm test`     | Unit tests (Vitest)                                  |
-| `pnpm test:e2e` | Browser tests (Playwright). Run `pnpm build` first   |
-| `pnpm format`   | Format every file                                    |
+| Command           | What it does                                         |
+| ----------------- | ---------------------------------------------------- |
+| `pnpm dev`        | Development server                                   |
+| `pnpm check`      | Format, lint, types, unit tests and production build |
+| `pnpm test`       | Unit tests (Vitest)                                  |
+| `pnpm test:digid` | DIGID sandbox, with credentials in `.env`            |
+| `pnpm test:e2e`   | Browser tests (Playwright). Run `pnpm build` first   |
+| `pnpm format`     | Format every file                                    |
 
 The first browser run needs `pnpm exec playwright install chromium`.
 
 ## Environment
 
-| Variable               | Purpose                                                              |
-| ---------------------- | -------------------------------------------------------------------- |
-| `NEXT_PUBLIC_API_MODE` | `demo` (default) or `http`. Read at build time                       |
-| `API_BASE_URL`         | Base URL of the API, for example `https://host/api/v1`. Server only  |
-| `NEXT_PUBLIC_SITE_URL` | Public origin, used for metadata and the sitemap. Read at build time |
+| Variable               | Purpose                                                               |
+| ---------------------- | --------------------------------------------------------------------- |
+| `NEXT_PUBLIC_API_MODE` | `demo` (default) or `http`. Read at build time                        |
+| `API_BASE_URL`         | Base URL of the API, for example `https://host/api/v1`. Server only   |
+| `DIGID_*`              | Electronic signature, see [docs/digid.md](docs/digid.md). Server only |
+| `NEXT_PUBLIC_SITE_URL` | Public origin, used for metadata and the sitemap. Read at build time  |
 
 ## Connecting the API
 
