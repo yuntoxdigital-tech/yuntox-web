@@ -52,6 +52,8 @@ export function useCancelSigning(folio: string) {
       referenceStore.remove(folio);
     },
     onSuccess: () => queryClient.setQueryData(sessionKey(folio), null),
+    // Shows who signed meanwhile, when that is why it failed.
+    onError: () => void queryClient.invalidateQueries({ queryKey: sessionKey(folio) }),
   });
 }
 

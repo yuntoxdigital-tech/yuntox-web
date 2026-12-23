@@ -85,6 +85,13 @@ export default defineConfig([
     files: ['src/shared/domain/**', 'src/shared/lib/**'],
     rules: forbid(noApp, noFramework),
   },
+  {
+    files: ['src/server/**'],
+    rules: forbid(noApp, {
+      group: ['react', 'react-dom', '@tanstack/*', '@/features/*', '@/shared/ui/*'],
+      message: 'Server code knows no screen and no feature.',
+    }),
+  },
   { files: ['src/server/**'], rules: { 'no-console': ['error', { allow: ['error'] }] } },
   globalIgnores(['.next/**', 'next-env.d.ts', 'playwright-report/**', 'test-results/**']),
 ]);

@@ -3,7 +3,7 @@
 import type { UseQueryResult } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import type { LoanTerms } from '@/shared/domain/loan';
-import type { SigningSession } from '@/shared/domain/signing';
+import type { SigningRequest, SigningSession } from '@/shared/domain/signing';
 import { Card } from '@/shared/ui/card';
 import { QueryState } from '@/shared/ui/query-state';
 import { PrepareSigningForm } from './prepare-signing-form';
@@ -15,6 +15,7 @@ interface DigidSigningCardProps {
   query: UseQueryResult<SigningSession | null>;
   folio: string;
   terms: LoanTerms;
+  creatorRole: SigningRequest['creatorRole'];
   expectedSigners: readonly ExpectedSigner[];
   isEnabled: boolean;
   /** Shown while no document has been prepared. */

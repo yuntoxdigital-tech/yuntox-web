@@ -7,6 +7,7 @@ import { createSigningService } from './service';
 /** example.com is reserved: nobody receives the invitation. */
 const request = signingRequestSchema.parse({
   folio: 'YTX-SANDBOX-1',
+  creatorRole: 'borrower',
   terms: {
     name: 'Prueba',
     principalCents: 1_000_000,

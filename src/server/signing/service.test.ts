@@ -1,7 +1,9 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { calculateQuote, type LoanTerms } from '@/shared/domain/loan';
 import type { SigningRequest } from '@/shared/domain/signing';
+import { createAgreementDocument } from './agreement-document';
 import { createSigningService } from './service';
+import { SigningStartedError } from './signing-started-error';
 
 const terms: LoanTerms = {
   name: 'Préstamo',
@@ -16,6 +18,7 @@ const terms: LoanTerms = {
 };
 const request: SigningRequest = {
   folio: 'YTX-2026-00477',
+  creatorRole: 'borrower',
   terms,
   signers: [
     { party: 'creator', name: 'Ana López', email: 'ana@example.com' },
@@ -87,8 +90,11 @@ it('prepares a document with a separate place for each person', async () => {
     [11, 'Ana López'],
     [12, 'Luis Pérez'],
   ]);
-  expect(places[1]?.y).toBeGreaterThan(Number(places[0]?.y));
-  expect(places[1]?.y).toBeLessThan(Number(places[1]?.altoPagina));
+  expect(places[1]?.ydoc).toBeGreaterThan(Number(places[0]?.ydoc));
+  expect(places[1]?.ydoc).toBeLessThan(Number(places[1]?.altoPagina));
+  // The documentation counts `y` from the start of the document.
+  const { y, ydoc, pagina, altoPagina } = places[1] ?? {};
+  expect(y).toBe((Number(pagina) - 1) * Number(altoPagina) + Number(ydoc));
 });
 
 it('does not leave a document open when preparing it fails', async () => {
@@ -102,6 +108,19 @@ it('invites the person of the given party only', async () => {
   await service.invite(reference, 'counterparty');
   expect(bodyOf('request_sign')).toMatchObject({ IdDocument: 99, IdSign: 12, email: true, whatsapp: false });
   await expect(service.invite(reference, 'guarantor')).rejects.toThrow();
+});
+
+it('never discards a document that somebody signed', async () => {
+  const { reference } = await service.prepare(request, quote.value);
+  await expect(service.cancel(reference)).rejects.toThrow(SigningStartedError);
+  expect(bodyOf('document/cancel')).toBeUndefined();
+});
+
+it('states who lends and who owes', async () => {
+  const { file } = await createAgreementDocument(request, quote.value);
+  const text = await file.text();
+  expect(text).toContain('Prestatario: Ana');
+  expect(text).toContain('Prestamista: Luis');
 });
 
 it.each([
