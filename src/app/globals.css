@@ -1,0 +1,87 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-navy: #100b68;
+  --color-primary: #2404bb;
+  --color-primary-hover: #1b038f;
+  --color-violet: #d9d5f4;
+  --color-field: #f2f1fc;
+  --color-canvas: #f8f7fd;
+  --color-line: #e7e5f4;
+  --color-control: #8a879f;
+  --color-ink: #18182a;
+  --color-muted: #5d5d72;
+  /* Decorative orange. White text on it fails WCAG AA, so text and buttons use accent-strong. */
+  --color-accent: #ee4900;
+  --color-accent-strong: #b8390a;
+  --color-accent-hover: #972e07;
+  --color-accent-soft: #fff1e9;
+  --color-accent-line: #ffd2c0;
+  --color-danger: #b3262b;
+  --color-danger-soft: #fdeeee;
+  --color-success: #12704a;
+  --color-success-soft: #e8f6ef;
+  --color-info: #075ba7;
+  --color-info-soft: #e9f3fc;
+
+  --radius-control: 0.75rem;
+  --radius-card: 1.25rem;
+  --shadow-card: 0 1px 2px rgb(16 11 104 / 0.04), 0 8px 24px -12px rgb(16 11 104 / 0.12);
+  --shadow-raised: 0 24px 60px -20px rgb(16 11 104 / 0.35);
+}
+
+@layer base {
+  html {
+    scroll-padding-top: 6rem;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-white font-sans text-ink antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply text-balance;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-primary;
+  }
+
+  button,
+  summary,
+  select,
+  [type='radio'],
+  [type='checkbox'] {
+    cursor: pointer;
+  }
+
+  :disabled {
+    cursor: not-allowed;
+  }
+
+  dialog::backdrop {
+    background: rgb(16 11 104 / 0.45);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
