@@ -1,0 +1,90 @@
+'use client';
+
+import { useState } from 'react';
+import { formatDate } from '@/shared/lib/dates';
+import { formatMoney } from '@/shared/lib/money';
+import { Button } from '@/shared/ui/button';
+import { Card } from '@/shared/ui/card';
+import { ConfirmDialog } from '@/shared/ui/dialog';
+import { Notice } from '@/shared/ui/notice';
+import { ProgressBar } from '@/shared/ui/progress-bar';
+import { canOperate, isRunning, nextInstallment } from '../domain/rules';
+import type { Agreement } from '../domain/types';
+import { useAgreementAction } from './use-agreement-action';
+
+export function PaymentTracker({ agreement }: { agreement: Agreement }) {
+  const action = useAgreementAction(agreement);
+  // Asking first also stops a double click from registering two installments.
+  const [isConfirming, setIsConfirming] = useState(false);
+  const closeConfirmation = () => setIsConfirming(false);
+  const { status, progress, quote } = agreement;
+  const next = nextInstallment(agreement);
+  const total = quote.installments.length;
+  const canAct = canOperate(agreement);
+
+  return (
+    <Card title="Seguimiento de pagos" description="Es un registro: YUNTOX no transfiere el dinero.">
+      <div className="space-y-5">
+        <ProgressBar
+          label={`${progress.paidInstallments} de ${total} cuotas registradas`}
+          value={progress.paidInstallments}
+          max={total}
+        />
+        {status === 'late' ? (
+          <Notice tone="error">Hay una cuota con atraso. No se han agregado penalizaciones.</Notice>
+        ) : null}
+        {status === 'settled' ? <Notice tone="success">El préstamo está liquidado.</Notice> : null}
+        {status === 'formalized' && canAct ? (
+          <Button
+            isLoading={action.isPending}
+            onClick={() => action.run({ type: 'confirmDisbursement' }, { success: 'Entrega registrada.' })}
+          >
+            Confirmar entrega del dinero
+          </Button>
+        ) : null}
+        {next && isRunning(agreement) ? (
+          <div className="space-y-4">
+            <p>
+              <span className="block text-sm text-muted">Próxima cuota · {formatDate(next.date)}</span>
+              <strong className="text-2xl font-extrabold tabular-nums">
+                {formatMoney(next.paymentCents)} MXN
+              </strong>
+            </p>
+            {canAct ? (
+              <div className="flex flex-wrap gap-3">
+                <Button onClick={() => setIsConfirming(true)}>Registrar cuota {next.number}</Button>
+                <ConfirmDialog
+                  isOpen={isConfirming}
+                  title={`¿Registrar la cuota ${next.number}?`}
+                  confirmLabel="Sí, registrar"
+                  isPending={action.isRunning('registerPayment')}
+                  onClose={closeConfirmation}
+                  onConfirm={() =>
+                    action.run(
+                      { type: 'registerPayment', installmentNumber: next.number },
+                      { success: `Cuota ${next.number} registrada.`, onDone: closeConfirmation },
+                    )
+                  }
+                >
+                  <p className="text-sm leading-relaxed text-muted">
+                    Se marcará como pagada la cuota de {formatMoney(next.paymentCents)} MXN. Este registro no
+                    se puede deshacer.
+                  </p>
+                </ConfirmDialog>
+                {status === 'active' ? (
+                  <Button
+                    variant="secondary"
+                    isLoading={action.isRunning('markLate')}
+                    onClick={() => action.run({ type: 'markLate' })}
+                  >
+                    Marcar con atraso
+                  </Button>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
+    </Card>
+  );
+}

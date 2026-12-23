@@ -1,0 +1,62 @@
+'use client';
+
+import { zodResolver } from '@hookform/resolvers/zod';
+import { useRouter } from 'next/navigation';
+import { useForm, useWatch } from 'react-hook-form';
+import { toast } from 'sonner';
+import { ROUTES } from '@/shared/config/routes';
+import { Button } from '@/shared/ui/button';
+import { PasswordField } from '@/shared/ui/field';
+import { Notice } from '@/shared/ui/notice';
+import { authGateway } from '../data/auth-gateway';
+import { newPasswordSchema } from '../domain/schemas';
+import { useAuthFlow } from './auth-flow';
+import { AuthHeading } from './auth-heading';
+import { describeAuthError } from './auth-messages';
+import { MissingStep } from './missing-step';
+import { PasswordChecklist } from './password-checklist';
+
+export function NewPasswordForm() {
+  const router = useRouter();
+  const { grant } = useAuthFlow();
+  const { register, control, handleSubmit, setError, formState } = useForm({
+    resolver: zodResolver(newPasswordSchema),
+    defaultValues: { password: '', confirmation: '' },
+  });
+  const { errors, isSubmitting } = formState;
+  const currentPassword = useWatch({ control, name: 'password' });
+  if (!grant) return <MissingStep href={ROUTES.recover} />;
+
+  const save = handleSubmit(async ({ password }) => {
+    try {
+      await authGateway.resetPassword(grant, password);
+      toast.success('Contraseña actualizada. Inicia sesión.');
+      router.replace(ROUTES.login);
+    } catch (error) {
+      setError('root', { message: describeAuthError(error) });
+    }
+  });
+
+  return (
+    <form noValidate onSubmit={save} className="space-y-5">
+      <AuthHeading title="Crea una contraseña nueva">Úsala la próxima vez que inicies sesión.</AuthHeading>
+      {errors.root ? <Notice tone="error">{errors.root.message}</Notice> : null}
+      <PasswordField
+        label="Contraseña nueva"
+        autoComplete="new-password"
+        {...register('password')}
+        error={errors.password?.message}
+      />
+      <PasswordChecklist password={currentPassword} />
+      <PasswordField
+        label="Confirma la contraseña"
+        autoComplete="new-password"
+        {...register('confirmation')}
+        error={errors.confirmation?.message}
+      />
+      <Button type="submit" fullWidth isLoading={isSubmitting}>
+        Guardar contraseña
+      </Button>
+    </form>
+  );
+}
