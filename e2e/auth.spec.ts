@@ -1,0 +1,62 @@
+import { expect, test } from '@playwright/test';
+import { signIn } from './support';
+
+test('sends guests to sign in and back to the page they wanted', async ({ page }) => {
+  await page.goto('/agreements?role=borrower');
+  await expect(page).toHaveURL(/\/login\?next=/);
+  await page.getByRole('button', { name: 'Usar cuenta de prueba' }).click();
+  await page.getByRole('button', { name: 'Iniciar sesión' }).click();
+  await expect(page).toHaveURL('/agreements?role=borrower');
+});
+
+test('never leaves the site after signing in', async ({ page }) => {
+  await page.goto('/login?next=//example.com');
+  await page.getByRole('button', { name: 'Usar cuenta de prueba' }).click();
+  await page.getByRole('button', { name: 'Iniciar sesión' }).click();
+  await expect(page).toHaveURL('/home');
+});
+
+test('rejects wrong credentials and signs out', async ({ page }) => {
+  await page.goto('/login');
+  await page.getByLabel('Número de celular').fill('5500000000');
+  await page.getByLabel('Contraseña', { exact: true }).fill('incorrecta');
+  await page.getByRole('button', { name: 'Iniciar sesión' }).click();
+  await expect(page.getByText('El número o la contraseña no coinciden.')).toBeVisible();
+
+  await signIn(page);
+  await page.getByRole('button', { name: 'Cerrar sesión' }).click();
+  await expect(page).toHaveURL('/');
+  await page.goto('/home');
+  await expect(page).toHaveURL(/\/login/);
+});
+
+test('creates an account and completes the profile', async ({ page }) => {
+  await page.goto('/register');
+  await page.getByRole('button', { name: 'Usar datos de prueba' }).click();
+  await page.getByRole('button', { name: 'Continuar' }).click();
+  const code = page.getByLabel('Código de verificación');
+  await code.fill('000000');
+  await page.getByRole('button', { name: 'Verificar' }).click();
+  await expect(page.getByText('El código no es correcto')).toBeVisible();
+  await code.fill('842915');
+  await page.getByRole('button', { name: 'Verificar' }).click();
+  await page.getByRole('link', { name: 'Completar mi perfil' }).click();
+
+  await page.getByRole('button', { name: 'Guardar perfil' }).click();
+  await expect(page.getByText('Campo obligatorio.').first()).toBeVisible();
+  await page.getByRole('button', { name: 'Usar datos de prueba' }).click();
+  await page.getByRole('button', { name: 'Guardar perfil' }).click();
+  await expect(page.getByText('Completo', { exact: true })).toBeVisible();
+});
+
+test('recovers the password', async ({ page }) => {
+  await page.goto('/recover');
+  await page.getByLabel('Número de celular').fill('5500000000');
+  await page.getByRole('button', { name: 'Enviar código' }).click();
+  await page.getByLabel('Código de verificación').fill('482610');
+  await page.getByRole('button', { name: 'Verificar' }).click();
+  await page.getByLabel('Contraseña nueva').fill('Nueva2026!');
+  await page.getByLabel('Confirma la contraseña').fill('Nueva2026!');
+  await page.getByRole('button', { name: 'Guardar contraseña' }).click();
+  await expect(page).toHaveURL('/login');
+});
