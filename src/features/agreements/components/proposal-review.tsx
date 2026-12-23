@@ -15,7 +15,6 @@ import { LoanTotal } from '@/shared/ui/loan-total';
 import { PageHeader } from '@/shared/ui/page-header';
 import { ProgressBar } from '@/shared/ui/progress-bar';
 import { ROLE_LABELS } from '../domain/labels';
-import { isReinforced } from '../domain/safeguards';
 import type { Agreement } from '../domain/types';
 import { FeeBreakdown } from './fee-breakdown';
 import { SafeguardList } from './safeguard-list';
@@ -56,10 +55,7 @@ export function ProposalReview({ agreement }: { agreement: Agreement }) {
             <SafeguardList safeguards={safeguards} />
           </Card>
           <Card title="Costo del servicio" description="Se paga solo si ambas partes deciden formalizar.">
-            <FeeBreakdown
-              principalCents={quote.terms.principalCents}
-              isReinforcedLevel={isReinforced(safeguards)}
-            />
+            <FeeBreakdown principalCents={quote.terms.principalCents} safeguards={safeguards} />
           </Card>
           <div className="space-y-3">
             <Button variant="accent" icon={Send} fullWidth onClick={() => setIsSharing(true)}>

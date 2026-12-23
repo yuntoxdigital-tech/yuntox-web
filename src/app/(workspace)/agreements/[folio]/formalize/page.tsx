@@ -2,7 +2,8 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { readSigningConfig } from '@/server/signing/availability';
 import { IS_DEMO } from '@/shared/config/env';
-import { DigidFormalizeScreen, FormalizeScreen } from '../../_components/agreement-screens';
+import { DigidFormalizeScreen } from '../../_components/digid-formalize-screen';
+import { FormalizeScreen } from '../../_components/formalize-screen';
 
 export const metadata: Metadata = { title: 'Formalizar acuerdo' };
 

@@ -1,7 +1,7 @@
 'use client';
 
 import { useAgreements } from '@/features/agreements/data/agreement-queries';
-import { isNextInstallmentOverdue, isRunning, nextInstallment } from '@/features/agreements/domain/rules';
+import { isRunning, upcomingInstallment } from '@/features/agreements/domain/rules';
 import type { Agreement } from '@/features/agreements/domain/types';
 import { useProfile } from '@/features/profile/data/profile-queries';
 import { firstNameOf } from '@/features/profile/domain/profile';
@@ -12,16 +12,9 @@ import { ButtonLink } from '@/shared/ui/button-link';
 import { Notice } from '@/shared/ui/notice';
 
 function summarize(agreements: Agreement[]): string {
-  const running = agreements.filter(isRunning);
-  const count = running.length === 1 ? '1 acuerdo activo' : `${running.length} acuerdos activos`;
-  const [next] = running
-    .flatMap((agreement) => {
-      const installment = nextInstallment(agreement);
-      return installment
-        ? { ...installment, isOverdue: isNextInstallmentOverdue(agreement, businessDate()) }
-        : [];
-    })
-    .sort((first, second) => first.date.localeCompare(second.date));
+  const running = agreements.filter(isRunning).length;
+  const count = running === 1 ? '1 acuerdo activo' : `${running} acuerdos activos`;
+  const next = upcomingInstallment(agreements, businessDate());
   if (!next) return count;
   const label = next.isOverdue ? 'cuota vencida' : 'próxima cuota';
   return `${count} · ${label}: ${formatMoney(next.paymentCents)} del ${formatDate(next.date)}`;

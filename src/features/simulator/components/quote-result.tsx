@@ -10,7 +10,7 @@ import { InstallmentTable } from '@/shared/ui/installment-table';
 import { LoanConditions } from '@/shared/ui/loan-conditions';
 import { LoanTotal } from '@/shared/ui/loan-total';
 import { downloadSimulationPdf } from '../data/simulation-pdf';
-import { EmptyResult } from './empty-quote';
+import { EmptyResult } from './empty-result';
 
 export function QuoteResult({ quote, children }: { quote: LoanQuote | null; children: ReactNode }) {
   const [isExporting, setIsExporting] = useState(false);

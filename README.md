@@ -76,6 +76,9 @@ person and a database, which belong to the YUNTOX API.
 | `DELETE /api/signing/{reference}`           | `document/cancel`                                                          |
 | `GET /api/signing/{reference}/package`      | `signature/download`, a ZIP that exists once everybody has signed          |
 
+Inside `src/server/digid`, our objects are in `models.ts`, the documented bodies in `requests.ts`, the validated answers
+in `responses.ts`, and the two `*-mapper.ts` files translate between them. A change in DIGID stays in that folder.
+
 Know before going to production:
 
 - DIGID identifies people by name alone, so we add a suffix made from the email to each registered name.

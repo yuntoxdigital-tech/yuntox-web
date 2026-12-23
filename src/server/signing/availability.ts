@@ -10,7 +10,8 @@ const TEST_HOSTS = ['pruebas.digidmexico.com.mx', 'localhost'];
  * without them anybody could sign in the name of the company.
  */
 export function readSigningConfig(): DigidConfig | null {
-  if (!IS_DEMO || !process.env.DIGID_TOKEN) return null;
+  const { DIGID_BASE_URL, DIGID_CLIENT_ID, DIGID_TOKEN } = process.env;
+  if (!IS_DEMO || !DIGID_BASE_URL || !DIGID_CLIENT_ID || !DIGID_TOKEN) return null;
   const config = readDigidConfig();
   return TEST_HOSTS.includes(new URL(config.baseUrl).hostname) ? config : null;
 }

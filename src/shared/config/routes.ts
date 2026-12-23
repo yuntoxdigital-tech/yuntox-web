@@ -5,20 +5,20 @@ const agreement = (folio: string, step = ''): Route =>
 
 /** Every internal link lives here, so a path changes in one place. */
 export const ROUTES = {
-  landing: '/' as Route,
-  login: '/login' as Route,
-  recover: '/recover' as Route,
-  recoverCode: '/recover/code' as Route,
-  recoverPassword: '/recover/new-password' as Route,
-  register: '/register' as Route,
-  registerCode: '/register/code' as Route,
-  registerComplete: '/register/complete' as Route,
-  simulator: '/simulator' as Route,
-  home: '/home' as Route,
-  agreements: '/agreements' as Route,
-  documents: '/documents' as Route,
-  employment: '/documents/employment' as Route,
-  profile: '/profile' as Route,
+  landing: '/',
+  login: '/login',
+  recover: '/recover',
+  recoverCode: '/recover/code',
+  recoverPassword: '/recover/new-password',
+  register: '/register',
+  registerCode: '/register/code',
+  registerComplete: '/register/complete',
+  simulator: '/simulator',
+  home: '/home',
+  agreements: '/agreements',
+  documents: '/documents',
+  employment: '/documents/employment',
+  profile: '/profile',
   agreement: (folio: string) => agreement(folio),
   protection: (folio: string) => agreement(folio, '/protection'),
   review: (folio: string) => agreement(folio, '/review'),
@@ -32,7 +32,7 @@ export const ROUTES = {
     if (query.source) search.set('source', query.source);
     return `/agreements/new${search.size ? `?${search}` : ''}` as Route;
   },
-} as const;
+} as const satisfies Record<string, Route | ((...values: never[]) => Route)>;
 
 /** Login that comes back to the page where the session expired. */
 export const loginPath = (next: string): Route => `${ROUTES.login}?next=${encodeURIComponent(next)}` as Route;

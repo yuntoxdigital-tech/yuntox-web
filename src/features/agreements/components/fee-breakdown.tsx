@@ -1,14 +1,15 @@
 import { formatMoney } from '@/shared/lib/money';
 import { KeyValues } from '@/shared/ui/key-values';
 import { formalizationFee } from '../domain/formalization-fee';
+import { isReinforced, type SafeguardId } from '../domain/safeguards';
 
 interface FeeBreakdownProps {
   principalCents: number;
-  isReinforcedLevel: boolean;
+  safeguards: readonly SafeguardId[];
 }
 
-export function FeeBreakdown({ principalCents, isReinforcedLevel }: FeeBreakdownProps) {
-  if (!isReinforcedLevel) return <KeyValues items={[['Nivel básico', 'Sin costo']]} />;
+export function FeeBreakdown({ principalCents, safeguards }: FeeBreakdownProps) {
+  if (!isReinforced(safeguards)) return <KeyValues items={[['Nivel básico', 'Sin costo']]} />;
   const { documentCents, signatureCents, vatCents, totalCents } = formalizationFee(principalCents);
   return (
     <KeyValues

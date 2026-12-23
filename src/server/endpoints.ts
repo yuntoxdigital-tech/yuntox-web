@@ -4,7 +4,8 @@ type AuthAction = { path: string; issuesSession?: boolean };
 
 /**
  * Upstream routes. The architecture document (Dec 1, 2026) confirms login, register/start and
- * register/verify. Every other path is an assumption until the OpenAPI contract is available.
+ * register/verify. Every other path is an assumption until the OpenAPI contract is available, and so is
+ * that register/verify answers with a session.
  */
 export const AUTH_ACTIONS: Readonly<Record<string, AuthAction>> = {
   login: { path: '/auth/login', issuesSession: true },

@@ -1,7 +1,7 @@
 import type { SigningParty } from '@/shared/domain/signing';
 import type { IsoDate } from '@/shared/lib/dates';
 import { formalizationFee } from './formalization-fee';
-import { isReinforced, ofKind, type SafeguardId } from './safeguards';
+import { isReinforced, ofKind, SAFEGUARDS, type SafeguardId } from './safeguards';
 import type { Agreement, AgreementStatus } from './types';
 
 const OPERATIONAL_STATUSES: readonly AgreementStatus[] = ['formalized', 'active', 'late', 'settled'];
@@ -27,6 +27,17 @@ export const isEvidenceVerified = (agreement: Agreement): boolean =>
 
 export const isGuarantorReady = (agreement: Agreement): boolean =>
   !needsGuarantor(agreement) || agreement.progress.guarantor === 'confirmed';
+
+export function isSafeguardReady(agreement: Agreement, id: SafeguardId): boolean {
+  switch (SAFEGUARDS[id].kind) {
+    case 'evidence':
+      return agreement.progress.verifiedEvidence.includes(id);
+    case 'document':
+      return isOperational(agreement);
+    case 'guarantor':
+      return agreement.progress.guarantor === 'confirmed';
+  }
+}
 
 export const isFeeSettled = (agreement: Agreement): boolean =>
   feeTotalCents(agreement) === 0 || agreement.progress.feePaidWith !== null;
@@ -77,3 +88,14 @@ export const nextInstallment = ({ quote, progress }: Agreement) =>
 export const isNextInstallmentOverdue = (agreement: Agreement, today: IsoDate): boolean =>
   agreement.status === 'late' ||
   (agreement.status === 'active' && (nextInstallment(agreement)?.date ?? today) < today);
+
+/** The installment to pay first among several agreements. */
+export const upcomingInstallment = (agreements: readonly Agreement[], today: IsoDate) =>
+  agreements
+    .filter(isRunning)
+    .flatMap((agreement) => {
+      const installment = nextInstallment(agreement);
+      return installment ? { ...installment, isOverdue: isNextInstallmentOverdue(agreement, today) } : [];
+    })
+    .sort((first, second) => first.date.localeCompare(second.date))
+    .at(0);

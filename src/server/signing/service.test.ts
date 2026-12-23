@@ -29,6 +29,7 @@ const quote = calculateQuote(terms);
 if (!quote.ok) throw new Error(quote.error);
 
 const service = createSigningService({ baseUrl: 'https://digid.test', clientId: 1, token: 'secret' });
+const waiting = new AbortController().signal;
 let calls: { path: string; body: unknown }[] = [];
 let failingPath = '';
 let documentStatus = 'En proceso de firma';
@@ -70,7 +71,7 @@ afterEach(() => vi.unstubAllGlobals());
 const bodyOf = (path: string) => calls.find((call) => call.path.endsWith(path))?.body;
 
 it('prepares a document with a separate place for each person', async () => {
-  const session = await service.prepare(request, quote.value);
+  const session = await service.prepare(request, quote.value, waiting);
   expect(session.status).toBe('pending');
   expect(session.signers).toEqual([
     { party: 'creator', name: 'Ana López', signUrl: 'https://digid.test/firma/11', hasSigned: false },
@@ -99,19 +100,53 @@ it('prepares a document with a separate place for each person', async () => {
 
 it('does not leave a document open when preparing it fails', async () => {
   failingPath = '/api/sdk/signature/send';
-  await expect(service.prepare(request, quote.value)).rejects.toMatchObject({ code: 'rejected' });
+  await expect(service.prepare(request, quote.value, waiting)).rejects.toMatchObject({ code: 'rejected' });
   expect(bodyOf('document/cancel')).toMatchObject({ IdDocument: 99 });
 });
 
+it('does not leave a document open when nobody waits for its reference', async () => {
+  await expect(service.prepare(request, quote.value, AbortSignal.abort())).rejects.toThrow('browser left');
+  expect(bodyOf('document/cancel')).toMatchObject({ IdDocument: 99 });
+});
+
+it('limits the whole preparation and still cancels the document', async () => {
+  const expired = AbortSignal.abort(new DOMException('', 'TimeoutError'));
+  const answer = globalThis.fetch;
+  vi.spyOn(AbortSignal, 'timeout').mockImplementation(() => new AbortController().signal);
+  vi.stubGlobal('fetch', async (url: URL, init: RequestInit) => {
+    if (url.pathname.endsWith('signature/send')) throw expired.reason;
+    return answer(url, init);
+  });
+  await expect(service.prepare(request, quote.value, waiting)).rejects.toMatchObject({ code: 'timeout' });
+  expect(AbortSignal.timeout).toHaveBeenCalledWith(35_000);
+  expect(bodyOf('document/cancel')).toMatchObject({ IdDocument: 99 });
+  vi.restoreAllMocks();
+});
+
+it('logs the number of a document that could not be cancelled', async () => {
+  const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  const answer = globalThis.fetch;
+  vi.stubGlobal('fetch', async (url: URL, init: RequestInit) =>
+    /signature.send|document.cancel/.test(url.pathname)
+      ? Response.json({ message: 'Ana López' }, { status: 500 })
+      : answer(url, init),
+  );
+  await expect(service.prepare(request, quote.value, waiting)).rejects.toMatchObject({ code: 'unavailable' });
+  expect(log.mock.calls).toEqual([
+    ['{"event":"digid-orphan-document","documentId":99,"code":"unavailable"}'],
+  ]);
+  log.mockRestore();
+});
+
 it('invites the person of the given party only', async () => {
-  const { reference } = await service.prepare(request, quote.value);
+  const { reference } = await service.prepare(request, quote.value, waiting);
   await service.invite(reference, 'counterparty');
   expect(bodyOf('request_sign')).toMatchObject({ IdDocument: 99, IdSign: 12, email: true, whatsapp: false });
   await expect(service.invite(reference, 'guarantor')).rejects.toThrow();
 });
 
 it('never discards a document that somebody signed', async () => {
-  const { reference } = await service.prepare(request, quote.value);
+  const { reference } = await service.prepare(request, quote.value, waiting);
   await expect(service.cancel(reference)).rejects.toThrow(SigningStartedError);
   expect(bodyOf('document/cancel')).toBeUndefined();
 });
@@ -129,5 +164,5 @@ it.each([
   ['Algo nuevo', 'pending'],
 ])('translates the status %s', async (status, expected) => {
   documentStatus = status;
-  expect((await service.prepare(request, quote.value)).status).toBe(expected);
+  expect((await service.prepare(request, quote.value, waiting)).status).toBe(expected);
 });

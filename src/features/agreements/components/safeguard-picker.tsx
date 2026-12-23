@@ -13,7 +13,7 @@ import { Notice } from '@/shared/ui/notice';
 import { PageHeader } from '@/shared/ui/page-header';
 import { ProgressBar } from '@/shared/ui/progress-bar';
 import { canEditSafeguards } from '../domain/rules';
-import { isReinforced, SAFEGUARD_IDS, SAFEGUARDS, type SafeguardId } from '../domain/safeguards';
+import { SAFEGUARD_IDS, SAFEGUARDS, type SafeguardId } from '../domain/safeguards';
 import type { Agreement } from '../domain/types';
 import { FeeBreakdown } from './fee-breakdown';
 import { UnavailableStep } from './unavailable-step';
@@ -88,10 +88,7 @@ export function SafeguardPicker({ agreement }: { agreement: Agreement }) {
             title="Costo del servicio"
             description="Un solo pago al formalizar. No se cobra al compartir."
           >
-            <FeeBreakdown
-              principalCents={agreement.quote.terms.principalCents}
-              isReinforcedLevel={isReinforced(selected)}
-            />
+            <FeeBreakdown principalCents={agreement.quote.terms.principalCents} safeguards={selected} />
           </Card>
           <div className="flex flex-wrap gap-3">
             <Button fullWidth isLoading={action.isPending} onClick={save}>

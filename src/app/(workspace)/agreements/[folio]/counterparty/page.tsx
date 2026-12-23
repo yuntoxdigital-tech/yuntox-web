@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { IS_DEMO } from '@/shared/config/env';
-import { CounterpartyScreen } from '../../_components/agreement-screens';
+import { CounterpartyScreen } from '../../_components/counterparty-screen';
 
 export const metadata: Metadata = { title: 'Vista de la contraparte' };
 

@@ -20,6 +20,6 @@ export function useSignatureSync(
     const attempt = `${next}@${agreement.updatedAt}`;
     if (!next || action.isPending || lastAttempt.current === attempt) return;
     lastAttempt.current = attempt;
-    action.run({ type: 'sign', party: next }, { success: 'Firma registrada.' });
+    action.run({ type: 'sign', party: next }, { success: 'Firma registrada.', isAutomatic: true });
   }, [next, agreement.updatedAt, action]);
 }

@@ -13,5 +13,5 @@ export const POST = (request: Request): Promise<Response> =>
     // Calculated here: the amounts people sign never come from the browser.
     const quote = input ? calculateQuote(input.terms) : null;
     if (!input || !quote?.ok) return problem(422, 'invalid-signing-request');
-    return Response.json(await service.prepare(input, quote.value), { status: 201 });
+    return Response.json(await service.prepare(input, quote.value, request.signal), { status: 201 });
   });

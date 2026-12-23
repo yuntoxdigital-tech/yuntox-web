@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { ProtectionScreen } from '../../_components/agreement-screens';
+import { ProtectionScreen } from '../../_components/protection-screen';
 
 export const metadata: Metadata = { title: 'Respaldos' };
 

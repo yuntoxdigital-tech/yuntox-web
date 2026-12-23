@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { ReviewScreen } from '../../_components/agreement-screens';
+import { ReviewScreen } from '../../_components/review-screen';
 
 export const metadata: Metadata = { title: 'Revisar propuesta' };
 
