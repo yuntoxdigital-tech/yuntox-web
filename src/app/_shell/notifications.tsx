@@ -6,12 +6,13 @@ import { useAgreements } from '@/features/agreements/data/agreement-queries';
 import { describeEvent } from '@/features/agreements/domain/labels';
 import { ROUTES } from '@/shared/config/routes';
 import { businessDate, formatDate } from '@/shared/lib/dates';
+import { IconButton } from '@/shared/ui/button';
 
 const PANEL_ID = 'notifications';
 const MAX_ITEMS = 6;
 
 export function Notifications() {
-  const { data: agreements = [] } = useAgreements();
+  const { data: agreements = [], isLoadingError } = useAgreements();
   const items = agreements
     .flatMap(({ folio, quote, events, isExample }) =>
       isExample ? [] : events.map((event) => ({ folio, name: quote.terms.name, event })),
@@ -21,15 +22,13 @@ export function Notifications() {
 
   return (
     <>
-      <button
-        type="button"
+      <IconButton
+        icon={Bell}
+        label={items.length ? `Actividad reciente: ${items.length} avisos` : 'Actividad reciente'}
         popoverTarget={PANEL_ID}
-        aria-label={items.length ? `Actividad reciente: ${items.length} avisos` : 'Actividad reciente'}
-        className="relative grid size-11 place-items-center rounded-control text-muted hover:bg-field"
       >
-        <Bell aria-hidden className="size-5" />
         {items.length ? <span className="absolute top-2.5 right-2.5 size-2 rounded-full bg-accent" /> : null}
-      </button>
+      </IconButton>
       <div
         id={PANEL_ID}
         popover="auto"
@@ -41,7 +40,7 @@ export function Notifications() {
             {items.map(({ folio, name, event }) => (
               <li key={`${folio}-${event.at}-${event.type}`}>
                 <Link href={ROUTES.agreement(folio)} className="block py-3 text-sm hover:text-primary">
-                  <span className="block font-bold">{describeEvent(event)}</span>
+                  <span className="block font-semibold">{describeEvent(event)}</span>
                   <span className="text-muted">
                     {name} · {formatDate(businessDate(new Date(event.at)))}
                   </span>
@@ -50,7 +49,9 @@ export function Notifications() {
             ))}
           </ul>
         ) : (
-          <p className="mt-2 text-sm text-muted">Aquí verás los avisos de tus acuerdos.</p>
+          <p className="mt-2 text-sm text-muted">
+            {isLoadingError ? 'No pudimos cargar tus avisos.' : 'Aquí verás los avisos de tus acuerdos.'}
+          </p>
         )}
       </div>
     </>

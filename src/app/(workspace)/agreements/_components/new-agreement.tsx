@@ -14,6 +14,7 @@ import { ROUTES } from '@/shared/config/routes';
 import type { LoanQuote } from '@/shared/domain/loan';
 import type { IsoDate } from '@/shared/lib/dates';
 import { ChoiceGroup } from '@/shared/ui/choice-group';
+import { Notice } from '@/shared/ui/notice';
 import { PageHeader } from '@/shared/ui/page-header';
 import { ProgressBar } from '@/shared/ui/progress-bar';
 
@@ -33,13 +34,14 @@ function NewAgreementForm({ today, initialRole, isQuick, hasSimulation }: NewAgr
   const router = useRouter();
   const createAgreement = useCreateAgreement();
   const [role, setRole] = useState(initialRole);
+  const [counterpartyName, setCounterpartyName] = useState('');
   const [draft] = useState(() => (hasSimulation ? readLoanDraft() : null));
 
-  const create = (quote: LoanQuote, counterpartyName: string) =>
+  const create = (quote: LoanQuote, name: string) =>
     createAgreement.mutate(
       {
         role,
-        counterpartyName,
+        counterpartyName: name,
         quote,
         safeguards: isQuick ? [...DEFAULT_SAFEGUARDS, 'promissoryNote'] : [...DEFAULT_SAFEGUARDS],
       },
@@ -61,6 +63,11 @@ function NewAgreementForm({ today, initialRole, isQuick, hasSimulation }: NewAgr
         selected={role}
         onChange={(event) => setRole(event.target.value as CreatorRole)}
       />
+      {hasSimulation && !draft ? (
+        <Notice tone="warning">
+          No encontramos los datos de tu simulación. Revisa las condiciones antes de continuar.
+        </Notice>
+      ) : null}
       <LoanCalculator
         today={today}
         initialTerms={draft}
@@ -68,7 +75,10 @@ function NewAgreementForm({ today, initialRole, isQuick, hasSimulation }: NewAgr
           <CounterpartyForm
             role={role}
             submitLabel="Continuar a respaldos"
-            isPending={createAgreement.isPending}
+            name={counterpartyName}
+            onNameChange={setCounterpartyName}
+            // Stays busy until the next step opens, so a second click cannot create another agreement.
+            isPending={createAgreement.isPending || createAgreement.isSuccess}
             onSubmit={(name) => create(quote, name)}
           />
         )}

@@ -1,13 +1,16 @@
 import { z } from 'zod';
 import {
+  isLoanDate,
   isWithin,
+  LIMIT_LABELS,
+  LOAN_ISSUE_MESSAGES,
   LOAN_LIMITS,
   PAYMENT_FREQUENCIES,
   suggestFirstPayment,
   type LoanTerms,
   type Range,
 } from '@/shared/domain/loan';
-import { isIsoDate, type IsoDate } from '@/shared/lib/dates';
+import type { IsoDate } from '@/shared/lib/dates';
 import { parseMoney, toAmountInput } from '@/shared/lib/money';
 import { parseRate, toRateInput } from '@/shared/lib/rate';
 
@@ -43,20 +46,20 @@ interface NumericRule {
   appliesTo?: (values: LoanFormValues) => boolean;
 }
 
-const RATE_MESSAGE = 'Escribe un porcentaje de 0 a 36.';
+const RATE_MESSAGE = `Escribe un porcentaje ${LIMIT_LABELS.monthlyRate}, con punto decimal.`;
 
 const NUMERIC_RULES: readonly NumericRule[] = [
   {
     field: 'principal',
     parse: parseMoney,
     range: LOAN_LIMITS.principalCents,
-    message: 'Escribe un monto de $200 a $300,000.',
+    message: `Escribe un monto ${LIMIT_LABELS.principal}.`,
   },
   {
     field: 'fixedInterest',
     parse: parseMoney,
     range: LOAN_LIMITS.fixedInterestCents,
-    message: 'Escribe un interés de $0 a $99,999.99.',
+    message: `Escribe un interés ${LIMIT_LABELS.fixedInterest}, con punto decimal.`,
     appliesTo: ({ method }) => method === 'fixed',
   },
   {
@@ -70,7 +73,7 @@ const NUMERIC_RULES: readonly NumericRule[] = [
     field: 'dailyLateFee',
     parse: parseMoney,
     range: LOAN_LIMITS.dailyLateFeeCents,
-    message: 'Escribe un cargo de $0 a $99.99.',
+    message: `Escribe un cargo ${LIMIT_LABELS.dailyLateFee}, con punto decimal.`,
     appliesTo: ({ lateFeeKind }) => lateFeeKind === 'daily',
   },
   {
@@ -84,14 +87,14 @@ const NUMERIC_RULES: readonly NumericRule[] = [
     field: 'customDays',
     parse: parseInteger,
     range: LOAN_LIMITS.customDays,
-    message: 'Escribe de 1 a 365 días.',
+    message: `Escribe ${LIMIT_LABELS.customDays} días.`,
     appliesTo: ({ frequency }) => frequency === 'custom',
   },
   {
     field: 'installmentCount',
     parse: parseInteger,
     range: LOAN_LIMITS.installmentCount,
-    message: 'Escribe de 1 a 999 pagos.',
+    message: `Escribe ${LIMIT_LABELS.installmentCount} pagos.`,
     appliesTo: ({ frequency }) => frequency !== 'single',
   },
 ];
@@ -132,8 +135,8 @@ export const loanFormSchema = z
     frequency: z.enum(PAYMENT_FREQUENCIES),
     customDays: text,
     installmentCount: text,
-    startDate: text.refine(isIsoDate, 'Elige una fecha válida.'),
-    firstPaymentDate: text.refine(isIsoDate, 'Elige una fecha válida.'),
+    startDate: text.refine(isLoanDate, LOAN_ISSUE_MESSAGES.datesOutOfRange),
+    firstPaymentDate: text.refine(isLoanDate, LOAN_ISSUE_MESSAGES.datesOutOfRange),
   })
   .superRefine((values, context) => {
     for (const { field, parse, range, message, appliesTo } of NUMERIC_RULES) {

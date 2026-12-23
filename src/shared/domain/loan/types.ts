@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { isIsoDate } from '@/shared/lib/dates';
 
-export const PAYMENT_FREQUENCIES = ['weekly', 'biweekly', 'monthly', 'single', 'custom'] as const;
+export const PAYMENT_FREQUENCIES = ['weekly', 'every15Days', 'monthly', 'single', 'custom'] as const;
 export type PaymentFrequency = (typeof PAYMENT_FREQUENCIES)[number];
 
 const isoDate = z.string().refine(isIsoDate);
@@ -63,6 +63,7 @@ export type LoanIssue =
   | 'lateFeeOutOfRange'
   | 'customDaysOutOfRange'
   | 'installmentCountOutOfRange'
+  | 'datesOutOfRange'
   | 'firstPaymentNotAfterStart'
   | 'paymentTooSmall'
   | 'loanNeverAmortizes';

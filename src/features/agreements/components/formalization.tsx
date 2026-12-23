@@ -32,7 +32,7 @@ export function Formalization({ agreement }: { agreement: Agreement }) {
         title="Formaliza tu acuerdo"
         description={displayName(quote.terms)}
       />
-      <div className="grid items-start gap-6 lg:grid-cols-[1fr_20rem]">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="space-y-6">
           <RequirementsCard agreement={agreement} action={action} />
           <ServicePaymentCard agreement={agreement} action={action} />

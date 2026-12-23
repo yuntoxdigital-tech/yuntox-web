@@ -10,7 +10,6 @@ export const PhoneField = (props: PhoneFieldProps) => (
     type="tel"
     inputMode="numeric"
     autoComplete="tel-national"
-    maxLength={10}
     {...props}
   />
 );

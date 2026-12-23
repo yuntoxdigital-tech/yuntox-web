@@ -34,13 +34,13 @@ export function createDemoAuthGateway(): AuthGateway {
   };
 
   const requirePending = ({ id }: CodeChallenge): PendingChallenge => {
-    if (pending?.id !== id || Date.now() >= pending.expiresAt)
-      throw new AppError('validation', 'code-expired');
+    if (pending?.id !== id) throw new AppError('validation', 'code-expired');
     return pending;
   };
 
   const consume = (challenge: CodeChallenge, code: string, expectedCode: string): PendingChallenge => {
     const current = requirePending(challenge);
+    if (Date.now() >= current.expiresAt) throw new AppError('validation', 'code-expired');
     if (code !== expectedCode) throw new AppError('validation', 'invalid-code');
     pending = null;
     return current;

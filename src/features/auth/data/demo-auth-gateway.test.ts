@@ -47,6 +47,8 @@ describe('registration', () => {
         code: 'code-expired',
       },
     );
+    const renewed = await settle(gateway.resendRegistration(challenge));
+    await settle(gateway.verifyRegistration(renewed, DEMO_REGISTRATION_CODE));
   });
 });
 

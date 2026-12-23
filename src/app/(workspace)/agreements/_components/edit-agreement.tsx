@@ -18,6 +18,7 @@ export function EditAgreement({ agreement }: { agreement: Agreement }) {
   const action = useAgreementAction(agreement);
   const [proposed, setProposed] = useState<AgreementTerms | null>(null);
   const { folio, status, quote, counterpartyName } = agreement;
+  const [name, setName] = useState(counterpartyName);
   // The page keeps its content while the saved change navigates away.
   if (!canEditTerms(agreement) && !proposed) return <UnavailableStep folio={folio} />;
 
@@ -49,11 +50,12 @@ export function EditAgreement({ agreement }: { agreement: Agreement }) {
         renderActions={(newQuote) => (
           <CounterpartyForm
             role={agreement.role as CreatorRole}
-            initialName={counterpartyName}
+            name={name}
+            onNameChange={setName}
             submitLabel={isDraft ? 'Guardar cambios' : 'Revisar cambios y reenviar'}
             isPending={action.isPending}
-            onSubmit={(name) => {
-              const terms = { counterpartyName: name, quote: newQuote };
+            onSubmit={(newName) => {
+              const terms = { counterpartyName: newName, quote: newQuote };
               if (isDraft) save(terms);
               else setProposed(terms);
             }}

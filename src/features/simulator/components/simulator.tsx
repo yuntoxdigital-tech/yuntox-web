@@ -1,14 +1,11 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
-import { ROUTES } from '@/shared/config/routes';
-import type { LoanTerms } from '@/shared/domain/loan';
 import type { IsoDate } from '@/shared/lib/dates';
 import { Button } from '@/shared/ui/button';
 import { Card } from '@/shared/ui/card';
-import { saveLoanDraft } from '../data/loan-draft';
 import type { CalculatorType } from '../domain/loan-form';
 import { LoanCalculator } from './loan-calculator';
+import { useStartAgreement } from './use-start-agreement';
 
 interface SimulatorProps {
   today: IsoDate;
@@ -16,11 +13,7 @@ interface SimulatorProps {
 }
 
 export function Simulator({ today, initialType }: SimulatorProps) {
-  const router = useRouter();
-  const formalize = (terms: LoanTerms, role: 'lender' | 'borrower') => {
-    saveLoanDraft(terms);
-    router.push(ROUTES.newAgreement({ role, source: 'simulation' }));
-  };
+  const startAgreement = useStartAgreement();
 
   return (
     <LoanCalculator
@@ -32,10 +25,10 @@ export function Simulator({ today, initialType }: SimulatorProps) {
           description="Conservamos los datos de este cálculo. Solo falta la otra persona y los respaldos."
         >
           <div className="flex flex-wrap gap-3">
-            <Button variant="accent" onClick={() => formalize(terms, 'lender')}>
+            <Button variant="secondary" onClick={() => startAgreement(terms, 'lender')}>
               Voy a prestar
             </Button>
-            <Button variant="secondary" onClick={() => formalize(terms, 'borrower')}>
+            <Button variant="secondary" onClick={() => startAgreement(terms, 'borrower')}>
               Voy a pedir prestado
             </Button>
           </div>

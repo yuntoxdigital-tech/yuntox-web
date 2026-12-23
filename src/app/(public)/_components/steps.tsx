@@ -29,10 +29,10 @@ export const Steps = () => (
       <h2 className="max-w-xl text-3xl font-extrabold tracking-tight text-navy sm:text-4xl">
         De la plática a un acuerdo por escrito
       </h2>
-      <ol className="mt-10 grid gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
+      <ol className="mt-10 grid grid-cols-1 gap-x-8 gap-y-10 sm:grid-cols-2 lg:grid-cols-4">
         {STEPS.map(({ image, title, description }) => (
           <li key={image}>
-            <div className="grid place-items-center rounded-card bg-field p-4">
+            <div className="grid place-items-center rounded-card border border-line bg-white p-4">
               <Image src={`/illustrations/${image}.svg`} alt="" width={240} height={180} unoptimized />
             </div>
             <h3 className="mt-5 text-lg font-extrabold">{title}</h3>

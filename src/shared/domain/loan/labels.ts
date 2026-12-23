@@ -1,11 +1,13 @@
-import { formatMoney } from '@/shared/lib/money';
+import { formatDate } from '@/shared/lib/dates';
+import { formatMoney, formatShortMoney } from '@/shared/lib/money';
 import { formatRate } from '@/shared/lib/rate';
 import { effectiveCount } from './calendar';
+import { LOAN_LIMITS, type Range } from './limits';
 import type { InterestMethod, LateFee, LoanIssue, LoanQuote, LoanTerms, PaymentFrequency } from './types';
 
 export const FREQUENCY_LABELS: Record<PaymentFrequency, string> = {
   weekly: 'Semanal',
-  biweekly: 'Quincenal',
+  every15Days: 'Quincenal',
   monthly: 'Mensual',
   single: 'Un pago',
   custom: 'Personalizado',
@@ -17,12 +19,26 @@ export const METHOD_LABELS: Record<InterestMethod, string> = {
   compound: 'Interés compuesto',
 };
 
+const range = ({ min, max }: Range, format: (value: number) => string | number = (value) => value): string =>
+  `de ${format(min)} a ${format(max)}`;
+
+/** Every text that mentions a limit is built from its value. */
+export const LIMIT_LABELS = {
+  principal: range(LOAN_LIMITS.principalCents, formatShortMoney),
+  fixedInterest: range(LOAN_LIMITS.fixedInterestCents, formatShortMoney),
+  dailyLateFee: range(LOAN_LIMITS.dailyLateFeeCents, formatShortMoney),
+  monthlyRate: range(LOAN_LIMITS.monthlyRateBps, (bps) => bps / 100),
+  customDays: range(LOAN_LIMITS.customDays),
+  installmentCount: range(LOAN_LIMITS.installmentCount),
+} as const;
+
 export const LOAN_ISSUE_MESSAGES: Record<LoanIssue, string> = {
-  principalOutOfRange: 'El monto debe estar entre $200 y $300,000 MXN.',
+  principalOutOfRange: `Elige un monto ${LIMIT_LABELS.principal} MXN.`,
   interestOutOfRange: 'Revisa el interés: está fuera del rango permitido.',
   lateFeeOutOfRange: 'Revisa el cargo por atraso: está fuera del rango permitido.',
-  customDaysOutOfRange: 'Elige una frecuencia de 1 a 365 días.',
-  installmentCountOutOfRange: 'Elige de 1 a 999 pagos.',
+  customDaysOutOfRange: `Elige una frecuencia ${LIMIT_LABELS.customDays} días.`,
+  installmentCountOutOfRange: `Elige ${LIMIT_LABELS.installmentCount} pagos.`,
+  datesOutOfRange: 'Elige fechas entre los años 2000 y 2099.',
   firstPaymentNotAfterStart: 'El primer pago debe ser posterior al inicio del préstamo.',
   paymentTooSmall: 'Cada pago debe ser de al menos $1. Reduce la cantidad de pagos.',
   loanNeverAmortizes: 'Con tantos pagos la cuota no alcanza a cubrir el capital. Reduce los pagos o la tasa.',
@@ -45,3 +61,22 @@ export const describeLateFee = (lateFee: LateFee): string =>
   lateFee.kind === 'daily'
     ? `${formatMoney(lateFee.amountCents)} por día`
     : `${formatRate(lateFee.rateBps)} mensual sobre saldo vencido`;
+
+/** Label and value of every condition, for the screens, the change review and the PDFs. */
+export function describeConditions(quote: LoanQuote): [label: string, value: string][] {
+  const { terms, installments, regularPaymentCents } = quote;
+  const last = installments.at(-1);
+  return [
+    ['Método', METHOD_LABELS[terms.interest.method]],
+    ['Interés ordinario', describeOrdinaryRate(quote)],
+    ['Cargo por atraso', describeLateFee(terms.lateFee)],
+    ['Pagos', describePayments(terms)],
+    ['Frecuencia', describeFrequency(terms)],
+    ['Inicio del préstamo', formatDate(terms.startDate)],
+    ['Primer pago', formatDate(terms.firstPaymentDate)],
+    ...(last ? ([['Vencimiento', formatDate(last.date)]] as [string, string][]) : []),
+    ...(last && last.paymentCents !== regularPaymentCents
+      ? ([['Última cuota (ajuste)', formatMoney(last.paymentCents)]] as [string, string][])
+      : []),
+  ];
+}

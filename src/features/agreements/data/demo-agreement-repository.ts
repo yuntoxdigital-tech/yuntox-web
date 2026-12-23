@@ -26,7 +26,8 @@ export function createDemoAgreementRepository(
   storage: () => Pick<Storage, 'getItem' | 'setItem'>,
   account: () => string,
 ): DemoAgreementRepository {
-  const key = () => `yuntox.agreements.v2.${account()}`;
+  const foliosByKey = new Map<string, string>();
+  const key = () => `yuntox.agreements.v3.${account()}`;
 
   const read = (): Agreement[] => {
     try {
@@ -58,17 +59,21 @@ export function createDemoAgreementRepository(
     async get(folio) {
       return find(read(), folio);
     },
-    async create(input) {
+    async create(input, idempotencyKey) {
       const agreements = read();
+      const repeated = agreements.find(({ folio }) => folio === foliosByKey.get(idempotencyKey));
+      if (repeated) return repeated;
       const now = new Date();
       const agreement = createDraft(nextFolio(agreements, now.getFullYear()), input, now.toISOString());
       write([...agreements, agreement]);
+      foliosByKey.set(idempotencyKey, agreement.folio);
       return agreement;
     },
-    async execute({ folio, version }, command) {
+    async execute({ folio, version, updatedAt }, command) {
       const agreements = read();
       const current = find(agreements, folio);
-      if (current.version !== version) throw new AppError('conflict', 'stale-version');
+      if (current.version !== version || current.updatedAt !== updatedAt)
+        throw new AppError('conflict', 'stale-version');
       const result = applyCommand(current, command, new Date().toISOString());
       if (!result.ok) throw new AppError('conflict', 'command-not-allowed');
       write(agreements.map((agreement) => (agreement.folio === folio ? result.value : agreement)));

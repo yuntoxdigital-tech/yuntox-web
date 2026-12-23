@@ -12,7 +12,7 @@ const fixedDays = (frequency: PaymentFrequency, customDays: number): number | nu
   switch (frequency) {
     case 'weekly':
       return 7;
-    case 'biweekly':
+    case 'every15Days':
       return 15;
     case 'custom':
       return customDays;

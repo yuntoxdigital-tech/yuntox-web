@@ -68,4 +68,6 @@ export type SigningParty = (typeof SIGNING_PARTIES)[number];
 export type NewAgreement = Pick<Agreement, 'counterpartyName' | 'quote' | 'safeguards'> & {
   role: CreatorRole;
 };
+/** What the person was looking at: a draft keeps its version while it is edited, so the date is needed too. */
+export type AgreementSnapshot = Pick<Agreement, 'folio' | 'version' | 'updatedAt'>;
 export type AgreementTerms = Pick<Agreement, 'counterpartyName' | 'quote'>;

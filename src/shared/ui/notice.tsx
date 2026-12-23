@@ -22,11 +22,14 @@ export function Notice({ tone = 'info', title, children }: NoticeProps) {
   return (
     <div
       role={tone === 'error' ? 'alert' : undefined}
-      className={classNames('flex gap-3 rounded-control p-4 text-sm leading-relaxed', className)}
+      className={classNames(
+        'flex flex-wrap gap-x-3 gap-y-2 rounded-control p-4 text-sm leading-relaxed',
+        className,
+      )}
     >
       <Icon aria-hidden className="mt-0.5 size-5 shrink-0" />
-      <div className="min-w-0">
-        {title ? <p className="font-bold">{title}</p> : null}
+      <div className="min-w-0 flex-1 basis-40">
+        {title ? <p className="font-semibold">{title}</p> : null}
         {children ? <div className={classNames(tone === 'info' && 'text-muted')}>{children}</div> : null}
       </div>
     </div>

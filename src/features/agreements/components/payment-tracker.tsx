@@ -1,22 +1,23 @@
 'use client';
 
 import { useState } from 'react';
-import { formatDate } from '@/shared/lib/dates';
+import { businessDate, formatDate } from '@/shared/lib/dates';
 import { formatMoney } from '@/shared/lib/money';
 import { Button } from '@/shared/ui/button';
 import { Card } from '@/shared/ui/card';
 import { ConfirmDialog } from '@/shared/ui/dialog';
 import { Notice } from '@/shared/ui/notice';
 import { ProgressBar } from '@/shared/ui/progress-bar';
-import { canOperate, isRunning, nextInstallment } from '../domain/rules';
+import { canOperate, isNextInstallmentOverdue, isRunning, nextInstallment } from '../domain/rules';
 import type { Agreement } from '../domain/types';
 import { useAgreementAction } from './use-agreement-action';
 
 export function PaymentTracker({ agreement }: { agreement: Agreement }) {
   const action = useAgreementAction(agreement);
-  // Asking first also stops a double click from registering two installments.
-  const [isConfirming, setIsConfirming] = useState(false);
-  const closeConfirmation = () => setIsConfirming(false);
+  // Remembers which installment was asked for: if it gets registered after a timeout, the question closes
+  // instead of moving on to the next one.
+  const [confirmingNumber, setConfirmingNumber] = useState<number | null>(null);
+  const closeConfirmation = () => setConfirmingNumber(null);
   const { status, progress, quote } = agreement;
   const next = nextInstallment(agreement);
   const total = quote.installments.length;
@@ -45,16 +46,21 @@ export function PaymentTracker({ agreement }: { agreement: Agreement }) {
         {next && isRunning(agreement) ? (
           <div className="space-y-4">
             <p>
-              <span className="block text-sm text-muted">Próxima cuota · {formatDate(next.date)}</span>
+              <span className="block text-sm text-muted">
+                {isNextInstallmentOverdue(agreement, businessDate()) ? 'Cuota vencida' : 'Próxima cuota'} ·{' '}
+                {formatDate(next.date)}
+              </span>
               <strong className="text-2xl font-extrabold tabular-nums">
                 {formatMoney(next.paymentCents)} MXN
               </strong>
             </p>
             {canAct ? (
               <div className="flex flex-wrap gap-3">
-                <Button onClick={() => setIsConfirming(true)}>Registrar cuota {next.number}</Button>
+                <Button onClick={() => setConfirmingNumber(next.number)}>
+                  Registrar cuota {next.number}
+                </Button>
                 <ConfirmDialog
-                  isOpen={isConfirming}
+                  isOpen={confirmingNumber === next.number}
                   title={`¿Registrar la cuota ${next.number}?`}
                   confirmLabel="Sí, registrar"
                   isPending={action.isRunning('registerPayment')}

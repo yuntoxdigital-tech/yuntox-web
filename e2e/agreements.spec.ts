@@ -109,3 +109,68 @@ test('examples can be filtered, searched and removed', async ({ page }) => {
   await press(page, 'Quitar ejemplos');
   await expect(page.getByText('Aún no tienes acuerdos como prestamista')).toBeVisible();
 });
+
+test('never sends terms that changed in another tab', async ({ page, context }) => {
+  await signIn(page);
+  await createDraft(page);
+  await press(page, 'Continuar a la revisión');
+  await expect(page.getByRole('heading', { name: 'Revisa tu propuesta' })).toBeVisible();
+
+  const otherTab = await context.newPage();
+  await otherTab.goto(page.url().replace('/review', '/edit'));
+  await otherTab.getByLabel('Monto del préstamo').fill('99000');
+  await press(otherTab, 'Calcular');
+  await press(otherTab, 'Guardar cambios');
+  await expect(otherTab.getByRole('heading', { name: 'Revisa tu propuesta' })).toBeVisible();
+
+  await press(page, 'Compartir propuesta');
+  await press(page, 'Simular envío por WhatsApp');
+  await expect(page.getByText('Las condiciones cambiaron. Revisa la versión actual.')).toBeVisible();
+  await expect(page.getByRole('dialog').getByText('$99,000.00')).toBeVisible();
+});
+
+test('a double click creates one agreement', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/agreements/new');
+  await press(page, 'Calcular');
+  await page.getByLabel('Nombre de quien recibirá el préstamo').fill('Daniela García');
+  await page.getByRole('button', { name: 'Continuar a respaldos' }).dblclick();
+  await expect(page.getByRole('heading', { name: '¿Qué respaldos necesitas?' })).toBeVisible();
+  await page.goto('/agreements');
+  await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(1);
+});
+
+test('keeps what was typed when the calculator or the loan changes', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/agreements/new');
+  await page.getByLabel('Monto del préstamo').fill('77777');
+  await page.getByLabel('Financiera: tasa mensual').check();
+  await page.getByLabel('Compuesto').check();
+  await press(page, 'Calcular');
+  await page.getByLabel('Nombre de quien recibirá el préstamo').fill('Daniela');
+  await page.getByLabel('Popular: interés en pesos').check();
+  await expect(page.getByLabel('Monto del préstamo')).toHaveValue('77777');
+  await press(page, 'Calcular');
+  await expect(page.getByLabel('Nombre de quien recibirá el préstamo')).toHaveValue('Daniela');
+  await expect(page.getByText('$79,277.00')).toBeVisible();
+});
+
+test('searches for "all" and offers to clear a search without results', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/agreements');
+  await press(page, 'Cargar ejemplos');
+  const search = page.getByLabel('Buscar');
+  await search.pressSequentially('allende');
+  await expect(search).toHaveValue('allende');
+  await press(page, 'Limpiar filtros');
+  await expect(search).toHaveValue('');
+  await expect(page.getByRole('link', { name: /Reparación de vehículo/ })).toBeVisible();
+});
+
+test('says so when the agreements cannot be read', async ({ page }) => {
+  await signIn(page);
+  await page.evaluate(() => localStorage.setItem('yuntox.agreements.v3.5500000000', '{broken'));
+  await page.reload();
+  await expect(page.getByText('No pudimos cargar tus acuerdos.')).toBeVisible();
+  await expect(page.getByText('0 acuerdos activos')).toBeHidden();
+});

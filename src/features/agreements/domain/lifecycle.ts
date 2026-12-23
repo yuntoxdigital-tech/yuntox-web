@@ -90,12 +90,7 @@ const HANDLERS: { [Type in CommandType]: Handler<Type> } = {
     );
   },
   inviteGuarantor: (agreement) =>
-    when(
-      agreement.status === 'accepted' &&
-        rules.needsGuarantor(agreement) &&
-        agreement.progress.guarantor === 'pending',
-      () => withProgress(agreement, { guarantor: 'invited' }),
-    ),
+    when(rules.canInviteGuarantor(agreement), () => withProgress(agreement, { guarantor: 'invited' })),
   confirmGuarantor: (agreement) =>
     when(agreement.status === 'accepted' && agreement.progress.guarantor === 'invited', () =>
       withProgress(agreement, { guarantor: 'confirmed' }),

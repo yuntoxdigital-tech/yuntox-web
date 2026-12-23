@@ -1,17 +1,24 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { FormProvider, useForm } from 'react-hook-form';
-import { LOAN_ISSUE_MESSAGES, type LoanQuote, type LoanTerms } from '@/shared/domain/loan';
+import { useRef } from 'react';
+import { FormProvider, useForm, useWatch } from 'react-hook-form';
+import { LIMIT_LABELS, LOAN_ISSUE_MESSAGES, type LoanQuote, type LoanTerms } from '@/shared/domain/loan';
 import { describeError } from '@/shared/http/app-error';
 import { Button } from '@/shared/ui/button';
 import { Card } from '@/shared/ui/card';
+import { ChoiceGroup } from '@/shared/ui/choice-group';
 import { TextField } from '@/shared/ui/field';
 import { Notice } from '@/shared/ui/notice';
 import { calculateLoan } from '../data/loan-calculator';
-import { loanFormSchema, type LoanFormValues } from '../domain/loan-form';
+import { loanFormSchema, type CalculatorType, type LoanFormValues } from '../domain/loan-form';
 import { InterestFields } from './interest-fields';
 import { ScheduleFields } from './schedule-fields';
+
+const CALCULATORS: Record<CalculatorType, string> = {
+  popular: 'Popular: interés en pesos',
+  financial: 'Financiera: tasa mensual',
+};
 
 interface LoanFormProps {
   initialValues: LoanFormValues;
@@ -24,22 +31,40 @@ export function LoanForm({ initialValues, onQuote }: LoanFormProps) {
     resolver: zodResolver(loanFormSchema),
     defaultValues: initialValues,
   });
-  const { register, handleSubmit, setError, formState } = form;
+  const { register, control, handleSubmit, setError, setValue, formState } = form;
   const { errors, isSubmitting } = formState;
 
-  const calculate = handleSubmit(async (terms) => {
+  const method = useWatch({ control, name: 'method' });
+  // Counts edits, so an answer that arrives after a new edit is ignored.
+  const edition = useRef(0);
+
+  const discardQuote = () => {
+    edition.current += 1;
+    onQuote(null);
+  };
+
+  const calculate = async (terms: LoanTerms) => {
+    const requested = edition.current;
     try {
-      onQuote(await calculateLoan(terms));
+      const quote = await calculateLoan(terms);
+      if (requested === edition.current) onQuote(quote);
     } catch (error) {
       setError('root', { message: describeError(error, LOAN_ISSUE_MESSAGES) });
     }
-  });
+  };
 
   return (
     <FormProvider {...form}>
-      <form noValidate onSubmit={calculate} onChange={() => onQuote(null)}>
+      <form noValidate onSubmit={(event) => void handleSubmit(calculate)(event)} onChange={discardQuote}>
         <Card title="Configura tu préstamo">
           <div className="space-y-6">
+            <ChoiceGroup
+              legend="Elige tu calculadora"
+              name="calculator"
+              options={CALCULATORS}
+              selected={method === 'fixed' ? 'popular' : 'financial'}
+              onChange={(event) => setValue('method', event.target.value === 'popular' ? 'fixed' : 'simple')}
+            />
             <TextField
               label="Nombre del acuerdo (opcional)"
               {...register('name')}
@@ -52,7 +77,7 @@ export function LoanForm({ initialValues, onQuote }: LoanFormProps) {
               inputMode="decimal"
               {...register('principal')}
               error={errors.principal?.message}
-              hint="De $200 a $300,000."
+              hint={`Escribe un monto ${LIMIT_LABELS.principal}.`}
             />
             <ScheduleFields />
             <InterestFields />

@@ -1,11 +1,13 @@
 import { fail, ok, type Result } from '@/shared/lib/result';
 import { effectiveCount, monthsPerPeriod, paymentDate, termInMonths } from './calendar';
-import { isWithin, LOAN_LIMITS } from './limits';
+import { isLoanDate, isWithin, LOAN_LIMITS } from './limits';
 import type { Installment, LoanInterest, LoanIssue, LoanQuote, LoanTerms } from './types';
 
 type RateInterest = Extract<LoanInterest, { monthlyRateBps: number }>;
 
 const BPS_PER_UNIT = 10_000;
+/** The last payment settles the rounding. Beyond this share it would be a balloon payment. */
+const MAX_LAST_PAYMENT_RATIO = 1.1;
 
 const isInterestValid = (interest: LoanInterest): boolean =>
   interest.method === 'fixed'
@@ -25,6 +27,7 @@ function findIssue(terms: LoanTerms): LoanIssue | null {
     return 'customDaysOutOfRange';
   }
   if (!isWithin(effectiveCount(terms), LOAN_LIMITS.installmentCount)) return 'installmentCountOutOfRange';
+  if (!isLoanDate(terms.startDate) || !isLoanDate(terms.firstPaymentDate)) return 'datesOutOfRange';
   if (terms.firstPaymentDate <= terms.startDate) return 'firstPaymentNotAfterStart';
   return null;
 }
@@ -77,6 +80,9 @@ function buildRateInstallments(terms: LoanTerms, interest: RateInterest): Instal
     // Rounding can leave long schedules without capital repayment or already settled before the end.
     if (principalCents <= 0 || principalCents > balance) return 'loanNeverAmortizes';
     if (principalCents + interestCents < LOAN_LIMITS.minimumPaymentCents) return 'paymentTooSmall';
+    // One extra cent per installment is plain rounding, which weighs more on very small payments.
+    if (principalCents + interestCents > regular * MAX_LAST_PAYMENT_RATIO + count)
+      return 'loanNeverAmortizes';
     balance -= principalCents;
     installments.push({
       number: index + 1,

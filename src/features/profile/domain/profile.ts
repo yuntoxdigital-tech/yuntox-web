@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { businessDate, isIsoDate } from '@/shared/lib/dates';
+import { ageOn, businessDate, isIsoDate } from '@/shared/lib/dates';
 
 export const MEXICAN_STATES = [
   'Aguascalientes',
@@ -37,6 +37,7 @@ export const MEXICAN_STATES = [
 ] as const;
 
 const EARLIEST_BIRTH_DATE = '1900-01-01';
+const ADULT_AGE = 18;
 const RFC_PATTERN = /^[A-ZÑ&]{4}\d{6}[A-Z\d]{3}$/;
 const CURP_PATTERN = /^[A-Z]{4}\d{6}[HMX][A-Z]{5}[A-Z\d]\d$/;
 
@@ -65,10 +66,11 @@ export const completeProfileSchema = profileDraftSchema.extend({
   paternalSurname: required,
   birthDate: z
     .string()
-    .refine(
-      (date) => isIsoDate(date) && date >= EARLIEST_BIRTH_DATE && date <= businessDate(),
-      'Elige una fecha válida.',
-    ),
+    .refine((date) => isIsoDate(date) && date >= EARLIEST_BIRTH_DATE && date <= businessDate(), {
+      message: 'Elige una fecha válida.',
+      abort: true,
+    })
+    .refine((date) => ageOn(date, businessDate()) >= ADULT_AGE, 'Debes ser mayor de edad.'),
   email: z.email('Revisa el correo.'),
   rfc: upperCase.regex(RFC_PATTERN, 'Revisa el formato del RFC.'),
   curp: upperCase.regex(CURP_PATTERN, 'Revisa el formato de la CURP.'),

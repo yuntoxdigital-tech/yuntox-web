@@ -24,6 +24,14 @@ describe('loan form', () => {
     expect(errorsFor({ method: 'simple', monthlyRate: '37' })).toEqual(['monthlyRate']);
   });
 
+  it('rejects decimal commas and unreasonable years', () => {
+    expect(errorsFor({ method: 'simple', monthlyRate: '2,5' })).toEqual(['monthlyRate']);
+    expect(errorsFor({ startDate: '9999-06-01', firstPaymentDate: '9999-07-01' })).toEqual([
+      'startDate',
+      'firstPaymentDate',
+    ]);
+  });
+
   it('reports amounts and dates out of range', () => {
     expect(errorsFor({ principal: '199.99', firstPaymentDate: TODAY })).toEqual([
       'principal',

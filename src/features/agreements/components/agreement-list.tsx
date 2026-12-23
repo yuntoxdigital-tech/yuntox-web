@@ -13,7 +13,7 @@ import { PageHeader } from '@/shared/ui/page-header';
 import { QueryState } from '@/shared/ui/query-state';
 import { useAgreements, useExampleAgreements } from '../data/agreement-queries';
 import { ROLE_LABELS, STATUS_COPY } from '../domain/labels';
-import { AGREEMENT_STATUSES, type Agreement } from '../domain/types';
+import { AGREEMENT_STATUSES, type Agreement, type AgreementRole } from '../domain/types';
 import { AgreementListItem } from './agreement-list-item';
 import { describeAgreementError } from './agreement-messages';
 import { useAgreementFilters, type StatusFilter } from './use-agreement-filters';
@@ -43,8 +43,50 @@ function ExampleToggle({ hasExamples }: { hasExamples: boolean }) {
   );
 }
 
+interface EmptyAgreementsProps {
+  role: AgreementRole;
+  hasFilters: boolean;
+  onClearFilters: () => void;
+}
+
+function EmptyAgreements({ role, hasFilters, onClearFilters }: EmptyAgreementsProps) {
+  if (hasFilters) {
+    return (
+      <EmptyState
+        title="Ningún acuerdo coincide"
+        description="Prueba con otra búsqueda o revisa todos los estados."
+        action={
+          <Button variant="secondary" onClick={onClearFilters}>
+            Limpiar filtros
+          </Button>
+        }
+      />
+    );
+  }
+  if (role === 'guarantor') {
+    return (
+      <EmptyState
+        title="Aún no tienes acuerdos como aval"
+        description="Aquí aparecerán los acuerdos en los que participes como aval."
+      />
+    );
+  }
+  return (
+    <EmptyState
+      title={`Aún no tienes acuerdos como ${ROLE_LABELS[role].toLowerCase()}`}
+      description="Crea una propuesta y compártela cuando esté lista."
+      action={
+        <ButtonLink href={ROUTES.newAgreement({ role })} icon={Plus}>
+          Crear acuerdo
+        </ButtonLink>
+      }
+    />
+  );
+}
+
 function AgreementBrowser({ agreements }: { agreements: Agreement[] }) {
-  const { role, status, search, visible, setFilter, countByStatus } = useAgreementFilters(agreements);
+  const { role, status, search, visible, hasFilters, setFilter, clearFilters, countByStatus } =
+    useAgreementFilters(agreements);
   const filters = Object.fromEntries(
     (['all', ...AGREEMENT_STATUSES] as const)
       .filter((filter) => filter === 'all' || filter === status || countByStatus(filter) > 0)
@@ -53,14 +95,16 @@ function AgreementBrowser({ agreements }: { agreements: Agreement[] }) {
 
   return (
     <div className="space-y-6">
-      <div className="grid items-end gap-5 md:grid-cols-[1fr_auto]">
-        <TextField
-          label="Buscar"
-          type="search"
-          placeholder="Nombre, persona o folio"
-          value={search}
-          onChange={(event) => setFilter('q', event.target.value)}
-        />
+      <div className="flex flex-wrap items-end gap-5">
+        <div className="min-w-0 grow basis-64">
+          <TextField
+            label="Buscar"
+            type="search"
+            placeholder="Nombre, persona o folio"
+            value={search}
+            onChange={(event) => setFilter('q', event.target.value)}
+          />
+        </div>
         <ChoiceGroup
           legend="Mi participación"
           name="role"
@@ -77,25 +121,7 @@ function AgreementBrowser({ agreements }: { agreements: Agreement[] }) {
         onChange={(event) => setFilter('status', event.target.value)}
       />
       {visible.length === 0 ? (
-        <EmptyState
-          title={
-            search || status !== 'all'
-              ? 'Ningún acuerdo coincide'
-              : `Aún no tienes acuerdos como ${ROLE_LABELS[role].toLowerCase()}`
-          }
-          description={
-            role === 'guarantor'
-              ? 'Aquí aparecerán los acuerdos en los que participes como aval.'
-              : 'Crea una propuesta o cambia los filtros.'
-          }
-          action={
-            role === 'guarantor' ? null : (
-              <ButtonLink href={ROUTES.newAgreement({ role })} icon={Plus}>
-                Crear acuerdo
-              </ButtonLink>
-            )
-          }
-        />
+        <EmptyAgreements role={role} hasFilters={hasFilters} onClearFilters={clearFilters} />
       ) : (
         groupByMonth(visible).map(([month, items]) => (
           <section key={month}>

@@ -15,10 +15,10 @@ export const AgreementListItem = ({ agreement }: { agreement: Agreement }) => {
         href={ROUTES.agreement(folio)}
         className="flex items-center gap-4 px-4 py-4 transition-colors hover:bg-field sm:px-5"
       >
-        <span className="grid min-w-0 flex-1 gap-x-6 gap-y-2 sm:grid-cols-[1fr_auto]">
+        <span className="grid min-w-0 flex-1 grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-[minmax(0,1fr)_auto]">
           <span className="min-w-0">
             <span className="block truncate font-extrabold">{displayName(quote.terms)}</span>
-            <span className="mt-0.5 block text-sm text-muted">
+            <span className="mt-0.5 block text-sm wrap-anywhere text-muted">
               {counterpartyName} · {folio}
               {isExample ? ' · Ejemplo ficticio' : ''}
             </span>

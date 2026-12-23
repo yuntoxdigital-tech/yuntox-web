@@ -55,7 +55,7 @@ describe('fixed interest', () => {
 
   it.each([
     ['weekly', 7],
-    ['biweekly', 15],
+    ['every15Days', 15],
     ['custom', 10],
   ] as const)('spaces %s payments by %i days', (frequency, days) => {
     const [first, second] = quote({ frequency, customDays: 10, installmentCount: 3 }).installments;
@@ -104,6 +104,12 @@ describe('rate interest', () => {
     const compound = (monthlyRateBps: number) => ({ method: 'compound', monthlyRateBps }) as const;
     expect(issue({ interest: compound(1_000), installmentCount: 200 })).toBe('loanNeverAmortizes');
     expect(issue({ interest: compound(300), installmentCount: 360 })).toBe('loanNeverAmortizes');
+    expect(issue({ interest: compound(1_000), installmentCount: 117 })).toBe('loanNeverAmortizes');
+  });
+
+  it('accepts high rates while the last payment stays close to the others', () => {
+    const result = quote({ interest: { method: 'compound', monthlyRateBps: 3_600 } });
+    expect(result.installments.at(-1)?.paymentCents).toBeCloseTo(result.regularPaymentCents, -3);
   });
 });
 
@@ -116,6 +122,7 @@ describe('validation', () => {
     ['lateFeeOutOfRange', { lateFee: { kind: 'daily', amountCents: 10_000 } }],
     ['customDaysOutOfRange', { frequency: 'custom', customDays: 0 }],
     ['installmentCountOutOfRange', { installmentCount: 1_000 }],
+    ['datesOutOfRange', { startDate: '9999-06-01', firstPaymentDate: '9999-07-01' }],
     ['firstPaymentNotAfterStart', { firstPaymentDate: '2026-11-15' }],
     [
       'paymentTooSmall',

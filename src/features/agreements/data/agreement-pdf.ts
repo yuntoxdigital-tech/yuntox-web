@@ -1,5 +1,4 @@
-import { describeFrequency, describeLateFee, displayName } from '@/shared/domain/loan';
-import { formatDate } from '@/shared/lib/dates';
+import { describeConditions, displayName } from '@/shared/domain/loan';
 import { formatMoney } from '@/shared/lib/money';
 import { downloadSchedulePdf } from '@/shared/lib/schedule-pdf';
 import { ROLE_LABELS, STATUS_COPY } from '../domain/labels';
@@ -27,8 +26,9 @@ export function downloadAgreementPdf(agreement: Agreement, document: AgreementDo
       `Acuerdo: ${displayName(terms)}`,
       `Contraparte: ${counterpartyName} · Rol del creador: ${ROLE_LABELS[role]}`,
       `Capital: ${formatMoney(terms.principalCents)} MXN · Interés: ${formatMoney(quote.interestCents)} · Total: ${formatMoney(quote.totalCents)}`,
-      `Frecuencia: ${describeFrequency(terms)} · ${installments.length} cuotas · Inicio: ${formatDate(terms.startDate)}`,
-      `Cargo por atraso: ${describeLateFee(terms.lateFee)}`,
+      describeConditions(quote)
+        .map(([label, value]) => `${label}: ${value}`)
+        .join(' · '),
       `Servicio de formalización (estimado): ${formatMoney(feeTotalCents(agreement))} MXN`,
       `Cuotas registradas en la demostración: ${progress.paidInstallments} de ${installments.length}`,
     ],

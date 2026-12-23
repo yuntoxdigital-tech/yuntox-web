@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { buildExampleAgreements } from '../data/example-agreements';
 import { formalizationFee } from './formalization-fee';
 import { applyCommand, createDraft, type AgreementCommand } from './lifecycle';
-import { feeTotalCents, matchesSearch } from './rules';
+import { feeTotalCents, isNextInstallmentOverdue, matchesSearch } from './rules';
 import type { SafeguardId } from './safeguards';
 import type { Agreement } from './types';
 
@@ -43,9 +43,8 @@ describe('reinforced agreement', () => {
     accepted,
     { type: 'submitEvidence', safeguard: 'officialId' },
     { type: 'verifyEvidence', safeguard: 'officialId' },
-    { type: 'inviteGuarantor' },
-    { type: 'confirmGuarantor' },
   );
+  const invite: AgreementCommand = { type: 'inviteGuarantor' };
 
   it('verifies only evidence that was submitted', () => {
     expect(isRejected(accepted, { type: 'verifyEvidence', safeguard: 'officialId' })).toBe(true);
@@ -58,7 +57,15 @@ describe('reinforced agreement', () => {
     expect(isRejected(ready, signAs('creator'))).toBe(true);
     const paid = run(ready, pay);
     expect(isRejected(paid, pay)).toBe(true);
-    const signedByTwo = run(paid, signAs('creator'), signAs('counterparty'));
+    expect(isRejected(ready, invite)).toBe(true);
+    expect(isRejected(paid, signAs('creator'))).toBe(true);
+    const signedByTwo = run(
+      paid,
+      invite,
+      { type: 'confirmGuarantor' },
+      signAs('creator'),
+      signAs('counterparty'),
+    );
     expect(isRejected(signedByTwo, { type: 'formalize' })).toBe(true);
     expect(run(signedByTwo, signAs('guarantor'), { type: 'formalize' }).status).toBe('formalized');
   });
@@ -81,6 +88,7 @@ describe('basic agreement', () => {
       const payment = { type: 'registerPayment', installmentNumber: number } as const;
       agreement = run(agreement, payment);
       expect(isRejected(agreement, payment)).toBe(true);
+      if (number === 1) expect(agreement.status).toBe('active');
     }
     expect(agreement.status).toBe('settled');
   });
@@ -119,6 +127,20 @@ describe('terms', () => {
       expect(isRejected(agreement, { type: 'changeTerms', terms })).toBe(true);
     }
   });
+});
+
+it('calls an installment overdue after its date or once marked as late', () => {
+  const active = run(
+    draft(),
+    { type: 'send' },
+    { type: 'accept' },
+    { type: 'formalize' },
+    { type: 'confirmDisbursement' },
+  );
+  const dueDate = active.quote.installments[0]?.date ?? '';
+  expect(isNextInstallmentOverdue(active, dueDate)).toBe(false);
+  expect(isNextInstallmentOverdue(active, '2099-01-01')).toBe(true);
+  expect(isNextInstallmentOverdue(run(active, { type: 'markLate' }), dueDate)).toBe(true);
 });
 
 it('is read only for the guarantor', () => {

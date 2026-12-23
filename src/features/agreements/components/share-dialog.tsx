@@ -2,7 +2,7 @@
 
 import { Copy, Send } from 'lucide-react';
 import { toast } from 'sonner';
-import { SITE_URL } from '@/shared/config/env';
+import { IS_DEMO, SITE_URL } from '@/shared/config/env';
 import { displayName } from '@/shared/domain/loan';
 import { formatMoney } from '@/shared/lib/money';
 import { Button } from '@/shared/ui/button';
@@ -21,7 +21,7 @@ function invitationText({ role, counterpartyName, quote, folio }: Agreement): st
     role === 'borrower'
       ? `Quisiera solicitarte un préstamo de ${amount} (${purpose}).`
       : `Te comparto la propuesta "${purpose}" por ${amount}.`;
-  return `¡Hola, ${counterpartyName}! ${opening} Revisa las condiciones y dime si necesitas algún ajuste.\n\n${demoLink(folio)}`;
+  return `¡Hola, ${counterpartyName}! ${opening} Revisa las condiciones y dime si necesitas algún ajuste.${IS_DEMO ? `\n\n${demoLink(folio)}` : ''}`;
 }
 
 interface ShareDialogProps {
@@ -43,7 +43,10 @@ export function ShareDialog({ agreement, isOpen, onClose, onShared }: ShareDialo
   };
   const share = () => {
     if (agreement.status !== 'draft') return onShared();
-    action.run({ type: 'send' }, { success: 'Propuesta compartida (demostración).', onDone: onShared });
+    action.run(
+      { type: 'send' },
+      { success: IS_DEMO ? 'Propuesta compartida (demostración).' : 'Propuesta enviada.', onDone: onShared },
+    );
   };
 
   return (
@@ -53,11 +56,13 @@ export function ShareDialog({ agreement, isOpen, onClose, onShared }: ShareDialo
       onClose={onClose}
       footer={
         <>
-          <Button variant="secondary" icon={Copy} onClick={() => void copyLink()}>
-            Copiar enlace
-          </Button>
+          {IS_DEMO ? (
+            <Button variant="secondary" icon={Copy} onClick={() => void copyLink()}>
+              Copiar enlace
+            </Button>
+          ) : null}
           <Button icon={Send} isLoading={action.isPending} onClick={share}>
-            Simular envío por WhatsApp
+            {IS_DEMO ? 'Simular envío por WhatsApp' : 'Enviar propuesta'}
           </Button>
         </>
       }
@@ -66,7 +71,9 @@ export function ShareDialog({ agreement, isOpen, onClose, onShared }: ShareDialo
       <p className="mb-4 rounded-control bg-success-soft p-4 text-sm leading-relaxed break-words whitespace-pre-line">
         {invitationText(agreement)}
       </p>
-      <Notice>El enlace es ficticio: no se envía ningún mensaje ni se realiza ningún cobro.</Notice>
+      {IS_DEMO ? (
+        <Notice>El enlace es ficticio: no se envía ningún mensaje ni se realiza ningún cobro.</Notice>
+      ) : null}
     </Dialog>
   );
 }

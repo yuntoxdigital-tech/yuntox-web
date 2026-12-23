@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { addMonths, ageOn, businessDate, isIsoDate, monthsBetween } from './dates';
 import { formatMoney, parseMoney, toAmountInput } from './money';
-import { maskPhone } from './phone';
+import { toInternalPath } from './internal-path';
+import { maskPhone, toNationalPhone } from './phone';
 
 describe('money', () => {
   it.each([
@@ -9,6 +10,9 @@ describe('money', () => {
     ['2.', 200],
     ['958.3', 95_830],
     ['2.345', null],
+    ['1,234,567.89', 123_456_789],
+    ['2,5', null],
+    ['10,00', null],
     ['', null],
     ['-1', null],
   ])('parses %s', (text, expected) => expect(parseMoney(text)).toBe(expected));
@@ -33,3 +37,25 @@ describe('dates', () => {
 });
 
 it('masks the middle of a phone', () => expect(maskPhone('5512345678')).toBe('+52 55 •••• 5678'));
+
+it.each([
+  ['55 1234 5678', '5512345678'],
+  ['+52 55 1234 5678', '5512345678'],
+  ['5212345678', '5212345678'],
+])('reads the pasted phone %s', (text, expected) => expect(toNationalPhone(text)).toBe(expected));
+
+describe('internal path', () => {
+  it.each(['/agreements?role=borrower', '/home#top'])('keeps %s', (path) =>
+    expect(toInternalPath(path, '/home')).toBe(path),
+  );
+  it.each([
+    'https://evil.example',
+    '//evil.example',
+    '/\\evil.example',
+    '/\t/evil.example',
+    '/\n/evil.example',
+    '/.//evil.example',
+    '',
+    null,
+  ])('rejects %j', (path) => expect(toInternalPath(path, '/fallback')).toBe('/fallback'));
+});

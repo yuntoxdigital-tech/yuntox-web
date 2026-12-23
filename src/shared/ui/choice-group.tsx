@@ -9,6 +9,7 @@ interface ChoiceGroupProps<Value extends string> extends Omit<
   options: Readonly<Partial<Record<Value, string>>>;
   /** Controlled value. Leave it out when the group is registered in a form. */
   selected?: Value;
+  hint?: string;
 }
 
 /** Native radio buttons drawn as chips: arrow keys and form registration work for free. */
@@ -16,15 +17,16 @@ export const ChoiceGroup = <Value extends string>({
   legend,
   options,
   selected,
+  hint,
   ...props
 }: ChoiceGroupProps<Value>) => (
   <fieldset className="min-w-0">
-    <legend className="mb-1.5 text-sm font-bold">{legend}</legend>
+    <legend className="mb-1.5 text-sm font-semibold">{legend}</legend>
     <div className="flex flex-wrap gap-2">
       {(Object.entries(options) as [Value, string][]).map(([value, label]) => (
         <label
           key={value}
-          className="relative flex min-h-11 cursor-pointer items-center rounded-control border border-control px-4 text-sm font-semibold transition-colors hover:bg-field has-checked:border-primary has-checked:bg-primary has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary"
+          className="relative flex min-h-11 cursor-pointer items-center rounded-control border border-control px-4 text-sm font-semibold transition-colors hover:bg-field has-checked:border-primary has-checked:bg-violet has-checked:text-primary has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-primary"
         >
           <input
             type="radio"
@@ -37,5 +39,6 @@ export const ChoiceGroup = <Value extends string>({
         </label>
       ))}
     </div>
+    {hint ? <p className="mt-1.5 text-sm text-muted">{hint}</p> : null}
   </fieldset>
 );

@@ -2,6 +2,7 @@
 
 import { FilePlus, Pencil, ShieldCheck } from 'lucide-react';
 import { useState } from 'react';
+import { IS_DEMO } from '@/shared/config/env';
 import { ROUTES } from '@/shared/config/routes';
 import { Button, ButtonLink } from '@/shared/ui/button';
 import { Card } from '@/shared/ui/card';
@@ -33,7 +34,8 @@ function OwnerActions({ agreement, onReuseTerms }: NextStepCardProps) {
           Revisar y compartir
         </ButtonLink>
       ) : null}
-      {status === 'accepted' ? (
+      {/* The steps are simulated until payment and signature providers are connected. */}
+      {IS_DEMO && status === 'accepted' ? (
         <ButtonLink href={ROUTES.formalize(folio)} variant="accent" icon={ShieldCheck} fullWidth>
           Continuar a formalización
         </ButtonLink>
