@@ -1,0 +1,17 @@
+'use client';
+
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { profileRepository } from './profile-repository';
+
+const PROFILE_KEY = ['profile'] as const;
+
+export const useProfile = () =>
+  useQuery({ queryKey: PROFILE_KEY, queryFn: ({ signal }) => profileRepository.load(signal) });
+
+export function useSaveProfile() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: profileRepository.save,
+    onSuccess: (profile) => queryClient.setQueryData(PROFILE_KEY, profile),
+  });
+}

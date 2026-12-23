@@ -1,0 +1,71 @@
+import { z } from 'zod';
+import { loanQuoteSchema } from '@/shared/domain/loan';
+import { SAFEGUARD_IDS } from './safeguards';
+
+export const AGREEMENT_ROLES = ['lender', 'borrower', 'guarantor'] as const;
+export const AGREEMENT_STATUSES = [
+  'draft',
+  'sent',
+  'adjustmentsRequested',
+  'accepted',
+  'formalized',
+  'active',
+  'late',
+  'settled',
+  'declined',
+  'cancelled',
+] as const;
+export const PAYMENT_METHODS = ['card', 'spei', 'oxxo'] as const;
+export const SIGNING_PARTIES = ['creator', 'counterparty', 'guarantor'] as const;
+
+const status = z.enum(AGREEMENT_STATUSES);
+const safeguard = z.enum(SAFEGUARD_IDS);
+const count = z.number().int().nonnegative();
+
+const progressSchema = z.object({
+  submittedEvidence: z.array(safeguard),
+  verifiedEvidence: z.array(safeguard),
+  guarantor: z.enum(['pending', 'invited', 'confirmed']),
+  feePaidWith: z.enum(PAYMENT_METHODS).nullable(),
+  signatures: z.array(z.enum(SIGNING_PARTIES)),
+  paidInstallments: count,
+});
+
+const eventSchema = z.object({ type: z.string(), at: z.string(), subject: z.string().optional() });
+
+const revisionSchema = z.object({
+  version: count,
+  counterpartyName: z.string(),
+  quote: loanQuoteSchema,
+  replacedAt: z.string(),
+});
+
+export const agreementSchema = z.object({
+  folio: z.string(),
+  role: z.enum(AGREEMENT_ROLES),
+  counterpartyName: z.string(),
+  quote: loanQuoteSchema,
+  safeguards: z.array(safeguard),
+  status,
+  version: count,
+  createdAt: z.string(),
+  updatedAt: z.string(),
+  progress: progressSchema,
+  revisions: z.array(revisionSchema),
+  events: z.array(eventSchema),
+  isExample: z.boolean(),
+});
+
+export type Agreement = z.infer<typeof agreementSchema>;
+export type AgreementProgress = Agreement['progress'];
+export type AgreementEvent = z.infer<typeof eventSchema>;
+export type AgreementRole = Agreement['role'];
+export type CreatorRole = Exclude<AgreementRole, 'guarantor'>;
+export type AgreementStatus = Agreement['status'];
+export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
+export type SigningParty = (typeof SIGNING_PARTIES)[number];
+
+export type NewAgreement = Pick<Agreement, 'counterpartyName' | 'quote' | 'safeguards'> & {
+  role: CreatorRole;
+};
+export type AgreementTerms = Pick<Agreement, 'counterpartyName' | 'quote'>;
