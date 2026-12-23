@@ -65,5 +65,6 @@ export type LoanIssue =
   | 'installmentCountOutOfRange'
   | 'datesOutOfRange'
   | 'firstPaymentNotAfterStart'
+  | 'endOutOfRange'
   | 'paymentTooSmall'
   | 'loanNeverAmortizes';

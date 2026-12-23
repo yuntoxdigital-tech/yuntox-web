@@ -12,6 +12,12 @@ import { canOperate, isNextInstallmentOverdue, isRunning, nextInstallment } from
 import type { Agreement } from '../domain/types';
 import { useAgreementAction } from './use-agreement-action';
 
+/** People can report a delay before the date, when the installment is not overdue yet. */
+function installmentLabel(agreement: Agreement): string {
+  if (agreement.status === 'late') return 'Cuota con atraso';
+  return isNextInstallmentOverdue(agreement, businessDate()) ? 'Cuota vencida' : 'Próxima cuota';
+}
+
 export function PaymentTracker({ agreement }: { agreement: Agreement }) {
   const action = useAgreementAction(agreement);
   // Remembers which installment was asked for: if it gets registered after a timeout, the question closes
@@ -47,8 +53,7 @@ export function PaymentTracker({ agreement }: { agreement: Agreement }) {
           <div className="space-y-4">
             <p>
               <span className="block text-sm text-muted">
-                {isNextInstallmentOverdue(agreement, businessDate()) ? 'Cuota vencida' : 'Próxima cuota'} ·{' '}
-                {formatDate(next.date)}
+                {installmentLabel(agreement)} · {formatDate(next.date)}
               </span>
               <strong className="text-2xl font-extrabold tabular-nums">
                 {formatMoney(next.paymentCents)} MXN

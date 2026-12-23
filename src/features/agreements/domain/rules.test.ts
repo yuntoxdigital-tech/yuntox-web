@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { buildExampleAgreements } from '../data/example-agreements';
 import { isSafeguardReady, upcomingInstallment } from './rules';
+import { matchesSearch } from './search';
 import type { Agreement } from './types';
 
 const [sample] = buildExampleAgreements(new Date('2026-12-23T18:00:00.000Z'));
@@ -30,4 +31,10 @@ it('gives every document of an operational agreement as ready', () => {
     expect(isSafeguardReady(accepted, id)).toBe(false);
     expect(isSafeguardReady(running(0), id)).toBe(true);
   }
+});
+
+it('finds agreements with or without accents', () => {
+  const named = { ...sample, counterpartyName: 'José Muñoz' };
+  for (const search of ['jose', 'JOSÉ', 'munoz']) expect(matchesSearch(named, search)).toBe(true);
+  expect(matchesSearch(named, 'pedro')).toBe(false);
 });

@@ -77,6 +77,7 @@ describe('fixed interest', () => {
       principalCents: 99_950,
       interest: { method: 'fixed', amountCents: 0 },
       installmentCount: 999,
+      frequency: 'weekly',
     });
     expect(Math.min(...result.installments.map(({ paymentCents }) => paymentCents))).toBeGreaterThanOrEqual(
       100,
@@ -122,6 +123,7 @@ describe('validation', () => {
     ['lateFeeOutOfRange', { lateFee: { kind: 'daily', amountCents: 10_000 } }],
     ['customDaysOutOfRange', { frequency: 'custom', customDays: 0 }],
     ['installmentCountOutOfRange', { installmentCount: 1_000 }],
+    ['endOutOfRange', { installmentCount: 999, frequency: 'monthly' }],
     ['datesOutOfRange', { startDate: '9999-06-01', firstPaymentDate: '9999-07-01' }],
     ['firstPaymentNotAfterStart', { firstPaymentDate: '2026-11-15' }],
     [

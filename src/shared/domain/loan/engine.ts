@@ -29,6 +29,7 @@ function findIssue(terms: LoanTerms): LoanIssue | null {
   if (!isWithin(effectiveCount(terms), LOAN_LIMITS.installmentCount)) return 'installmentCountOutOfRange';
   if (!isLoanDate(terms.startDate) || !isLoanDate(terms.firstPaymentDate)) return 'datesOutOfRange';
   if (terms.firstPaymentDate <= terms.startDate) return 'firstPaymentNotAfterStart';
+  if (!isLoanDate(paymentDate(terms, effectiveCount(terms) - 1))) return 'endOutOfRange';
   return null;
 }
 

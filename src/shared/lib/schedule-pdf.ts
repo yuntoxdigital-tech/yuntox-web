@@ -1,6 +1,7 @@
 import type { Installment, LoanQuote } from '../domain/loan';
 import { formatDate } from './dates';
 import { formatMoney } from './money';
+import { toPrintableText } from './printable-text';
 import { drawSignaturePage } from './signature-page';
 
 export interface SchedulePdf {
@@ -42,11 +43,11 @@ export async function createSchedulePdf({
   const hasSplit = quote.terms.interest.method !== 'fixed';
 
   pdf.setTextColor(NAVY).setFont('helvetica', 'bold').setFontSize(20);
-  const titleLines = pdf.splitTextToSize(title, textWidth) as string[];
+  const titleLines = pdf.splitTextToSize(toPrintableText(title), textWidth) as string[];
   pdf.text(titleLines, MARGIN, 32);
 
   pdf.setTextColor(INK).setFont('helvetica', 'normal').setFontSize(10);
-  const detailLines = pdf.splitTextToSize(details.join('\n'), textWidth) as string[];
+  const detailLines = pdf.splitTextToSize(toPrintableText(details.join('\n')), textWidth) as string[];
   const detailsTop = 32 + titleLines.length * 8;
   pdf.text(detailLines, MARGIN, detailsTop, { lineHeightFactor: 1.5 });
 
@@ -73,7 +74,7 @@ export async function createSchedulePdf({
   }
   pdf.text(disclaimerLines, MARGIN, tableBottom + 10, { lineHeightFactor: 1.4 });
 
-  const signatureSpots = signers.length > 0 ? drawSignaturePage(pdf, signers) : [];
+  const signatureSpots = signers.length > 0 ? drawSignaturePage(pdf, signers.map(toPrintableText)) : [];
 
   const pageCount = pdf.getNumberOfPages();
   for (let page = 1; page <= pageCount; page += 1) {

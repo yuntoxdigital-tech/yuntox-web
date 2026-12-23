@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { addMonths, ageOn, businessDate, isIsoDate, monthsBetween } from './dates';
 import { formatMoney, parseMoney, toAmountInput } from './money';
 import { toInternalPath } from './internal-path';
+import { toPrintableText } from './printable-text';
 import { maskPhone, toNationalPhone } from './phone';
 
 describe('money', () => {
@@ -58,4 +59,10 @@ describe('internal path', () => {
     '',
     null,
   ])('rejects %j', (path) => expect(toInternalPath(path, '/fallback')).toBe('/fallback'));
+});
+
+it('prints only what the PDF fonts can draw', () => {
+  expect(toPrintableText('Préstamo de Muñoz · N.º 1')).toBe('Préstamo de Muñoz · N.º 1');
+  expect(toPrintableText('Novák 🚗 北')).toBe('Novák ? ?');
+  expect(toPrintableText('Dvořák')).toBe('Dvorák');
 });

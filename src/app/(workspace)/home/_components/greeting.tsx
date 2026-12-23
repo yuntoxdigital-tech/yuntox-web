@@ -1,7 +1,7 @@
 'use client';
 
 import { useAgreements } from '@/features/agreements/data/agreement-queries';
-import { isRunning, upcomingInstallment } from '@/features/agreements/domain/rules';
+import { canOperate, isRunning, upcomingInstallment } from '@/features/agreements/domain/rules';
 import type { Agreement } from '@/features/agreements/domain/types';
 import { useProfile } from '@/features/profile/data/profile-queries';
 import { firstNameOf } from '@/features/profile/domain/profile';
@@ -12,9 +12,10 @@ import { ButtonLink } from '@/shared/ui/button-link';
 import { Notice } from '@/shared/ui/notice';
 
 function summarize(agreements: Agreement[]): string {
-  const running = agreements.filter(isRunning).length;
-  const count = running === 1 ? '1 acuerdo activo' : `${running} acuerdos activos`;
-  const next = upcomingInstallment(agreements, businessDate());
+  // Loans that the person only guarantees are not theirs to pay or collect.
+  const running = agreements.filter((agreement) => canOperate(agreement) && isRunning(agreement));
+  const count = running.length === 1 ? '1 acuerdo activo' : `${running.length} acuerdos activos`;
+  const next = upcomingInstallment(running, businessDate());
   if (!next) return count;
   const label = next.isOverdue ? 'cuota vencida' : 'próxima cuota';
   return `${count} · ${label}: ${formatMoney(next.paymentCents)} del ${formatDate(next.date)}`;
