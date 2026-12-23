@@ -40,6 +40,26 @@ describe('apiRequest', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+  it('shares one refresh between simultaneous requests', async () => {
+    let isFresh = false;
+    fetchMock.mockImplementation(async (url) => {
+      if (url === '/api/auth/refresh') {
+        isFresh = true;
+        return new Response(null, { status: 204 });
+      }
+      return isFresh ? json({ id: 1 }) : json({}, 401);
+    });
+    await Promise.all([apiRequest('/a', { schema }), apiRequest('/b', { schema })]);
+    expect(fetchMock.mock.calls.filter(([url]) => url === '/api/auth/refresh')).toHaveLength(1);
+  });
+
+  it('does not blame the session when the refresh service or the permissions fail', async () => {
+    fetchMock.mockResolvedValueOnce(json({}, 401)).mockResolvedValueOnce(json({}, 503));
+    await expect(apiRequest('/things', { schema })).rejects.toMatchObject({ kind: 'unavailable' });
+    fetchMock.mockResolvedValueOnce(json({}, 403));
+    await expect(apiRequest('/things', { schema })).rejects.toMatchObject({ kind: 'forbidden' });
+  });
+
   it('maps problem details, network failures and malformed payloads', async () => {
     fetchMock.mockResolvedValueOnce(json({ type: 'https://yuntox.mx/problems/stale-version' }, 409));
     await expect(apiRequest('/x', { schema })).rejects.toMatchObject({

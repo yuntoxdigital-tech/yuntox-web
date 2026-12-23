@@ -19,11 +19,13 @@ const problemSchema = z.object({ type: z.string().optional() });
 const KIND_BY_STATUS: Record<number, AppErrorKind> = {
   400: 'validation',
   401: 'unauthorized',
-  403: 'unauthorized',
+  403: 'forbidden',
   404: 'notFound',
   409: 'conflict',
   412: 'conflict',
   422: 'validation',
+  502: 'unavailable',
+  503: 'unavailable',
   504: 'timeout',
 };
 
@@ -43,9 +45,20 @@ async function toAppError(response: Response): Promise<AppError> {
   return new AppError(KIND_BY_STATUS[response.status] ?? 'unexpected', code);
 }
 
-/** Tabs share the rotating refresh token, so only one of them may use it at a time. */
+async function renewTokens(): Promise<boolean> {
+  const response = await send('/api/auth/refresh', { method: 'POST' });
+  if (response.ok) return true;
+  if (response.status === 401) return false;
+  throw await toAppError(response);
+}
+
+let ongoingRefresh: Promise<boolean> | null = null;
+
+/** The refresh token rotates: requests of one tab share a renewal and the lock keeps tabs apart. */
 const refreshSession = (): Promise<boolean> =>
-  navigator.locks.request(REFRESH_LOCK, async () => (await send('/api/auth/refresh', { method: 'POST' })).ok);
+  (ongoingRefresh ??= navigator.locks.request(REFRESH_LOCK, renewTokens).finally(() => {
+    ongoingRefresh = null;
+  }));
 
 async function request<Schema extends z.ZodType>(
   path: string,
