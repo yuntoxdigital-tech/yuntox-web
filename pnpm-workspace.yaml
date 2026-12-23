@@ -1,0 +1,3 @@
+# core-js only prints a funding notice after install, so its script stays off.
+allowBuilds:
+  core-js: false

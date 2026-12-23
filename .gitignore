@@ -1,0 +1,56 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Next.js
+.next/
+out/
+build/
+next-env.d.ts
+
+# Tests
+coverage/
+playwright-report/
+test-results/
+blob-report/
+
+# Environment (only the template is versioned)
+.env*
+!.env.example
+
+# Logs and caches
+*.log
+*.tsbuildinfo
+.eslintcache
+.vercel/
+
+# OS and editors
+.DS_Store
+.idea/
+.vscode/
+
+# Certificates
+*.pem
+
+# AI assistants: configuration, agents, skills, memory and generated notes
+.claude/
+.claude.json
+CLAUDE.md
+CLAUDE.local.md
+AGENTS.md
+GEMINI.md
+.mcp.json
+.agents/
+.codex/
+.codex-bridge/
+.cursor/
+.cursorrules
+.gemini/
+.windsurf/
+.github/copilot-instructions.md
+.stitch/
+.impeccable/
+.superpowers/
+docs/superpowers/
+graphify-out/
+SKILL.md
