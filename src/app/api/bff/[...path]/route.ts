@@ -1,5 +1,6 @@
 import { cookies } from 'next/headers';
 import { findRoute } from '@/server/endpoints';
+import { readBody } from '@/server/request-body';
 import { callUpstream, isSameOrigin, problem, relay } from '@/server/upstream';
 import { ACCESS_COOKIE } from '@/shared/config/session';
 
@@ -14,12 +15,15 @@ async function forward(request: Request, context: RouteContext<'/api/bff/[...pat
   const accessToken = (await cookies()).get(ACCESS_COOKIE)?.value;
   if (!accessToken && !route.isPublic) return problem(401, 'session-expired');
 
+  const body = isRead ? '' : await readBody(request);
+  if (body === null) return problem(413, 'body-too-large');
+
   return relay(
-    await callUpstream(path, {
+    await callUpstream(isRead ? path + new URL(request.url).search : path, {
       method: request.method,
       ...(accessToken ? { accessToken } : {}),
       idempotencyKey: request.headers.get('idempotency-key'),
-      ...(isRead ? {} : { body: await request.text() }),
+      ...(body ? { body } : {}),
     }),
   );
 }

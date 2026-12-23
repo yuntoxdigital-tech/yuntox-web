@@ -32,7 +32,10 @@ export async function saveSession(tokens: Tokens, phone?: string): Promise<void>
 
 export async function clearSession(): Promise<void> {
   const store = await cookies();
-  for (const name of [ACCESS_COOKIE, REFRESH_COOKIE, ACCOUNT_COOKIE]) store.delete(name);
+  // Not `delete`: browsers ignore a change to a prefixed cookie that lacks its secure attributes.
+  for (const name of [ACCESS_COOKIE, REFRESH_COOKIE, ACCOUNT_COOKIE]) {
+    store.set(name, '', { ...cookieOptions, maxAge: 0 });
+  }
 }
 
 /** Signed-in phone for rendering. Authorization always belongs to the API. */
