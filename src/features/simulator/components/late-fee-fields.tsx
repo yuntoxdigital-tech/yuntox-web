@@ -6,7 +6,7 @@ import { ChoiceGroup } from '@/shared/ui/choice-group';
 import { TextField } from '@/shared/ui/text-field';
 import type { LoanFormValues } from '../domain/loan-form-values';
 import { ReferenceButton } from './reference-button';
-import type { LiveEstimate } from './use-live-estimate';
+import type { LiveEstimate } from '../domain/live-estimate';
 
 const NOT_INCLUDED = 'No se incluye en las cuotas.';
 

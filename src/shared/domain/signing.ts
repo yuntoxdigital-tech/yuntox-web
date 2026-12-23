@@ -41,6 +41,8 @@ export const signersSchema = z
 
 export const signingRequestSchema = z.object({
   folio: z.string().regex(/^[A-Z0-9-]{1,40}$/),
+  /** Which side of the loan the first signer takes. The counterparty takes the other one. */
+  creatorRole: z.enum(['lender', 'borrower']),
   terms: loanTermsSchema,
   signers: signersSchema,
 });

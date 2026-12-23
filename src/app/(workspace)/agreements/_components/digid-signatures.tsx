@@ -12,7 +12,7 @@ import { useSignatureSync } from './use-signature-sync';
 
 /** Signs with DIGID, or keeps the simulated signatures when somebody prefers them. */
 export function DigidSignatures({ agreement, action }: SignatureStepProps) {
-  const { folio, quote, counterpartyName, progress } = agreement;
+  const { folio, role, quote, counterpartyName, progress } = agreement;
   const [isSimulating, setIsSimulating] = useState(false);
   const query = useSigningSession(folio);
   useSignatureSync(agreement, action, query.data);
@@ -27,6 +27,7 @@ export function DigidSignatures({ agreement, action }: SignatureStepProps) {
       query={query}
       folio={folio}
       terms={quote.terms}
+      creatorRole={role === 'borrower' ? 'borrower' : 'lender'}
       expectedSigners={parties.map((party) => ({
         party,
         label: PARTY_LABELS[party],

@@ -1,6 +1,6 @@
 import 'server-only';
 import { describeConditions, displayName, type LoanQuote } from '@/shared/domain/loan';
-import type { SigningRequest } from '@/shared/domain/signing';
+import type { SigningParty, SigningRequest } from '@/shared/domain/signing';
 import { formatMoney } from '@/shared/lib/money';
 import { createSchedulePdf } from '@/shared/lib/schedule-pdf';
 
@@ -10,14 +10,28 @@ const toPoints = (millimetres: number): number => Math.round(millimetres * POINT
 const DISCLAIMER =
   'Documento de prueba generado en el ambiente de pruebas de DIGID. No tiene validez jurídica ni debe usarse como contrato o pagaré real.';
 
+/** Who lends and who owes: without it the document would not say what each signature means. */
+function describeRoles({ creatorRole, signers }: SigningRequest): { role: string; name: string }[] {
+  const isLender = creatorRole === 'lender';
+  const roles: Record<SigningParty, string> = {
+    creator: isLender ? 'Prestamista' : 'Prestatario',
+    counterparty: isLender ? 'Prestatario' : 'Prestamista',
+    guarantor: 'Aval',
+  };
+  return signers.map(({ party, name }) => ({ role: roles[party], name }));
+}
+
 /** The PDF people sign, with the place reserved for each one in points. */
-export async function createAgreementDocument({ folio, signers }: SigningRequest, quote: LoanQuote) {
+export async function createAgreementDocument(request: SigningRequest, quote: LoanQuote) {
+  const { folio } = request;
   const { pdf, signatureSpots } = await createSchedulePdf({
     banner: 'PRUEBA SIN VALIDEZ JURÍDICA',
     title: 'Acuerdo de préstamo',
     details: [
       `Folio ${folio} · ${displayName(quote.terms)}`,
-      `Participantes: ${signers.map(({ name }) => name).join(', ')}`,
+      describeRoles(request)
+        .map(({ role, name }) => `${role}: ${name}`)
+        .join(' · '),
       `Capital: ${formatMoney(quote.terms.principalCents)} MXN · Interés: ${formatMoney(quote.interestCents)} · Total: ${formatMoney(quote.totalCents)}`,
       describeConditions(quote)
         .map(([label, value]) => `${label}: ${value}`)
@@ -25,7 +39,7 @@ export async function createAgreementDocument({ folio, signers }: SigningRequest
     ],
     disclaimer: DISCLAIMER,
     quote,
-    signers: signers.map(({ name }) => name),
+    signers: describeRoles(request).map(({ role, name }) => `${name} (${role})`),
   });
   const { pageSize } = pdf.internal;
   return {

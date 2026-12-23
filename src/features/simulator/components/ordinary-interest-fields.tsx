@@ -8,7 +8,7 @@ import { TextField } from '@/shared/ui/text-field';
 import { Notice } from '@/shared/ui/notice';
 import type { LoanFormValues } from '../domain/loan-form-values';
 import { ReferenceButton } from './reference-button';
-import type { LiveEstimate } from './use-live-estimate';
+import type { LiveEstimate } from '../domain/live-estimate';
 
 const INTEREST_HINTS = {
   simple: 'Se calcula siempre sobre el monto inicial.',

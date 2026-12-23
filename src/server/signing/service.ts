@@ -8,10 +8,10 @@ import {
 } from '@/shared/domain/signing';
 import { createDigidClient } from '../digid/client';
 import type { DigidConfig } from '../digid/config';
-import { DigidError } from '../digid/error';
 import { createAgreementDocument } from './agreement-document';
 import { createReferenceCodec, InvalidReferenceError } from './reference';
 import { toSigningSession } from './session';
+import { SigningStartedError } from './signing-started-error';
 
 /** The signing use cases, expressed with DIGID's services. */
 export function createSigningService(config: DigidConfig) {
@@ -64,13 +64,12 @@ export function createSigningService(config: DigidConfig) {
       await digid.inviteByEmail(documentId, signatoryId);
     },
 
+    /** Asks first, because somebody may have signed since the person last saw the progress. */
     async cancel(reference: string): Promise<void> {
-      try {
-        await digid.cancelDocument(references.decode(reference).documentId);
-      } catch (error) {
-        const isAlreadyCancelled = error instanceof DigidError && error.status === 404;
-        if (!isAlreadyCancelled) throw error;
-      }
+      const { status, signers } = await read(reference);
+      if (status === 'cancelled') return;
+      if (signers.some(({ hasSigned }) => hasSigned)) throw new SigningStartedError();
+      await digid.cancelDocument(references.decode(reference).documentId);
     },
 
     download: (reference: string): Promise<Blob> =>

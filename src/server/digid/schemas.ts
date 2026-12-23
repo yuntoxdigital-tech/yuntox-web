@@ -7,8 +7,13 @@ export const savedSignatorySchema = z.object({
   Data: z.object({ id: z.number() }),
 });
 
-/** The documentation nests the id under `Data`; the real response does not. */
-export const createdDocumentSchema = z.object({ IdDocumento: z.number() });
+const documentIdSchema = z.object({ IdDocumento: z.number() });
+
+/** The documentation nests the id under `Data` and the sandbox does not, so both are valid. */
+export const createdDocumentSchema = z.union([
+  documentIdSchema,
+  z.object({ Data: documentIdSchema }).transform(({ Data }) => Data),
+]);
 
 export const acknowledgedSchema = z.union([
   z.object({ success: z.literal(true) }),
