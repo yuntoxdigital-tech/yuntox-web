@@ -4,6 +4,7 @@ import { readSigningConfig } from '@/server/signing/availability';
 import { IS_DEMO } from '@/shared/config/env';
 import { DigidFormalizeScreen } from '../../_components/digid-formalize-screen';
 import { FormalizeScreen } from '../../_components/formalize-screen';
+import { ProfileRequired } from '../../_components/profile-required';
 
 export const metadata: Metadata = { title: 'Formalizar acuerdo' };
 
@@ -11,5 +12,9 @@ export const metadata: Metadata = { title: 'Formalizar acuerdo' };
 export default async function FormalizePage({ params }: PageProps<'/agreements/[folio]/formalize'>) {
   if (!IS_DEMO) notFound();
   const { folio } = await params;
-  return readSigningConfig() ? <DigidFormalizeScreen folio={folio} /> : <FormalizeScreen folio={folio} />;
+  return (
+    <ProfileRequired>
+      {readSigningConfig() ? <DigidFormalizeScreen folio={folio} /> : <FormalizeScreen folio={folio} />}
+    </ProfileRequired>
+  );
 }

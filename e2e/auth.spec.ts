@@ -43,7 +43,10 @@ test('creates an account and completes the profile', async ({ page }) => {
   await expect(page.getByText('El código no es correcto')).toBeVisible();
   await code.fill('842915');
   await page.getByRole('button', { name: 'Verificar' }).click();
-  await page.getByRole('link', { name: 'Completar mi perfil' }).click();
+  await expect(page.getByRole('link', { name: 'Completar mi perfil' })).toBeVisible();
+  await page.goto('/agreements/any/formalize');
+  await expect(page.getByText('Completa tu perfil para formalizar')).toBeVisible();
+  await page.getByRole('main').getByRole('link', { name: 'Completar mi perfil' }).click();
 
   await page.getByRole('button', { name: 'Guardar perfil' }).click();
   await expect(page.getByText('Campo obligatorio.').first()).toBeVisible();

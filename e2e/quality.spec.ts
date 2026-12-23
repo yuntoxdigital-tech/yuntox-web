@@ -87,3 +87,26 @@ for (const { width, rootSize } of [
     await checkFit();
   });
 }
+
+test('a badly encoded address shows the not found page', async ({ page }) => {
+  await signIn(page);
+  const response = await page.goto('/agreements/%E0%A4%A');
+  expect(response?.status()).toBe(404);
+  await expect(page.getByText('No encontramos esta página')).toBeVisible();
+});
+
+test('the activity panel closes after following a notice', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/agreements/new');
+  await page.getByRole('button', { name: 'Calcular' }).click();
+  await page.getByLabel('Nombre de quien recibirá el préstamo').fill('Daniela');
+  await page.getByRole('button', { name: 'Continuar a respaldos' }).click();
+  await page.getByRole('button', { name: 'Continuar a la revisión' }).click();
+  await page.getByRole('heading', { name: 'Revisa tu propuesta' }).waitFor();
+  await page.goto('/home');
+  await page.getByRole('button', { name: 'Actividad reciente: 1 aviso' }).click();
+  const panel = page.locator('#notifications');
+  await panel.getByRole('link').click();
+  await expect(page).toHaveURL(/\/agreements\/YTX-[\w-]+$/);
+  await expect(panel).toBeHidden();
+});

@@ -39,6 +39,7 @@ export const LOAN_ISSUE_MESSAGES: Record<LoanIssue, string> = {
   customDaysOutOfRange: `Elige una frecuencia ${LIMIT_LABELS.customDays} días.`,
   installmentCountOutOfRange: `Elige ${LIMIT_LABELS.installmentCount} pagos.`,
   datesOutOfRange: 'Elige fechas entre los años 2000 y 2099.',
+  endOutOfRange: 'El último pago quedaría después de 2099. Reduce el número de pagos o su intervalo.',
   firstPaymentNotAfterStart: 'El primer pago debe ser posterior al inicio del préstamo.',
   paymentTooSmall: 'Cada pago debe ser de al menos $1. Reduce la cantidad de pagos.',
   loanNeverAmortizes: 'Con tantos pagos la cuota no alcanza a cubrir el capital. Reduce los pagos o la tasa.',
