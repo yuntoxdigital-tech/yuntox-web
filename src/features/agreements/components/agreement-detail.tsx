@@ -2,16 +2,15 @@
 
 import { IS_DEMO } from '@/shared/config/env';
 import { displayName, type Installment } from '@/shared/domain/loan';
-import { businessDate } from '@/shared/lib/dates';
 import { formatMoney } from '@/shared/lib/money';
-import { Badge } from '@/shared/ui/badge';
 import { Card } from '@/shared/ui/card';
 import { InstallmentTable } from '@/shared/ui/installment-table';
-import { LoanConditions, LoanTotal } from '@/shared/ui/loan-summary';
+import { LoanConditions } from '@/shared/ui/loan-conditions';
+import { LoanTotal } from '@/shared/ui/loan-total';
 import { PageHeader } from '@/shared/ui/page-header';
 import { ROLE_LABELS } from '../domain/labels';
-import { canOperate, isClosed, isNextInstallmentOverdue, isOperational } from '../domain/rules';
-import { isReinforced, type SafeguardId } from '../domain/safeguards';
+import { canOperate, isClosed, isOperational } from '../domain/rules';
+import { isReinforced } from '../domain/safeguards';
 import type { Agreement } from '../domain/types';
 import { AgreementHistory } from './agreement-history';
 import { DemoResponseCard } from './demo-response-card';
@@ -21,24 +20,8 @@ import { NextStepCard } from './next-step-card';
 import { PaymentTracker } from './payment-tracker';
 import { SafeguardList } from './safeguard-list';
 import { StatusBadge } from './status-badge';
-
-function InstallmentStatus({ agreement, number }: { agreement: Agreement; number: Installment['number'] }) {
-  const { paidInstallments } = agreement.progress;
-  if (number <= paidInstallments) return <Badge tone="success">Pagada</Badge>;
-  if (number === paidInstallments + 1 && isNextInstallmentOverdue(agreement, businessDate()))
-    return <Badge tone="danger">Vencida</Badge>;
-  return <Badge>Pendiente</Badge>;
-}
-
-function SafeguardStatus({ agreement, id }: { agreement: Agreement; id: SafeguardId }) {
-  const { verifiedEvidence, submittedEvidence, guarantor } = agreement.progress;
-  const isDone =
-    verifiedEvidence.includes(id) ||
-    (id === 'guarantor' && guarantor === 'confirmed') ||
-    ((id === 'loanContract' || id === 'promissoryNote') && isOperational(agreement));
-  if (isDone) return <Badge tone="success">Listo</Badge>;
-  return <Badge>{submittedEvidence.includes(id) ? 'En revisión' : 'Pendiente'}</Badge>;
-}
+import { InstallmentStatus } from './installment-status';
+import { SafeguardStatus } from './safeguard-status';
 
 interface AgreementDetailProps {
   agreement: Agreement;

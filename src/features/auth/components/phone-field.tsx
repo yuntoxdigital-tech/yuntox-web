@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react';
-import { TextField } from '@/shared/ui/field';
+import { TextField } from '@/shared/ui/text-field';
 
 type PhoneFieldProps = Omit<ComponentProps<typeof TextField>, 'label' | 'type'>;
 

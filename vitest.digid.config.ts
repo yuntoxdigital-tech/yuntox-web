@@ -7,5 +7,5 @@ loadEnvFile('.env');
 /** Separate from `pnpm test`, because it needs credentials and creates documents in DIGID's sandbox. */
 export default mergeConfig(
   { ...base, test: { environment: 'node' } },
-  { test: { include: ['src/**/*.sandbox.ts'] } },
+  { test: { include: ['src/**/*.sandbox.ts'], fileParallelism: false } },
 );

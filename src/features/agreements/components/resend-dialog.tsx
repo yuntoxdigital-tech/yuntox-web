@@ -2,7 +2,7 @@
 
 import { describeConditions, displayName } from '@/shared/domain/loan';
 import { formatMoney } from '@/shared/lib/money';
-import { ConfirmDialog } from '@/shared/ui/dialog';
+import { ConfirmDialog } from '@/shared/ui/confirm-dialog';
 import type { AgreementTerms } from '../domain/types';
 
 const describeTerms = ({ counterpartyName, quote }: AgreementTerms): Record<string, string> => ({

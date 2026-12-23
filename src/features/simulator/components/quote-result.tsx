@@ -6,18 +6,11 @@ import { toast } from 'sonner';
 import { displayName, type LoanQuote } from '@/shared/domain/loan';
 import { Button } from '@/shared/ui/button';
 import { Card } from '@/shared/ui/card';
-import { EmptyState } from '@/shared/ui/empty-state';
 import { InstallmentTable } from '@/shared/ui/installment-table';
-import { LoanConditions, LoanTotal } from '@/shared/ui/loan-summary';
+import { LoanConditions } from '@/shared/ui/loan-conditions';
+import { LoanTotal } from '@/shared/ui/loan-total';
 import { downloadSimulationPdf } from '../data/simulation-pdf';
-
-const EmptyResult = () => (
-  <EmptyState
-    illustration="onboarding-calculator"
-    title="Tu tabla de pagos"
-    description="Configura los datos y presiona Calcular para conocer el total, cada cuota y el saldo restante."
-  />
-);
+import { EmptyResult } from './empty-quote';
 
 export function QuoteResult({ quote, children }: { quote: LoanQuote | null; children: ReactNode }) {
   const [isExporting, setIsExporting] = useState(false);

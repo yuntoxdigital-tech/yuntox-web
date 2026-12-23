@@ -1,14 +1,8 @@
+import type { SigningParty } from '@/shared/domain/signing';
 import { fail, ok, type Result } from '@/shared/lib/result';
 import * as rules from './rules';
 import type { SafeguardId } from './safeguards';
-import type {
-  Agreement,
-  AgreementProgress,
-  AgreementTerms,
-  NewAgreement,
-  PaymentMethod,
-  SigningParty,
-} from './types';
+import type { Agreement, AgreementProgress, AgreementTerms, NewAgreement, PaymentMethod } from './types';
 
 export type AgreementCommand =
   | { type: 'chooseSafeguards'; safeguards: SafeguardId[] }

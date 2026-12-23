@@ -1,41 +1,26 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useRef } from 'react';
 import type { AgreementCommand } from '../domain/lifecycle';
 import type { Agreement, AgreementSnapshot, NewAgreement } from '../domain/types';
-import { agreementRepository, demoAgreements } from './agreement-repository';
+import { agreementRepository } from './agreement-repository';
+import { useIdempotencyKey } from './use-idempotency-key';
 
-const LIST_KEY = ['agreements'] as const;
-const detailKey = (folio: string) => [...LIST_KEY, folio] as const;
+export const AGREEMENTS_KEY = ['agreements'] as const;
+const detailKey = (folio: string) => [...AGREEMENTS_KEY, folio] as const;
 
 export const useAgreements = () =>
-  useQuery({ queryKey: LIST_KEY, queryFn: ({ signal }) => agreementRepository.list(signal) });
+  useQuery({ queryKey: AGREEMENTS_KEY, queryFn: ({ signal }) => agreementRepository.list(signal) });
 
 export const useAgreement = (folio: string) =>
   useQuery({ queryKey: detailKey(folio), queryFn: ({ signal }) => agreementRepository.get(folio, signal) });
-
-/** Retrying the same content reuses the key. Any change in the content is a new operation. */
-function useIdempotencyKey() {
-  const last = useRef({ content: '', key: '' });
-  return {
-    keyFor: (payload: unknown): string => {
-      const content = JSON.stringify(payload);
-      if (content !== last.current.content) last.current = { content, key: crypto.randomUUID() };
-      return last.current.key;
-    },
-    renew: () => {
-      last.current = { content: '', key: '' };
-    },
-  };
-}
 
 function useStoreAgreement() {
   const queryClient = useQueryClient();
   return (agreement: Agreement) => {
     queryClient.setQueryData(detailKey(agreement.folio), agreement);
     // Not awaited: the operation already succeeded, however long the list takes to reload.
-    void queryClient.invalidateQueries({ queryKey: LIST_KEY, exact: true });
+    void queryClient.invalidateQueries({ queryKey: AGREEMENTS_KEY, exact: true });
   };
 }
 
@@ -62,14 +47,5 @@ export function useAgreementCommand({ folio, version, updatedAt }: AgreementSnap
       store(updated);
     },
     onError: () => void queryClient.invalidateQueries({ queryKey: detailKey(folio) }),
-  });
-}
-
-export function useExampleAgreements() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: async (action: 'add' | 'remove') =>
-      action === 'add' ? demoAgreements?.addExamples() : demoAgreements?.removeExamples(),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: LIST_KEY }),
   });
 }

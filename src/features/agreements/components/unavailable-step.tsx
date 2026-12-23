@@ -1,5 +1,5 @@
 import { ROUTES } from '@/shared/config/routes';
-import { ButtonLink } from '@/shared/ui/button';
+import { ButtonLink } from '@/shared/ui/button-link';
 import { EmptyState } from '@/shared/ui/empty-state';
 
 /** Shown when the agreement already moved past the step that was opened. */

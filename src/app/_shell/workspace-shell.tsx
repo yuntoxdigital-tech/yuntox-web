@@ -1,24 +1,15 @@
 'use client';
 
-import { Calculator, FileText, FolderOpen, House, LogOut, UserRound, type LucideIcon } from 'lucide-react';
-import type { Route } from 'next';
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { Calculator, FileText, FolderOpen, House, LogOut, UserRound } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { useSignOut } from '@/features/auth/components/use-sign-out';
 import { IS_DEMO } from '@/shared/config/env';
 import { ROUTES } from '@/shared/config/routes';
-import { classNames } from '@/shared/lib/class-names';
 import { maskPhone } from '@/shared/lib/phone';
-import { IconButton } from '@/shared/ui/button';
+import { IconButton } from '@/shared/ui/icon-button';
 import { Logo } from '@/shared/ui/logo';
 import { Notifications } from './notifications';
-
-interface Destination {
-  href: Route;
-  label: string;
-  icon: LucideIcon;
-}
+import { type Destination, NavigationLink } from './navigation-link';
 
 const DESTINATIONS: readonly Destination[] = [
   { href: ROUTES.home, label: 'Inicio', icon: House },
@@ -27,26 +18,6 @@ const DESTINATIONS: readonly Destination[] = [
   { href: ROUTES.documents, label: 'Documentos', icon: FileText },
   { href: ROUTES.profile, label: 'Perfil', icon: UserRound },
 ];
-
-function NavigationLink({ href, label, icon: Icon }: Destination) {
-  const isCurrent = usePathname().startsWith(href);
-  return (
-    <Link
-      href={href}
-      aria-current={isCurrent ? 'page' : undefined}
-      className={classNames(
-        'flex min-h-12 flex-col items-center justify-center gap-1 rounded-control px-1 text-xs font-semibold transition-colors lg:flex-row lg:justify-start lg:gap-3 lg:px-4 lg:text-sm',
-        isCurrent ? 'text-primary lg:bg-violet' : 'text-muted hover:text-primary lg:hover:bg-field',
-      )}
-    >
-      <Icon aria-hidden className="size-5 shrink-0" />
-      {/* With very large text the bottom bar keeps the icons and hides the labels from view only. */}
-      <span className="tracking-tight whitespace-nowrap lg:tracking-normal @max-[18rem]:sr-only">
-        {label}
-      </span>
-    </Link>
-  );
-}
 
 export function WorkspaceShell({ phone, children }: { phone: string; children: ReactNode }) {
   const signOut = useSignOut();

@@ -1,5 +1,6 @@
+import type { SigningParty } from '@/shared/domain/signing';
 import { SAFEGUARDS, type SafeguardId } from './safeguards';
-import type { AgreementEvent, AgreementRole, AgreementStatus, PaymentMethod, SigningParty } from './types';
+import type { AgreementEvent, AgreementRole, AgreementStatus, PaymentMethod } from './types';
 import type { CommandType } from './lifecycle';
 
 export const ROLE_LABELS: Record<AgreementRole, string> = {

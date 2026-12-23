@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { loanQuoteSchema } from '@/shared/domain/loan';
+import { SIGNING_PARTIES } from '@/shared/domain/signing';
 import { SAFEGUARD_IDS } from './safeguards';
 
 export const AGREEMENT_ROLES = ['lender', 'borrower', 'guarantor'] as const;
@@ -16,7 +17,6 @@ export const AGREEMENT_STATUSES = [
   'cancelled',
 ] as const;
 export const PAYMENT_METHODS = ['card', 'spei', 'oxxo'] as const;
-export const SIGNING_PARTIES = ['creator', 'counterparty', 'guarantor'] as const;
 
 const status = z.enum(AGREEMENT_STATUSES);
 const safeguard = z.enum(SAFEGUARD_IDS);
@@ -63,7 +63,6 @@ export type AgreementRole = Agreement['role'];
 export type CreatorRole = Exclude<AgreementRole, 'guarantor'>;
 export type AgreementStatus = Agreement['status'];
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
-export type SigningParty = (typeof SIGNING_PARTIES)[number];
 
 export type NewAgreement = Pick<Agreement, 'counterpartyName' | 'quote' | 'safeguards'> & {
   role: CreatorRole;

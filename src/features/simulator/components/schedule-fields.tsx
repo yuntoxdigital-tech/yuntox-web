@@ -9,8 +9,8 @@ import {
   type LoanTerms,
 } from '@/shared/domain/loan';
 import { ChoiceGroup } from '@/shared/ui/choice-group';
-import { TextField } from '@/shared/ui/field';
-import type { LoanFormValues } from '../domain/loan-form';
+import { TextField } from '@/shared/ui/text-field';
+import type { LoanFormValues } from '../domain/loan-form-values';
 
 const { customDays: DAYS } = LOAN_LIMITS;
 

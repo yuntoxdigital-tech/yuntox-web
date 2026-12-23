@@ -1,7 +1,8 @@
 import { jsPDF } from 'jspdf';
 import { expect, it } from 'vitest';
-import { createDigidClient, type SignaturePlacement } from './client';
+import { createDigidClient } from './client';
 import { readDigidConfig } from './config';
+import type { SignaturePlacement } from './coordinates';
 
 /** Real calls to DIGID's sandbox with fictional people. Run with `pnpm test:digid`. */
 const PAGE = { pageWidth: 612, pageHeight: 792 };
@@ -39,8 +40,8 @@ it('sends a document to two people and cancels it', { timeout: 60_000 }, async (
   await client.startSigning({ documentId, placements, isCertified: false, notify: false });
 
   const { signatories } = await client.getDocument(documentId);
-  expect(signatories.map(({ name, hasSigned }) => [name, hasSigned])).toEqual(
-    names.map((name) => [name, false]),
+  expect(signatories.map(({ id, hasSigned }) => [id, hasSigned])).toEqual(
+    placements.map(({ signatoryId }) => [signatoryId, false]),
   );
   await expect(client.downloadSignedPackage(documentId)).rejects.toMatchObject({ code: 'rejected' });
 

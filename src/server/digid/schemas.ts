@@ -4,11 +4,7 @@ import { z } from 'zod';
 export const companySchema = z.object({ company: z.object({ id: z.number() }) });
 
 export const savedSignatorySchema = z.object({
-  Data: z.object({
-    id: z.number(),
-    /** Sent only when the name already existed. */
-    newSignatory: z.boolean().optional(),
-  }),
+  Data: z.object({ id: z.number() }),
 });
 
 /** The documentation nests the id under `Data`; the real response does not. */
@@ -28,7 +24,7 @@ export const documentSchema = z
       z.object({
         id: z.number(),
         name: z.string(),
-        url_sign: z.url(),
+        url_sign: z.url({ protocol: /^https?$/ }),
         status: z.number(),
         signature: z.object({ fecha: z.string() }).nullish(),
       }),

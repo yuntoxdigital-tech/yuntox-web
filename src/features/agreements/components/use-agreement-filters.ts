@@ -2,7 +2,7 @@
 
 import { usePathname, useSearchParams } from 'next/navigation';
 import { startTransition, useOptimistic } from 'react';
-import { matchesSearch } from '../domain/rules';
+import { matchesSearch } from '../domain/search';
 import {
   AGREEMENT_ROLES,
   AGREEMENT_STATUSES,

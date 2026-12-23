@@ -1,8 +1,13 @@
 import 'server-only';
 import { z } from 'zod';
 
+/** The token travels in this connection, so plain http is for this computer only. */
+const baseUrlSchema = z
+  .url()
+  .refine((url) => new URL(url).protocol === 'https:' || new URL(url).hostname === 'localhost');
+
 const configSchema = z.object({
-  baseUrl: z.url({ protocol: /^https$/ }),
+  baseUrl: baseUrlSchema,
   clientId: z.coerce.number().int().positive(),
   token: z.string().min(1),
 });

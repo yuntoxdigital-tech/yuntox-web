@@ -1,6 +1,6 @@
 import { describeConditions, displayName } from '@/shared/domain/loan';
 import { formatMoney } from '@/shared/lib/money';
-import { downloadSchedulePdf } from '@/shared/lib/schedule-pdf';
+import { downloadSchedulePdf } from '@/shared/lib/download-schedule-pdf';
 import { ROLE_LABELS, STATUS_COPY } from '../domain/labels';
 import { feeTotalCents } from '../domain/rules';
 import type { Agreement } from '../domain/types';
@@ -17,8 +17,7 @@ const DISCLAIMER =
 export function downloadAgreementPdf(agreement: Agreement, document: AgreementDocument): Promise<void> {
   const { folio, version, role, status, counterpartyName, quote, progress } = agreement;
   const { terms, installments } = quote;
-  return downloadSchedulePdf({
-    filename: `YUNTOX-DEMO-${document.id}-${folio}-v${version}.pdf`,
+  return downloadSchedulePdf(`YUNTOX-DEMO-${document.id}-${folio}-v${version}.pdf`, {
     banner: 'DEMOSTRACIÓN SIN VALIDEZ JURÍDICA',
     title: document.title,
     details: [

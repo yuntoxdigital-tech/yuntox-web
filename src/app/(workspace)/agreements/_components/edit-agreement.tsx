@@ -10,7 +10,7 @@ import { canEditTerms } from '@/features/agreements/domain/rules';
 import type { Agreement, AgreementTerms, CreatorRole } from '@/features/agreements/domain/types';
 import { LoanCalculator } from '@/features/simulator/components/loan-calculator';
 import { ROUTES } from '@/shared/config/routes';
-import { ButtonLink } from '@/shared/ui/button';
+import { ButtonLink } from '@/shared/ui/button-link';
 import { PageHeader } from '@/shared/ui/page-header';
 
 export function EditAgreement({ agreement }: { agreement: Agreement }) {

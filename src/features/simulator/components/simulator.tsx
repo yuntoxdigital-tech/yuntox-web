@@ -3,7 +3,7 @@
 import type { IsoDate } from '@/shared/lib/dates';
 import { Button } from '@/shared/ui/button';
 import { Card } from '@/shared/ui/card';
-import type { CalculatorType } from '../domain/loan-form';
+import type { CalculatorType } from '../domain/loan-form-values';
 import { LoanCalculator } from './loan-calculator';
 import { useStartAgreement } from './use-start-agreement';
 

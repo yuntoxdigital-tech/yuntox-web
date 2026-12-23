@@ -6,7 +6,7 @@ import { IS_DEMO } from '@/shared/config/env';
 import { maskPhone, onlyDigits } from '@/shared/lib/phone';
 import { Button } from '@/shared/ui/button';
 import { Notice } from '@/shared/ui/notice';
-import { TextField } from '@/shared/ui/field';
+import { TextField } from '@/shared/ui/text-field';
 import { AuthHeading } from './auth-heading';
 import { describeAuthError } from './auth-messages';
 

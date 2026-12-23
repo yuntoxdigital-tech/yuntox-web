@@ -2,7 +2,8 @@
 
 import { useWatch } from 'react-hook-form';
 import { calculateQuote, type LoanTerms } from '@/shared/domain/loan';
-import { loanFormSchema, type LoanFormValues } from '../domain/loan-form';
+import { loanFormSchema } from '../domain/loan-form-schema';
+import { type LoanFormValues } from '../domain/loan-form-values';
 
 const DAYS_IN_REFERENCE_MONTH = 30;
 const BPS_PER_UNIT = 10_000;

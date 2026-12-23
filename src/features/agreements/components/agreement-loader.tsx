@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import { ROUTES } from '@/shared/config/routes';
 import { AppError } from '@/shared/http/app-error';
-import { ButtonLink } from '@/shared/ui/button';
+import { ButtonLink } from '@/shared/ui/button-link';
 import { EmptyState } from '@/shared/ui/empty-state';
 import { QueryState } from '@/shared/ui/query-state';
 import { useAgreement } from '../data/agreement-queries';

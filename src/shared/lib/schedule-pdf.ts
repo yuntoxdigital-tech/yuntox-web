@@ -1,14 +1,16 @@
 import type { Installment, LoanQuote } from '../domain/loan';
 import { formatDate } from './dates';
 import { formatMoney } from './money';
+import { drawSignaturePage } from './signature-page';
 
 export interface SchedulePdf {
-  filename: string;
   banner: string;
   title: string;
   details: string[];
   disclaimer: string;
   quote: LoanQuote;
+  /** Adds a last page with a place for each person to sign. */
+  signers?: readonly string[];
 }
 
 const MARGIN = 14;
@@ -24,14 +26,14 @@ const toRow = ({ number, date, paymentCents, balanceCents, split }: Installment)
   formatMoney(balanceCents),
 ];
 
-/** Builds the document in the browser. The library is loaded only when someone exports. */
-export async function downloadSchedulePdf({
-  filename,
+/** Works in the browser and on the server. The library is loaded only when it is needed. */
+export async function createSchedulePdf({
   banner,
   title,
   details,
   disclaimer,
   quote,
+  signers = [],
 }: SchedulePdf) {
   const [{ jsPDF }, { autoTable }] = await Promise.all([import('jspdf'), import('jspdf-autotable')]);
   const pdf = new jsPDF();
@@ -71,11 +73,13 @@ export async function downloadSchedulePdf({
   }
   pdf.text(disclaimerLines, MARGIN, tableBottom + 10, { lineHeightFactor: 1.4 });
 
+  const signatureSpots = signers.length > 0 ? drawSignaturePage(pdf, signers) : [];
+
   const pageCount = pdf.getNumberOfPages();
   for (let page = 1; page <= pageCount; page += 1) {
     pdf.setPage(page).setFontSize(9).setTextColor(NAVY).setFont('helvetica', 'bold');
     pdf.text(`YUNTOX  ·  ${banner}`, MARGIN, 16);
     pdf.setFont('helvetica', 'normal').text(`Página ${page} de ${pageCount}`, MARGIN, pageHeight - 10);
   }
-  pdf.save(filename);
+  return { pdf, signatureSpots };
 }
