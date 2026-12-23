@@ -10,7 +10,7 @@ const forbid = (...patterns) => ({
 });
 
 const noDeepRelative = { group: ['../../*'], message: 'Use the @/ alias to leave a feature folder.' };
-const noServer = { group: ['@/server/*'], message: 'Server code is used from src/app only.' };
+const noServer = { group: ['**/server/**'], message: 'Server code is used from src/app only.' };
 const noUi = { group: ['../components/*', '@/shared/ui/*'], message: 'Data and domain code know no UI.' };
 const noApp = { group: ['@/app/*'], message: 'Only the app layer composes routes.' };
 const noFramework = {
@@ -20,10 +20,13 @@ const noFramework = {
     'next',
     'next/*',
     '@tanstack/*',
-    '@/server/*',
-    '@/features/*',
-    '@/shared/ui/*',
-    '@/shared/http/*',
+    '@hookform/*',
+    'react-hook-form',
+    'sonner',
+    '**/server/**',
+    '**/features/**',
+    '**/shared/ui/**',
+    '**/shared/http/**',
     '../components/*',
     '../data/*',
   ],
@@ -64,7 +67,10 @@ export default defineConfig([
   },
   {
     files: ['src/shared/**'],
-    rules: forbid(noApp, { group: ['@/features/*', '@/server/*'], message: 'Shared code knows no feature.' }),
+    rules: forbid(noApp, {
+      group: ['**/features/**', '**/server/**'],
+      message: 'Shared code knows no feature.',
+    }),
   },
   ...FEATURES.flatMap((feature) => [
     {
@@ -88,7 +94,7 @@ export default defineConfig([
   {
     files: ['src/server/**'],
     rules: forbid(noApp, {
-      group: ['react', 'react-dom', '@tanstack/*', '@/features/*', '@/shared/ui/*'],
+      group: ['react', 'react-dom', '@tanstack/*', '**/features/**', '**/shared/ui/**', '**/app/**'],
       message: 'Server code knows no screen and no feature.',
     }),
   },

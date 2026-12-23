@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { DetailScreen } from '../_components/agreement-screens';
+import { DetailScreen } from '../_components/detail-screen';
 
 export const metadata: Metadata = { title: 'Detalle del acuerdo' };
 

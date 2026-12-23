@@ -32,7 +32,11 @@ it('prepares, invites, reads and cancels in the DIGID sandbox', { timeout: 60_00
   if (!quote.ok) throw new Error(quote.error);
 
   const service = createSigningService(config);
-  const { reference, signers, status } = await service.prepare(request, quote.value);
+  const { reference, signers, status } = await service.prepare(
+    request,
+    quote.value,
+    new AbortController().signal,
+  );
   try {
     expect(status).toBe('pending');
     expect(signers.map(({ party, name }) => [party, name])).toEqual([

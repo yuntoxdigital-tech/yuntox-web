@@ -1,13 +1,9 @@
 import 'server-only';
-import { z } from 'zod';
+import { bufferResponse } from '@/shared/http/buffer-response';
 import { problem } from './problem';
+import { secureUrlSchema } from './secure-url';
 
 const TIMEOUT_MS = 12_000;
-
-/** Tokens travel in this connection, so plain http is for this computer only. */
-const baseUrlSchema = z
-  .url()
-  .refine((url) => new URL(url).protocol === 'https:' || new URL(url).hostname === 'localhost');
 
 /** Never add bodies, tokens or phone numbers here. */
 const logFailure = (method: string, path: string, reason: string): void =>
@@ -21,7 +17,7 @@ interface UpstreamRequest {
 }
 
 export async function callUpstream(path: string, options: UpstreamRequest): Promise<Response> {
-  const baseUrl = baseUrlSchema.parse(process.env.API_BASE_URL);
+  const baseUrl = secureUrlSchema.parse(process.env.API_BASE_URL);
   const headers = new Headers({ Accept: 'application/json' });
   if (options.body) headers.set('Content-Type', 'application/json');
   if (options.accessToken) headers.set('Authorization', `Bearer ${options.accessToken}`);
@@ -37,7 +33,7 @@ export async function callUpstream(path: string, options: UpstreamRequest): Prom
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     if (response.status >= 500) logFailure(options.method, path, String(response.status));
-    return response;
+    return await bufferResponse(response);
   } catch (error) {
     const timedOut = error instanceof DOMException && error.name === 'TimeoutError';
     logFailure(options.method, path, error instanceof Error ? error.name : 'unknown');

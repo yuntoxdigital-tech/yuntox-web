@@ -1,15 +1,16 @@
-'use client';
-
 import { Calculator, FileText, HandCoins, HandHelping } from 'lucide-react';
 import { ROUTES } from '@/shared/config/routes';
 import { ActionCard } from '@/shared/ui/action-card';
+import { BrowserOnly } from '@/shared/ui/browser-only';
 import { Greeting } from './greeting';
 import { QuickAgreement } from './quick-agreement';
 import { RecentAgreements } from './recent-agreements';
 
 export const Dashboard = () => (
   <div className="space-y-8">
-    <Greeting />
+    <BrowserOnly>
+      <Greeting />
+    </BrowserOnly>
     <QuickAgreement />
     <section>
       <h2 className="mb-4 text-lg font-extrabold text-navy">¿Qué quieres hacer hoy?</h2>
@@ -40,6 +41,8 @@ export const Dashboard = () => (
         />
       </div>
     </section>
-    <RecentAgreements />
+    <BrowserOnly>
+      <RecentAgreements />
+    </BrowserOnly>
   </div>
 );

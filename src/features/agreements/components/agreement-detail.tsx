@@ -10,7 +10,6 @@ import { LoanTotal } from '@/shared/ui/loan-total';
 import { PageHeader } from '@/shared/ui/page-header';
 import { ROLE_LABELS } from '../domain/labels';
 import { canOperate, isClosed, isOperational } from '../domain/rules';
-import { isReinforced } from '../domain/safeguards';
 import type { Agreement } from '../domain/types';
 import { AgreementHistory } from './agreement-history';
 import { DemoResponseCard } from './demo-response-card';
@@ -77,10 +76,7 @@ export function AgreementDetail({ agreement, onReuseTerms }: AgreementDetailProp
           </Card>
           {hasPayments || isClosed(agreement) ? null : (
             <Card title="Costo del servicio" description="Se paga solo si ambas partes deciden formalizar.">
-              <FeeBreakdown
-                principalCents={quote.terms.principalCents}
-                isReinforcedLevel={isReinforced(safeguards)}
-              />
+              <FeeBreakdown principalCents={quote.terms.principalCents} safeguards={safeguards} />
             </Card>
           )}
           {hasPayments ? (

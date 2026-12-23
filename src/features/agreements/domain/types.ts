@@ -21,6 +21,7 @@ export const PAYMENT_METHODS = ['card', 'spei', 'oxxo'] as const;
 const status = z.enum(AGREEMENT_STATUSES);
 const safeguard = z.enum(SAFEGUARD_IDS);
 const count = z.number().int().nonnegative();
+const timestamp = z.iso.datetime({ offset: true });
 
 const progressSchema = z.object({
   submittedEvidence: z.array(safeguard),
@@ -31,13 +32,13 @@ const progressSchema = z.object({
   paidInstallments: count,
 });
 
-const eventSchema = z.object({ type: z.string(), at: z.string(), subject: z.string().optional() });
+const eventSchema = z.object({ type: z.string(), at: timestamp, subject: z.string().optional() });
 
 const revisionSchema = z.object({
   version: count,
   counterpartyName: z.string(),
   quote: loanQuoteSchema,
-  replacedAt: z.string(),
+  replacedAt: timestamp,
 });
 
 export const agreementSchema = z.object({
@@ -48,12 +49,13 @@ export const agreementSchema = z.object({
   safeguards: z.array(safeguard),
   status,
   version: count,
-  createdAt: z.string(),
-  updatedAt: z.string(),
+  createdAt: timestamp,
+  updatedAt: timestamp,
   progress: progressSchema,
   revisions: z.array(revisionSchema),
   events: z.array(eventSchema),
-  isExample: z.boolean(),
+  /** Only the demo has examples. */
+  isExample: z.boolean().default(false),
 });
 
 export type Agreement = z.infer<typeof agreementSchema>;

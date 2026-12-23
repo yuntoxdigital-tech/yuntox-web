@@ -9,13 +9,19 @@ import { notifyError } from '@/shared/ui/notify-error';
 import { useInviteSigner } from '../data/signing-queries';
 import { SIGNING_MESSAGES } from './signing-messages';
 
+/** The email may have left even though DIGID did not answer in time. */
+const INVITATION_MESSAGES = {
+  ...SIGNING_MESSAGES,
+  'signing-timeout': 'No sabemos si el correo salió. Confirma con la persona antes de enviarlo otra vez.',
+};
+
 export function SignerItem({ reference, signer }: { reference: string; signer: SessionSigner }) {
   const { party, name, signUrl, hasSigned } = signer;
   const invite = useInviteSigner(reference);
   const sendInvitation = () =>
     invite.mutate(party, {
       onSuccess: () => toast.success(`Correo solicitado para ${name}.`),
-      onError: (error) => notifyError(error, SIGNING_MESSAGES),
+      onError: (error) => notifyError(error, INVITATION_MESSAGES),
     });
 
   return (

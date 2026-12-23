@@ -18,7 +18,10 @@ export function ServicePaymentCard({ agreement, action }: { agreement: Agreement
   return (
     <Card title="2. Pago del servicio" description="No incluye el préstamo, los intereses ni las cuotas.">
       <div className="space-y-5">
-        <FeeBreakdown principalCents={agreement.quote.terms.principalCents} isReinforcedLevel={hasFee} />
+        <FeeBreakdown
+          principalCents={agreement.quote.terms.principalCents}
+          safeguards={agreement.safeguards}
+        />
         {feePaidWith ? (
           <Notice tone="success">
             Pago simulado con {PAYMENT_METHOD_LABELS[feePaidWith].toLowerCase()}.

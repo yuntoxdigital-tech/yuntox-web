@@ -8,38 +8,54 @@ import {
 } from '@/shared/domain/signing';
 import { createDigidClient } from '../digid/client';
 import type { DigidConfig } from '../digid/config';
+import { DigidError } from '../digid/error';
 import { createAgreementDocument } from './agreement-document';
 import { createReferenceCodec, InvalidReferenceError } from './reference';
 import { toSigningSession } from './session';
 import { SigningStartedError } from './signing-started-error';
+
+/** Leaves time to cancel the document and answer before the 60 seconds of the route. */
+const PREPARE_LIMIT_MS = 35_000;
 
 /** The signing use cases, expressed with DIGID's services. */
 export function createSigningService(config: DigidConfig) {
   const digid = createDigidClient(config);
   const references = createReferenceCodec(config.token);
 
-  async function read(reference: string): Promise<SigningSession> {
+  async function read(reference: string, client = digid): Promise<SigningSession> {
     const { documentId, signatoryIds } = references.decode(reference);
-    return toSigningSession(reference, signatoryIds, await digid.getDocument(documentId));
+    return toSigningSession(reference, signatoryIds, await client.getDocument(documentId));
+  }
+
+  /** For documents nobody will know about. If it fails, the number in the log is the only way to find them. */
+  async function discard(documentId: number): Promise<void> {
+    try {
+      await digid.cancelDocument(documentId);
+    } catch (error) {
+      const code = error instanceof DigidError ? error.code : 'unexpected';
+      console.error(JSON.stringify({ event: 'digid-orphan-document', documentId, code }));
+    }
   }
 
   return {
     read,
 
-    async prepare(request: SigningRequest, quote: LoanQuote): Promise<SigningSession> {
+    /** The signal tells whether the browser still waits for the answer, which carries the only reference. */
+    async prepare(request: SigningRequest, quote: LoanQuote, signal: AbortSignal): Promise<SigningSession> {
+      const limited = createDigidClient(config, AbortSignal.timeout(PREPARE_LIMIT_MS));
       const { file, spots } = await createAgreementDocument(request, quote);
       // One at a time: simultaneous registrations make DIGID's database fail with a deadlock.
       const signatoryIds: number[] = [];
-      for (const signer of request.signers) signatoryIds.push(await digid.createSignatory(signer));
-      const documentId = await digid.createDocument({
+      for (const signer of request.signers) signatoryIds.push(await limited.createSignatory(signer));
+      const documentId = await limited.createDocument({
         name: `YUNTOX-PRUEBA-${request.folio}`,
         pdf: file,
         // Test documents can be opened by anyone, so no identification is requested.
         requiresId: false,
       });
       try {
-        await digid.assignSignatories(documentId, signatoryIds);
-        await digid.startSigning({
+        await limited.assignSignatories(documentId, signatoryIds);
+        await limited.startSigning({
           documentId,
           placements: spots.map((spot, index) => ({
             ...spot,
@@ -49,10 +65,11 @@ export function createSigningService(config: DigidConfig) {
           isCertified: false,
           notify: false,
         });
-        return await read(references.encode({ documentId, signatoryIds }));
+        const session = await read(references.encode({ documentId, signatoryIds }), limited);
+        if (signal.aborted) throw new DigidError('unavailable', 'the browser left');
+        return session;
       } catch (error) {
-        // Nobody will know this document, so it must not stay open. The first failure is the one to report.
-        await digid.cancelDocument(documentId).catch(() => undefined);
+        await discard(documentId);
         throw error;
       }
     },

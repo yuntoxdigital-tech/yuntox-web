@@ -13,7 +13,6 @@ import { LoanConditions } from '@/shared/ui/loan-conditions';
 import { LoanTotal } from '@/shared/ui/loan-total';
 import { Notice } from '@/shared/ui/notice';
 import { PageHeader } from '@/shared/ui/page-header';
-import { isReinforced } from '../domain/safeguards';
 import type { Agreement } from '../domain/types';
 import { FeeBreakdown } from './fee-breakdown';
 import { SafeguardList } from './safeguard-list';
@@ -66,10 +65,7 @@ export function CounterpartyPreview({ agreement }: { agreement: Agreement }) {
             <SafeguardList safeguards={safeguards} />
           </Card>
           <Card title="Costo del servicio" description="Se paga solo si ambas partes deciden formalizar.">
-            <FeeBreakdown
-              principalCents={quote.terms.principalCents}
-              isReinforcedLevel={isReinforced(safeguards)}
-            />
+            <FeeBreakdown principalCents={quote.terms.principalCents} safeguards={safeguards} />
           </Card>
           <Card title="Responder">
             <div className="space-y-4">

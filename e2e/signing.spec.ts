@@ -12,7 +12,13 @@ let digid: Server;
 let names: string[] = [];
 let signedCount = 0;
 let isDown = false;
+let isCancelled = false;
 let invitations: unknown[] = [];
+
+function documentStatus(): string {
+  if (isCancelled) return 'Cancelado';
+  return signedCount >= names.length ? 'Completado' : 'En proceso de firma';
+}
 
 function answer(path: string, body: string): unknown {
   if (path.endsWith('save_signatory'))
@@ -21,7 +27,7 @@ function answer(path: string, body: string): unknown {
   if (path.endsWith('request_sign')) invitations.push(JSON.parse(body));
   if (!path.endsWith('info_document')) return { success: true };
   return {
-    document: { id: 7, status: signedCount >= names.length ? 'Completado' : 'En proceso de firma' },
+    document: { id: 7, status: documentStatus() },
     signatories: names.map((name, index) => ({
       id: index + 1,
       name,
@@ -51,6 +57,7 @@ test.beforeEach(() => {
   names = [];
   signedCount = 0;
   isDown = false;
+  isCancelled = false;
   invitations = [];
 });
 
@@ -125,6 +132,27 @@ test('a DIGID failure is explained and keeps what was typed', async ({ page }) =
   await page.getByRole('button', { name: 'Preparar firma con DIGID' }).click();
   await page.getByRole('button', { name: 'Cancelar esta firma' }).click();
   await page.getByRole('button', { name: 'Sí, cancelar' }).click();
+  await expect(page.getByRole('button', { name: 'Preparar firma con DIGID' })).toBeVisible();
+});
+
+test('a document that ends elsewhere is explained before preparing another', async ({ page }) => {
+  await openSignatures(page);
+  await fillSigners(page);
+  await page.getByRole('button', { name: 'Preparar firma con DIGID' }).click();
+  await expect(page.getByRole('link', { name: /Firmar como Persona A/ })).toBeVisible();
+
+  isDown = true;
+  await expect(page.getByText('No pudimos actualizar el avance.')).toBeVisible({ timeout: 15_000 });
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Prefiero simular las firmas' })).toBeVisible({
+    timeout: 15_000,
+  });
+
+  isDown = false;
+  isCancelled = true;
+  await page.reload();
+  await expect(page.getByText('El documento se canceló y sus enlaces ya no funcionan.')).toBeVisible();
+  await page.getByRole('button', { name: 'Preparar otro documento' }).click();
   await expect(page.getByRole('button', { name: 'Preparar firma con DIGID' })).toBeVisible();
 });
 

@@ -1,7 +1,7 @@
 import { cookies } from 'next/headers';
 import { z } from 'zod';
 import { AUTH_ACTIONS, LOGOUT_PATH, REFRESH_PATH } from '@/server/endpoints';
-import { readBody } from '@/server/request-body';
+import { readJsonBody } from '@/server/json-body';
 import { clearSession, saveSession, tokensSchema } from '@/server/session';
 import { problem } from '@/server/problem';
 import { isSameOrigin } from '@/server/same-origin';
@@ -12,14 +12,6 @@ import { COUNTRY_CODE, isPhone } from '@/shared/lib/phone';
 const NO_CONTENT = 204;
 const bodySchema = z.looseObject({ phone: z.string().refine(isPhone).optional() });
 const REJECTED_TOKEN_STATUSES = [400, 401, 403];
-
-function parseJson(text: string | null): unknown {
-  try {
-    return JSON.parse(text ?? '');
-  } catch {
-    return null;
-  }
-}
 
 async function storeTokens(upstream: Response, phone?: string): Promise<Response> {
   const tokens = tokensSchema.safeParse(await upstream.json().catch(() => null));
@@ -65,12 +57,12 @@ async function forward(action: string, request: Request): Promise<Response> {
   const target = Object.hasOwn(AUTH_ACTIONS, action) ? AUTH_ACTIONS[action] : undefined;
   if (!target) return problem(404, 'unknown-action');
 
-  const body = bodySchema.safeParse(parseJson(await readBody(request)));
-  if (!body.success) return problem(400, 'invalid-body');
-  const { phone } = body.data;
+  const body = await readJsonBody(request, bodySchema);
+  if (!body) return problem(400, 'invalid-body');
+  const { phone } = body;
   if (target.issuesSession && !phone) return problem(400, 'invalid-phone');
 
-  const payload = phone ? { ...body.data, phone: `${COUNTRY_CODE}${phone}` } : body.data;
+  const payload = phone ? { ...body, phone: `${COUNTRY_CODE}${phone}` } : body;
   const upstream = await callUpstream(target.path, { method: 'POST', body: JSON.stringify(payload) });
   return upstream.ok && target.issuesSession ? storeTokens(upstream, phone) : relay(upstream);
 }

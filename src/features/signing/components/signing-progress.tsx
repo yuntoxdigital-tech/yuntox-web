@@ -6,7 +6,14 @@ import { CancelSigningButton } from './cancel-signing-button';
 import { SignedPackageButton } from './signed-package-button';
 import { SignerItem } from './signer-item';
 
-export function SigningProgress({ session, folio }: { session: SigningSession; folio: string }) {
+interface SigningProgressProps {
+  session: SigningSession;
+  folio: string;
+  /** The last attempt to update failed. */
+  isOutdated: boolean;
+}
+
+export function SigningProgress({ session, folio, isOutdated }: SigningProgressProps) {
   const { reference, signers, status } = session;
   const hasStarted = signers.some(({ hasSigned }) => hasSigned);
   return (
@@ -22,7 +29,11 @@ export function SigningProgress({ session, folio }: { session: SigningSession; f
           <SignedPackageButton reference={reference} folio={folio} />
         </>
       ) : (
-        <p className="text-sm text-muted">El avance se actualiza solo mientras esta página está abierta.</p>
+        <p className="text-sm text-muted">
+          {isOutdated
+            ? 'No pudimos actualizar el avance. Seguimos intentando.'
+            : 'El avance se actualiza solo mientras esta página está abierta.'}
+        </p>
       )}
       {hasStarted ? null : <CancelSigningButton reference={reference} folio={folio} />}
     </div>

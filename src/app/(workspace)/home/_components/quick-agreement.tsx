@@ -1,5 +1,3 @@
-'use client';
-
 import Image from 'next/image';
 import { ROUTES } from '@/shared/config/routes';
 import { ButtonLink } from '@/shared/ui/button-link';

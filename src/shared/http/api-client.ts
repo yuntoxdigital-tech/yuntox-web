@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { AppError, type AppErrorKind } from './app-error';
+import { bufferResponse } from './buffer-response';
 
 const TIMEOUT_MS = 15_000;
 const REFRESH_LOCK = 'yuntox-session-refresh';
@@ -41,7 +42,8 @@ async function send(
 ): Promise<Response> {
   const timeout = AbortSignal.timeout(timeoutMs);
   try {
-    return await fetch(path, { ...init, signal: signal ? AbortSignal.any([signal, timeout]) : timeout });
+    const limit = signal ? AbortSignal.any([signal, timeout]) : timeout;
+    return await bufferResponse(await fetch(path, { ...init, signal: limit }));
   } catch (error) {
     if (signal?.aborted) throw error;
     throw new AppError(timeout.aborted ? 'timeout' : 'network');
@@ -108,8 +110,8 @@ export const authRequest = <Schema extends z.ZodType>(action: string, options: R
 export const serverRequest = <Schema extends z.ZodType>(path: string, options: RequestOptions<Schema>) =>
   request(`/api${path}`, options, false);
 
-export async function serverFile(path: string): Promise<Blob> {
-  const response = await send(`/api${path}`, {});
+export async function serverFile(path: string, timeoutMs?: number): Promise<Blob> {
+  const response = await send(`/api${path}`, {}, { timeoutMs });
   if (!response.ok) throw await toAppError(response);
   return response.blob();
 }

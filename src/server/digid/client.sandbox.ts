@@ -2,7 +2,7 @@ import { jsPDF } from 'jspdf';
 import { expect, it } from 'vitest';
 import { createDigidClient } from './client';
 import { readDigidConfig } from './config';
-import type { SignaturePlacement } from './coordinates';
+import type { SignaturePlacement } from './models';
 
 /** Real calls to DIGID's sandbox with fictional people. Run with `pnpm test:digid`. */
 const PAGE = { pageWidth: 612, pageHeight: 792 };
@@ -52,5 +52,5 @@ it('sends a document to two people and cancels it', { timeout: 60_000 }, async (
     return;
   }
   await client.cancelDocument(documentId);
-  await expect(client.getDocument(documentId)).resolves.toMatchObject({ status: 'Cancelado' });
+  await expect(client.getDocument(documentId)).resolves.toMatchObject({ status: 'cancelled' });
 });

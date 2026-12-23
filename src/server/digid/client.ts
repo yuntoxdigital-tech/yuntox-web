@@ -1,119 +1,89 @@
 import 'server-only';
 import type { DigidConfig } from './config';
-import { toCoordinates, type SignaturePlacement } from './coordinates';
+import { DigidError } from './error';
+import type { NewDocument, NewSignatory, SigningDocument, SigningOrder } from './models';
 import {
-  acknowledgedSchema,
-  companySchema,
-  createdDocumentSchema,
-  documentSchema,
-  savedSignatorySchema,
-  type DigidDocument,
-} from './schemas';
-import { toSignatoryName } from './signatory-name';
+  toAssignSignatoriesRequest,
+  toCreateDocumentRequest,
+  toFormData,
+  toSaveSignatoryRequest,
+  toSendToSignRequest,
+} from './request-mapper';
+import type { CancelDocumentRequest, RequestSignatureRequest } from './requests';
+import { toSigningDocument } from './response-mapper';
+import {
+  acknowledgedResponseSchema,
+  companyResponseSchema,
+  createdDocumentResponseSchema,
+  documentResponseSchema,
+  savedSignatoryResponseSchema,
+} from './responses';
 import { createDigidTransport } from './transport';
 
-const HANDWRITTEN_SIGNATURE = 2;
+const ZIP_SIGNATURE = 'PK';
 
-export interface NewSignatory {
-  name: string;
-  email: string;
-}
-
-export interface NewDocument {
-  name: string;
-  pdf: Blob;
-  /** Asks for the official ID, front and back, and a selfie before signing. */
-  requiresId: boolean;
-}
-
-export interface SigningRequest {
-  documentId: number;
-  placements: readonly SignaturePlacement[];
-  /** Adds the NOM-151 certificate. It is a paid service. */
-  isCertified: boolean;
-  /** Lets DIGID contact the people. Otherwise YUNTOX shares each signing link. */
-  notify: boolean;
-}
-
-export function createDigidClient({ clientId, ...connection }: DigidConfig) {
-  const { send, request } = createDigidTransport(connection);
+/** One method per service. Bodies and answers are translated by the mappers. */
+export function createDigidClient({ clientId, ...connection }: DigidConfig, deadline?: AbortSignal) {
+  const { send, request } = createDigidTransport(connection, deadline);
 
   return {
     async checkAccess(): Promise<void> {
-      await request(`/api/ws/company/info?IdClient=${clientId}`, companySchema);
+      await request(`/api/ws/company/info?IdClient=${clientId}`, companyResponseSchema);
     },
 
-    async createSignatory({ name, email }: NewSignatory): Promise<number> {
-      const { Data } = await request('/api/ws/signatory/save_signatory', savedSignatorySchema, {
-        IdClient: clientId,
-        Name: toSignatoryName(name, email),
-        Email: email,
-        IsRepLegal: false,
-        AutoAcceptDocs: false,
-      });
+    async createSignatory(signatory: NewSignatory): Promise<number> {
+      const body = toSaveSignatoryRequest(clientId, signatory);
+      const { Data } = await request('/api/ws/signatory/save_signatory', savedSignatoryResponseSchema, body);
       return Data.id;
     },
 
-    async createDocument({ name, pdf, requiresId }: NewDocument): Promise<number> {
-      const flag = requiresId ? '1' : '0';
-      const form = new FormData();
-      form.set('NameDoc', name);
-      form.set('IdClient', String(clientId));
-      form.set('UseTemplate', '0');
-      form.set('FileDoc', pdf, `${name}.pdf`);
-      for (const preference of ['pref_IDFront', 'pref_IDBack', 'pref_Selfie', 'pref_UsedIDSelfie']) {
-        form.set(preference, flag);
-      }
-      form.set('pref_GPS', '0');
-      return (await request('/api/ws/create_doc', createdDocumentSchema, form)).IdDocumento;
+    async createDocument(document: NewDocument): Promise<number> {
+      const body = toFormData(toCreateDocumentRequest(clientId, document));
+      return (await request('/api/ws/create_doc', createdDocumentResponseSchema, body)).IdDocumento;
     },
 
     /** Replaces the previous list. */
     async assignSignatories(documentId: number, signatoryIds: readonly number[]): Promise<void> {
-      await request('/api/ws/asignado/add_assigned_doc', acknowledgedSchema, {
-        IdClient: clientId,
-        IdDocument: documentId,
-        // Liveness checks are not supported by DIGID's web signing component.
-        signatories: signatoryIds.map((id) => ({ id, kyc: false })),
-      });
+      const body = toAssignSignatoriesRequest(clientId, documentId, signatoryIds);
+      await request('/api/ws/asignado/add_assigned_doc', acknowledgedResponseSchema, body);
     },
 
-    async startSigning({ documentId, placements, isCertified, notify }: SigningRequest): Promise<void> {
-      await request('/api/sdk/signature/send', acknowledgedSchema, {
-        IdDoc: documentId,
-        IdClient: clientId,
-        FolioPremium: isCertified ? 1 : 0,
-        TypeSign: HANDWRITTEN_SIGNATURE,
-        SignatureCoordinates: toCoordinates(placements),
-        Notify: notify,
-      });
+    async startSigning(order: SigningOrder): Promise<void> {
+      const body = toSendToSignRequest(clientId, order);
+      await request('/api/sdk/signature/send', acknowledgedResponseSchema, body);
     },
 
-    getDocument: (documentId: number): Promise<DigidDocument> =>
-      request(`/api/ws/document/info_document?IdClient=${clientId}&IdDocument=${documentId}`, documentSchema),
+    async getDocument(documentId: number): Promise<SigningDocument> {
+      const path = `/api/ws/document/info_document?IdClient=${clientId}&IdDocument=${documentId}`;
+      return toSigningDocument(await request(path, documentResponseSchema));
+    },
 
     /** Sends the signing link by email. */
     async inviteByEmail(documentId: number, signatoryId: number): Promise<void> {
-      await request('/api/ws/document/request_sign', acknowledgedSchema, {
+      const body: RequestSignatureRequest = {
         IdClient: clientId,
         IdDocument: documentId,
         IdSign: signatoryId,
         email: true,
         whatsapp: false,
-      });
+      };
+      await request('/api/ws/document/request_sign', acknowledgedResponseSchema, body);
     },
 
     async cancelDocument(documentId: number): Promise<void> {
-      await request('/api/ws/document/cancel', acknowledgedSchema, {
-        IdClient: clientId,
-        IdDocument: documentId,
-      });
+      const body: CancelDocumentRequest = { IdClient: clientId, IdDocument: documentId };
+      await request('/api/ws/document/cancel', acknowledgedResponseSchema, body);
     },
 
     /** ZIP with the signed PDF, XML and certificate. Rejected until everybody signs. */
     async downloadSignedPackage(documentId: number): Promise<Blob> {
-      return (await send(`/api/ws/signature/download/${documentId}?IdClient=${clientId}`)).blob();
+      const response = await send(`/api/ws/signature/download/${documentId}?IdClient=${clientId}`);
+      const file = await response.blob();
+      // Some services report a failure inside a 200 answer, which must not be saved as the signed package.
+      if ((await file.slice(0, ZIP_SIGNATURE.length).text()) !== ZIP_SIGNATURE) {
+        throw new DigidError('invalid-response', 'not a ZIP', { service: 'signature/download' });
+      }
+      return file;
     },
   };
 }
-export type DigidClient = ReturnType<typeof createDigidClient>;
