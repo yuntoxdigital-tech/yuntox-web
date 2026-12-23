@@ -5,8 +5,8 @@ YUNTOX does not lend money.
 
 The interface is in Mexican Spanish. Code, comments and documentation are in English.
 
-> **Status:** complete demo with fictional data. The API is not connected yet, and signatures, payments, identity
-> checks and PDF documents are simulations without legal effect. See the [roadmap](docs/roadmap.md).
+> **Status:** complete demo with fictional data. The API is not connected yet, and payments, identity checks and
+> PDF documents are simulations. Signatures can use DIGID's sandbox. Nothing here has legal effect.
 
 ## Quick start
 
@@ -45,12 +45,12 @@ The first browser run needs `pnpm exec playwright install chromium`.
 
 ## Environment
 
-| Variable               | Purpose                                                               |
-| ---------------------- | --------------------------------------------------------------------- |
-| `NEXT_PUBLIC_API_MODE` | `demo` (default) or `http`. Read at build time                        |
-| `API_BASE_URL`         | Base URL of the API, for example `https://host/api/v1`. Server only   |
-| `DIGID_*`              | Electronic signature, see [docs/digid.md](docs/digid.md). Server only |
-| `NEXT_PUBLIC_SITE_URL` | Public origin, used for metadata and the sitemap. Read at build time  |
+| Variable               | Purpose                                                                          |
+| ---------------------- | -------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_API_MODE` | `demo` (default) or `http`. Read at build time                                   |
+| `API_BASE_URL`         | Base URL of the API, for example `https://host/api/v1`. Server only              |
+| `DIGID_*`              | Electronic signature, see [Signing with DIGID](#signing-with-digid). Server only |
+| `NEXT_PUBLIC_SITE_URL` | Public origin, used for metadata and the sitemap. Read at build time             |
 
 ## Connecting the API
 
@@ -62,23 +62,56 @@ The first browser run needs `pnpm exec playwright install chromium`.
 Payment, evidence, signatures and the other person's answer are simulated only in `demo` mode; `http` mode hides
 them until their providers are connected.
 
+## Signing with DIGID
+
+Works in `demo` mode when the three `DIGID_*` variables point to DIGID's sandbox. Without them, the screen offers
+simulated signatures only. Production addresses are refused on purpose: real signatures need accounts, permissions per
+person and a database, which belong to the YUNTOX API.
+
+| Our route                                   | DIGID service                                                              |
+| ------------------------------------------- | -------------------------------------------------------------------------- |
+| `POST /api/signing`                         | `save_signatory`, `create_doc`, `add_assigned_doc`, `sdk/signature/send`   |
+| `GET /api/signing/{reference}`              | `document/info_document`, asked every 5 seconds while somebody has to sign |
+| `POST /api/signing/{reference}/invitations` | `document/request_sign`, which emails the personal link                    |
+| `DELETE /api/signing/{reference}`           | `document/cancel`                                                          |
+| `GET /api/signing/{reference}/package`      | `signature/download`, a ZIP that exists once everybody has signed          |
+
+Know before going to production:
+
+- DIGID identifies people by name alone, so we add a suffix made from the email to each registered name.
+- Uploaded PDF files open without credentials, even after cancelling. Never upload real data to the sandbox.
+- Webhooks are not used: they are unsigned, never retried, and there is a single address per distributor.
+- NOM-151 certificates are paid and stay off.
+
+## Errors and empty screens
+
+Every adapter fails with an `AppError`, and `describeError` turns it into text for people. `QueryState` covers loading
+and failed reads, `notifyError` reports failed operations, `EmptyState` covers lists without content, and the
+`error.tsx` files catch what nobody expected.
+
+## Pending
+
+1. Connect the YUNTOX API: it needs the address and the OpenAPI contract.
+2. Move signing to that API, with production credentials, webhooks and NOM-151.
+3. Replace the simulated payment and identity checks with their providers.
+4. Have the legal texts and the document reviewed by a lawyer.
+
 ## Structure
 
 ```
 src/
   app/         Routes, layouts and screens that combine features
-  features/    agreements · auth · profile · simulator
+  features/    agreements · auth · profile · signing · simulator
     <name>/domain       Rules and types. No React, no network
     <name>/data         Demo and HTTP adapters, queries, PDF
     <name>/components   Screens and forms
-  server/      Session cookies and calls to the API. Never sent to the browser
+  server/      Session cookies, calls to the API and signing with DIGID. Never sent to the browser
   shared/      UI kit, loan calculation, HTTP client and helpers
 e2e/           Browser tests
-docs/          Architecture, decisions and roadmap
 ```
 
 Dependencies point one way, `app → features → shared`, and features do not import each other. ESLint enforces it.
-Details in [docs/architecture.md](docs/architecture.md).
+Each file has one job: one component per file, and rules, requests and screens never share a file.
 
 ## Stack
 
