@@ -3,7 +3,9 @@ import { z } from 'zod';
 import { AUTH_ACTIONS, LOGOUT_PATH, REFRESH_PATH } from '@/server/endpoints';
 import { readBody } from '@/server/request-body';
 import { clearSession, saveSession, tokensSchema } from '@/server/session';
-import { callUpstream, isSameOrigin, problem, relay } from '@/server/upstream';
+import { problem } from '@/server/problem';
+import { isSameOrigin } from '@/server/same-origin';
+import { callUpstream, relay } from '@/server/upstream';
 import { ACCESS_COOKIE, ACCOUNT_COOKIE, REFRESH_COOKIE } from '@/shared/config/session';
 import { COUNTRY_CODE, isPhone } from '@/shared/lib/phone';
 

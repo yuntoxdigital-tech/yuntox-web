@@ -6,7 +6,7 @@ import { useForm, useWatch } from 'react-hook-form';
 import { IS_DEMO } from '@/shared/config/env';
 import { ROUTES } from '@/shared/config/routes';
 import { Button } from '@/shared/ui/button';
-import { PasswordField } from '@/shared/ui/field';
+import { PasswordField } from '@/shared/ui/password-field';
 import { LegalConsent } from '@/shared/ui/legal-consent';
 import { Notice } from '@/shared/ui/notice';
 import { TextLink } from '@/shared/ui/text-link';

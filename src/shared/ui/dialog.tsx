@@ -2,9 +2,9 @@
 
 import { X } from 'lucide-react';
 import { useEffect, useId, useRef, type ReactNode } from 'react';
-import { Button, IconButton } from './button';
+import { IconButton } from './icon-button';
 
-interface DialogProps {
+export interface DialogProps {
   isOpen: boolean;
   title: string;
   onClose: () => void;
@@ -47,32 +47,3 @@ export function Dialog({ isOpen, title, onClose, footer, children }: DialogProps
     </dialog>
   );
 }
-
-interface ConfirmDialogProps extends Omit<DialogProps, 'footer'> {
-  confirmLabel: string;
-  isPending: boolean;
-  isDestructive?: boolean;
-  onConfirm: () => void;
-}
-
-export const ConfirmDialog = ({
-  confirmLabel,
-  isPending,
-  isDestructive,
-  onConfirm,
-  ...dialog
-}: ConfirmDialogProps) => (
-  <Dialog
-    {...dialog}
-    footer={
-      <>
-        <Button variant="ghost" onClick={dialog.onClose}>
-          Volver
-        </Button>
-        <Button variant={isDestructive ? 'danger' : 'primary'} isLoading={isPending} onClick={onConfirm}>
-          {confirmLabel}
-        </Button>
-      </>
-    }
-  />
-);

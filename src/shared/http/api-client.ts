@@ -5,12 +5,13 @@ const TIMEOUT_MS = 15_000;
 const REFRESH_LOCK = 'yuntox-session-refresh';
 
 interface RequestOptions<Schema extends z.ZodType> {
-  method?: 'GET' | 'POST' | 'PUT';
+  method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
   body?: unknown;
   schema: Schema;
   signal?: AbortSignal;
   /** Required by the API for operations that create or charge. Reuse the same key when retrying. */
   idempotencyKey?: string;
+  timeoutMs?: number;
 }
 
 /** Problem Details (RFC 9457). */
@@ -24,13 +25,21 @@ const KIND_BY_STATUS: Record<number, AppErrorKind> = {
   409: 'conflict',
   412: 'conflict',
   422: 'validation',
+  429: 'tooManyRequests',
   502: 'unavailable',
   503: 'unavailable',
   504: 'timeout',
 };
 
-async function send(path: string, init: RequestInit, signal?: AbortSignal): Promise<Response> {
-  const timeout = AbortSignal.timeout(TIMEOUT_MS);
+async function send(
+  path: string,
+  init: RequestInit,
+  {
+    signal,
+    timeoutMs = TIMEOUT_MS,
+  }: { signal?: AbortSignal | undefined; timeoutMs?: number | undefined } = {},
+): Promise<Response> {
+  const timeout = AbortSignal.timeout(timeoutMs);
   try {
     return await fetch(path, { ...init, signal: signal ? AbortSignal.any([signal, timeout]) : timeout });
   } catch (error) {
@@ -62,7 +71,7 @@ const refreshSession = (): Promise<boolean> =>
 
 async function request<Schema extends z.ZodType>(
   path: string,
-  { method = 'GET', body, schema, signal, idempotencyKey }: RequestOptions<Schema>,
+  { method = 'GET', body, schema, signal, idempotencyKey, timeoutMs }: RequestOptions<Schema>,
   canRefresh: boolean,
 ): Promise<z.infer<Schema>> {
   const init: RequestInit = {
@@ -75,9 +84,9 @@ async function request<Schema extends z.ZodType>(
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   };
 
-  let response = await send(path, init, signal);
+  let response = await send(path, init, { signal, timeoutMs });
   if (response.status === 401 && canRefresh && (await refreshSession())) {
-    response = await send(path, init, signal);
+    response = await send(path, init, { signal, timeoutMs });
   }
   if (!response.ok) throw await toAppError(response);
 
@@ -94,3 +103,13 @@ export const apiRequest = <Schema extends z.ZodType>(path: string, options: Requ
 /** Calls the session endpoints, where a 401 means wrong credentials instead of an expired session. */
 export const authRequest = <Schema extends z.ZodType>(action: string, options: RequestOptions<Schema>) =>
   request(`/api/auth/${action}`, { method: 'POST', ...options }, false);
+
+/** Calls an operation that this server resolves by itself. */
+export const serverRequest = <Schema extends z.ZodType>(path: string, options: RequestOptions<Schema>) =>
+  request(`/api${path}`, options, false);
+
+export async function serverFile(path: string): Promise<Blob> {
+  const response = await send(`/api${path}`, {});
+  if (!response.ok) throw await toAppError(response);
+  return response.blob();
+}

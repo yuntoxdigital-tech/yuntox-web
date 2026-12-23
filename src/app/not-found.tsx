@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { ROUTES } from '@/shared/config/routes';
-import { ButtonLink } from '@/shared/ui/button';
+import { ButtonLink } from '@/shared/ui/button-link';
 import { EmptyState } from '@/shared/ui/empty-state';
 
 export const metadata: Metadata = { title: 'Página no encontrada' };

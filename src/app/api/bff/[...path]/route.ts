@@ -1,7 +1,9 @@
 import { cookies } from 'next/headers';
 import { findRoute } from '@/server/endpoints';
 import { readBody } from '@/server/request-body';
-import { callUpstream, isSameOrigin, problem, relay } from '@/server/upstream';
+import { problem } from '@/server/problem';
+import { isSameOrigin } from '@/server/same-origin';
+import { callUpstream, relay } from '@/server/upstream';
 import { ACCESS_COOKIE } from '@/shared/config/session';
 
 async function forward(request: Request, context: RouteContext<'/api/bff/[...path]'>): Promise<Response> {

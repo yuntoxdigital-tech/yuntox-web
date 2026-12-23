@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from 'react';
 import type { LoanQuote, LoanTerms } from '@/shared/domain/loan';
 import type { IsoDate } from '@/shared/lib/dates';
-import { defaultFormValues, toFormValues, type CalculatorType } from '../domain/loan-form';
+import { defaultFormValues, toFormValues, type CalculatorType } from '../domain/loan-form-values';
 import { LoanForm } from './loan-form';
 import { QuoteResult } from './quote-result';
 

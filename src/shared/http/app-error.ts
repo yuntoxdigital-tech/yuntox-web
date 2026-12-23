@@ -2,6 +2,7 @@ export type AppErrorKind =
   | 'network'
   | 'timeout'
   | 'unavailable'
+  | 'tooManyRequests'
   | 'unauthorized'
   | 'forbidden'
   | 'notFound'
@@ -25,6 +26,7 @@ const MESSAGES: Record<AppErrorKind, string> = {
   network: 'No pudimos conectar. Revisa tu conexión e inténtalo de nuevo.',
   timeout: 'La respuesta tardó demasiado. Inténtalo de nuevo.',
   unavailable: 'El servicio no está disponible en este momento. Inténtalo más tarde.',
+  tooManyRequests: 'Hiciste muchos intentos. Espera un momento y vuelve a intentarlo.',
   unauthorized: 'Tu sesión terminó. Vuelve a iniciar sesión.',
   forbidden: 'No tienes permiso para hacer esto.',
   notFound: 'No encontramos lo que buscas.',

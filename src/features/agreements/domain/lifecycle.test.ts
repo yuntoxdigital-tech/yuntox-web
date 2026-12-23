@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { buildExampleAgreements } from '../data/example-agreements';
 import { formalizationFee } from './formalization-fee';
 import { applyCommand, createDraft, type AgreementCommand } from './lifecycle';
-import { feeTotalCents, isNextInstallmentOverdue, matchesSearch } from './rules';
+import { feeTotalCents, isNextInstallmentOverdue } from './rules';
+import { matchesSearch } from './search';
 import type { SafeguardId } from './safeguards';
 import type { Agreement } from './types';
 

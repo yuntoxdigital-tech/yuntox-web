@@ -1,0 +1,141 @@
+import { createServer, type Server } from 'node:http';
+import { expect, test, type Page } from '@playwright/test';
+import { expectAccessible, expectNoHorizontalScroll, signIn } from './support';
+
+const DIGID_PORT = 4598;
+const ORIGIN = 'http://localhost:4517';
+const FOLIO = 'YTX-DEMO-00004';
+const SIGNED = 3;
+const WAITING = 1;
+
+let digid: Server;
+let names: string[] = [];
+let signedCount = 0;
+let isDown = false;
+let invitations: unknown[] = [];
+
+function answer(path: string, body: string): unknown {
+  if (path.endsWith('save_signatory'))
+    return { Data: { id: names.push((JSON.parse(body) as { Name: string }).Name) } };
+  if (path.endsWith('create_doc')) return { IdDocumento: 7 };
+  if (path.endsWith('request_sign')) invitations.push(JSON.parse(body));
+  if (!path.endsWith('info_document')) return { success: true };
+  return {
+    document: { id: 7, status: signedCount >= names.length ? 'Completado' : 'En proceso de firma' },
+    signatories: names.map((name, index) => ({
+      id: index + 1,
+      name,
+      url_sign: `http://localhost:${DIGID_PORT}/firma/${index + 1}`,
+      status: index < signedCount ? SIGNED : WAITING,
+    })),
+  };
+}
+
+test.describe.configure({ mode: 'serial' });
+test.beforeAll(async () => {
+  digid = createServer(async (request, response) => {
+    let body = '';
+    for await (const chunk of request) body += chunk;
+    const path = (request.url ?? '').split('?')[0] ?? '';
+    if (path.includes('/signature/download/')) {
+      response.writeHead(200, { 'Content-Type': 'application/zip' }).end('PK');
+      return;
+    }
+    response.writeHead(isDown ? 500 : 200, { 'Content-Type': 'application/json' });
+    response.end(JSON.stringify(isDown ? {} : answer(path, body)));
+  });
+  await new Promise<void>((resolve) => digid.listen(DIGID_PORT, resolve));
+});
+test.afterAll(() => digid.close());
+test.beforeEach(() => {
+  names = [];
+  signedCount = 0;
+  isDown = false;
+  invitations = [];
+});
+
+/** The accepted example, with its evidence validated and the service paid. */
+async function openSignatures(page: Page): Promise<void> {
+  await signIn(page);
+  await page.goto('/agreements');
+  await page.getByRole('button', { name: 'Cargar ejemplos' }).click();
+  await expect(page.getByRole('button', { name: 'Quitar ejemplos' })).toBeVisible();
+  await page.goto(`/agreements/${FOLIO}/formalize`);
+  for (const name of [
+    'Adjuntar muestra',
+    'Simular validación',
+    'Simular pago',
+    'Invitar aval',
+    'Simular aceptación',
+  ]) {
+    const button = page.getByRole('button', { name }).first();
+    await page.getByRole('heading', { name: '3. Firmas' }).waitFor();
+    while (await button.isVisible()) {
+      const before = await page.getByRole('button', { name }).count();
+      await button.click();
+      await expect(page.getByRole('button', { name })).toHaveCount(before - 1);
+    }
+  }
+}
+
+async function fillSigners(page: Page): Promise<void> {
+  const people = page.getByLabel('Nombre completo');
+  for (let index = 0; index < (await people.count()); index += 1) {
+    await people.nth(index).fill(`Persona ${'ABC'[index]}`);
+    await page.getByLabel('Correo').nth(index).fill(`persona${index}@example.com`);
+  }
+}
+
+test('people sign with DIGID and the agreement records it', async ({ page }) => {
+  await openSignatures(page);
+  await page.getByRole('button', { name: 'Preparar firma con DIGID' }).click();
+  await expect(page.getByText('Escribe un correo válido.').first()).toBeVisible();
+  await fillSigners(page);
+  await page.getByRole('button', { name: 'Preparar firma con DIGID' }).click();
+
+  const link = page.getByRole('link', { name: /Firmar como Persona A/ });
+  await expect(link).toHaveAttribute('href', `http://localhost:${DIGID_PORT}/firma/1`);
+  await page.getByRole('button', { name: 'Enviar por correo' }).first().click();
+  await expect(page.getByText('Correo solicitado para Persona A.')).toBeVisible();
+  expect(invitations).toEqual([expect.objectContaining({ IdDocument: 7, IdSign: 1, email: true })]);
+  await expectAccessible(page);
+  await page.setViewportSize({ width: 320, height: 700 });
+  await expectNoHorizontalScroll(page);
+
+  await page.reload();
+  await expect(link).toBeVisible();
+  signedCount = names.length;
+  await expect(page.getByText('Todas las personas firmaron.')).toBeVisible({ timeout: 8_000 });
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Descargar documento firmado' }).click();
+  expect((await download).suggestedFilename()).toBe(`YUNTOX-${FOLIO}-firmado.zip`);
+  await page.getByRole('button', { name: 'Completar formalización' }).click();
+  await expect(page.getByRole('button', { name: 'Confirmar entrega del dinero' })).toBeVisible();
+});
+
+test('a DIGID failure is explained and keeps what was typed', async ({ page }) => {
+  await openSignatures(page);
+  await fillSigners(page);
+  isDown = true;
+  await page.getByRole('button', { name: 'Preparar firma con DIGID' }).click();
+  await expect(page.getByText('DIGID no responde en este momento. Inténtalo más tarde.')).toBeVisible();
+  await expect(page.getByLabel('Correo').first()).toHaveValue('persona0@example.com');
+
+  isDown = false;
+  await page.getByRole('button', { name: 'Preparar firma con DIGID' }).click();
+  await page.getByRole('button', { name: 'Cancelar esta firma' }).click();
+  await page.getByRole('button', { name: 'Sí, cancelar' }).click();
+  await expect(page.getByRole('button', { name: 'Preparar firma con DIGID' })).toBeVisible();
+});
+
+test('the signing routes reject forged requests and guessed documents', async ({ request }) => {
+  const forged = await request.post('/api/signing', {
+    headers: { origin: 'https://evil.example' },
+    data: {},
+  });
+  expect(forged.status()).toBe(403);
+  const invalid = await request.post('/api/signing', { headers: { origin: ORIGIN }, data: { folio: 'x' } });
+  expect(invalid.status()).toBe(422);
+  expect((await request.get('/api/signing/7-1-2.guess')).status()).toBe(404);
+  expect((await request.get('/api/signing/7-1-2.guess/package')).status()).toBe(404);
+});

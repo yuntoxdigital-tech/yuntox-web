@@ -1,7 +1,8 @@
+import type { SigningParty } from '@/shared/domain/signing';
 import type { IsoDate } from '@/shared/lib/dates';
 import { formalizationFee } from './formalization-fee';
 import { isReinforced, ofKind, type SafeguardId } from './safeguards';
-import type { Agreement, AgreementStatus, SigningParty } from './types';
+import type { Agreement, AgreementStatus } from './types';
 
 const OPERATIONAL_STATUSES: readonly AgreementStatus[] = ['formalized', 'active', 'late', 'settled'];
 
@@ -76,9 +77,3 @@ export const nextInstallment = ({ quote, progress }: Agreement) =>
 export const isNextInstallmentOverdue = (agreement: Agreement, today: IsoDate): boolean =>
   agreement.status === 'late' ||
   (agreement.status === 'active' && (nextInstallment(agreement)?.date ?? today) < today);
-
-export function matchesSearch(agreement: Agreement, search: string): boolean {
-  const query = search.trim().toLocaleLowerCase('es-MX');
-  const haystack = [agreement.quote.terms.name, agreement.counterpartyName, agreement.folio];
-  return haystack.some((text) => text.toLocaleLowerCase('es-MX').includes(query));
-}

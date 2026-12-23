@@ -6,7 +6,7 @@ import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Button } from '@/shared/ui/button';
 import { Card } from '@/shared/ui/card';
-import { TextField } from '@/shared/ui/field';
+import { TextField } from '@/shared/ui/text-field';
 import type { CreatorRole } from '../domain/types';
 
 const schema = z.object({

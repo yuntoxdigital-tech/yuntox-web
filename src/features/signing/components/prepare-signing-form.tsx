@@ -1,0 +1,46 @@
+'use client';
+
+import { zodResolver } from '@hookform/resolvers/zod';
+import { FileSignature } from 'lucide-react';
+import { useForm } from 'react-hook-form';
+import type { LoanTerms } from '@/shared/domain/loan';
+import { Button } from '@/shared/ui/button';
+import { notifyError } from '@/shared/ui/notify-error';
+import { usePrepareSigning } from '../data/signing-queries';
+import { SignerFields } from './signer-fields';
+import { signersFormSchema, type ExpectedSigner, type SignersForm } from './signers-form';
+import { SIGNING_MESSAGES } from './signing-messages';
+
+interface PrepareSigningFormProps {
+  folio: string;
+  terms: LoanTerms;
+  expectedSigners: readonly ExpectedSigner[];
+  isEnabled: boolean;
+}
+
+export function PrepareSigningForm({ folio, terms, expectedSigners, isEnabled }: PrepareSigningFormProps) {
+  const prepare = usePrepareSigning(folio);
+  const form = useForm<SignersForm>({
+    resolver: zodResolver(signersFormSchema),
+    defaultValues: { signers: expectedSigners.map(({ party, name }) => ({ party, name, email: '' })) },
+  });
+  const submit = form.handleSubmit(({ signers }) =>
+    prepare.mutate({ folio, terms, signers }, { onError: (error) => notifyError(error, SIGNING_MESSAGES) }),
+  );
+
+  return (
+    <form noValidate onSubmit={submit} className="space-y-6">
+      {expectedSigners.map(({ party, label }, index) => (
+        <SignerFields key={party} form={form} index={index} label={label} />
+      ))}
+      <Button type="submit" icon={FileSignature} disabled={!isEnabled} isLoading={prepare.isPending}>
+        Preparar firma con DIGID
+      </Button>
+      <p className="text-sm text-muted">
+        {isEnabled
+          ? 'Crea un documento de prueba en DIGID. Nadie recibe un correo hasta que tú lo envíes.'
+          : 'Completa primero la documentación, el pago y la participación del aval, si lo hay.'}
+      </p>
+    </form>
+  );
+}

@@ -3,7 +3,7 @@ import nextVitals from 'eslint-config-next/core-web-vitals';
 import nextTypescript from 'eslint-config-next/typescript';
 import prettier from 'eslint-config-prettier/flat';
 
-const FEATURES = ['agreements', 'auth', 'profile', 'simulator'];
+const FEATURES = ['agreements', 'auth', 'profile', 'signing', 'simulator'];
 
 const forbid = (...patterns) => ({
   'no-restricted-imports': ['error', { patterns }],
@@ -48,6 +48,7 @@ export default defineConfig([
       eqeqeq: 'error',
       'no-nested-ternary': 'error',
       'import/no-cycle': 'error',
+      'react/no-multi-comp': ['error', { ignoreStateless: false }],
       '@typescript-eslint/consistent-type-imports': 'error',
       '@typescript-eslint/no-non-null-assertion': 'error',
     },

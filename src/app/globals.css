@@ -88,3 +88,13 @@
     }
   }
 }
+
+/* Sonner's own green and red do not reach the contrast of WCAG AA. */
+html [data-sonner-toaster][data-sonner-theme='light'] {
+  --success-bg: var(--color-success-soft);
+  --success-border: var(--color-success-soft);
+  --success-text: var(--color-success);
+  --error-bg: var(--color-danger-soft);
+  --error-border: var(--color-danger-soft);
+  --error-text: var(--color-danger);
+}

@@ -6,7 +6,7 @@ import { useAgreements } from '@/features/agreements/data/agreement-queries';
 import { describeEvent } from '@/features/agreements/domain/labels';
 import { ROUTES } from '@/shared/config/routes';
 import { businessDate, formatDate } from '@/shared/lib/dates';
-import { IconButton } from '@/shared/ui/button';
+import { IconButton } from '@/shared/ui/icon-button';
 
 const PANEL_ID = 'notifications';
 const MAX_ITEMS = 6;

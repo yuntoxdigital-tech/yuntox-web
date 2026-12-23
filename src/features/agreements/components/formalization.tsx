@@ -2,9 +2,11 @@
 
 import { ShieldCheck } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import type { ComponentType } from 'react';
 import { ROUTES } from '@/shared/config/routes';
 import { displayName } from '@/shared/domain/loan';
-import { Button, ButtonLink } from '@/shared/ui/button';
+import { Button } from '@/shared/ui/button';
+import { ButtonLink } from '@/shared/ui/button-link';
 import { Card } from '@/shared/ui/card';
 import { Notice } from '@/shared/ui/notice';
 import { PageHeader } from '@/shared/ui/page-header';
@@ -13,11 +15,17 @@ import type { Agreement } from '../domain/types';
 import { DocumentDownloads } from './document-downloads';
 import { RequirementsCard } from './requirements-card';
 import { ServicePaymentCard } from './service-payment-card';
-import { SignaturesCard } from './signatures-card';
+import { SignaturesCard, type SignatureStepProps } from './signatures-card';
 import { UnavailableStep } from './unavailable-step';
 import { useAgreementAction } from './use-agreement-action';
 
-export function Formalization({ agreement }: { agreement: Agreement }) {
+interface FormalizationProps {
+  agreement: Agreement;
+  /** Replaces the simulated signatures when a provider is connected. */
+  SignatureStep?: ComponentType<SignatureStepProps>;
+}
+
+export function Formalization({ agreement, SignatureStep = SignaturesCard }: FormalizationProps) {
   const router = useRouter();
   const action = useAgreementAction(agreement);
   const { folio, status, quote } = agreement;
@@ -36,14 +44,14 @@ export function Formalization({ agreement }: { agreement: Agreement }) {
         <div className="space-y-6">
           <RequirementsCard agreement={agreement} action={action} />
           <ServicePaymentCard agreement={agreement} action={action} />
-          <SignaturesCard agreement={agreement} action={action} />
+          <SignatureStep agreement={agreement} action={action} />
         </div>
         <div className="space-y-6 lg:sticky lg:top-20">
           <Card title="Borradores">
             <DocumentDownloads agreement={agreement} />
           </Card>
           <Notice>
-            Los pasos son simulados: no constituyen verificación, firma, cobro ni emisión jurídica real.
+            Todo es una prueba: no constituye verificación, firma, cobro ni emisión con validez jurídica.
           </Notice>
           <Button
             variant="accent"

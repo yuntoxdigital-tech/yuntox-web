@@ -8,7 +8,12 @@ import { canSign, requiredSignatures } from '../domain/rules';
 import type { Agreement } from '../domain/types';
 import type { AgreementAction } from './use-agreement-action';
 
-export function SignaturesCard({ agreement, action }: { agreement: Agreement; action: AgreementAction }) {
+export interface SignatureStepProps {
+  agreement: Agreement;
+  action: AgreementAction;
+}
+
+export function SignaturesCard({ agreement, action }: SignatureStepProps) {
   const parties = requiredSignatures(agreement);
   return (
     <Card

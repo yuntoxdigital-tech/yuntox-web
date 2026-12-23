@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { defaultFormValues, loanFormSchema, toFormValues, type LoanFormValues } from './loan-form';
+import { loanFormSchema } from './loan-form-schema';
+import { defaultFormValues, toFormValues, type LoanFormValues } from './loan-form-values';
 
 const TODAY = '2026-12-23';
 const errorsFor = (changes: Partial<LoanFormValues>) =>

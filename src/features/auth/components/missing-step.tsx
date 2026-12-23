@@ -1,5 +1,5 @@
 import type { Route } from 'next';
-import { ButtonLink } from '@/shared/ui/button';
+import { ButtonLink } from '@/shared/ui/button-link';
 import { AuthHeading } from './auth-heading';
 
 /** Shown when someone reloads or opens an intermediate step directly. */

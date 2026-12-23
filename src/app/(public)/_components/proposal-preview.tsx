@@ -2,7 +2,7 @@ import { StatusBadge } from '@/features/agreements/components/status-badge';
 import { calculateQuote, displayName } from '@/shared/domain/loan';
 import { addMonths, formatDate, type IsoDate } from '@/shared/lib/dates';
 import { formatMoney } from '@/shared/lib/money';
-import { LoanTotal } from '@/shared/ui/loan-summary';
+import { LoanTotal } from '@/shared/ui/loan-total';
 
 const VISIBLE_PAYMENTS = 3;
 

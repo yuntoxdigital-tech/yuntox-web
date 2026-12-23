@@ -1,6 +1,6 @@
 import 'server-only';
 import { z } from 'zod';
-import { SITE_URL } from '@/shared/config/env';
+import { problem } from './problem';
 
 const TIMEOUT_MS = 12_000;
 
@@ -8,19 +8,6 @@ const TIMEOUT_MS = 12_000;
 const baseUrlSchema = z
   .url()
   .refine((url) => new URL(url).protocol === 'https:' || new URL(url).hostname === 'localhost');
-
-export const problem = (status: number, type: string): Response =>
-  Response.json({ type, status }, { status, headers: { 'Content-Type': 'application/problem+json' } });
-
-/**
- * Browsers always send Origin on cross-site writes, so a mismatch is a forged request. The public origin is
- * accepted too, because a reverse proxy may replace the Host header.
- */
-export function isSameOrigin(request: Request): boolean {
-  const origin = request.headers.get('origin');
-  if (origin === null || !URL.canParse(origin)) return false;
-  return origin === new URL(SITE_URL).origin || new URL(origin).host === request.headers.get('host');
-}
 
 /** Never add bodies, tokens or phone numbers here. */
 const logFailure = (method: string, path: string, reason: string): void =>

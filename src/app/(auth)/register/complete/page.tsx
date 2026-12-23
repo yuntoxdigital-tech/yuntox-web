@@ -4,7 +4,7 @@ import { redirect } from 'next/navigation';
 import { AuthHeading } from '@/features/auth/components/auth-heading';
 import { readAccount } from '@/server/session';
 import { ROUTES } from '@/shared/config/routes';
-import { ButtonLink } from '@/shared/ui/button';
+import { ButtonLink } from '@/shared/ui/button-link';
 
 export const metadata: Metadata = { title: 'Cuenta creada', robots: { index: false } };
 

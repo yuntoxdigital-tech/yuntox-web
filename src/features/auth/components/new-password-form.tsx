@@ -6,7 +6,7 @@ import { useForm, useWatch } from 'react-hook-form';
 import { toast } from 'sonner';
 import { ROUTES } from '@/shared/config/routes';
 import { Button } from '@/shared/ui/button';
-import { PasswordField } from '@/shared/ui/field';
+import { PasswordField } from '@/shared/ui/password-field';
 import { Notice } from '@/shared/ui/notice';
 import { authGateway } from '../data/auth-gateway';
 import { newPasswordSchema } from '../domain/schemas';

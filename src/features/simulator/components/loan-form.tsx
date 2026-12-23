@@ -8,10 +8,11 @@ import { describeError } from '@/shared/http/app-error';
 import { Button } from '@/shared/ui/button';
 import { Card } from '@/shared/ui/card';
 import { ChoiceGroup } from '@/shared/ui/choice-group';
-import { TextField } from '@/shared/ui/field';
+import { TextField } from '@/shared/ui/text-field';
 import { Notice } from '@/shared/ui/notice';
 import { calculateLoan } from '../data/loan-calculator';
-import { loanFormSchema, type CalculatorType, type LoanFormValues } from '../domain/loan-form';
+import { loanFormSchema } from '../domain/loan-form-schema';
+import { type CalculatorType, type LoanFormValues } from '../domain/loan-form-values';
 import { InterestFields } from './interest-fields';
 import { ScheduleFields } from './schedule-fields';
 

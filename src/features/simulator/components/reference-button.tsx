@@ -4,7 +4,8 @@ import { ExternalLink } from 'lucide-react';
 import { useState } from 'react';
 import { formatDate } from '@/shared/lib/dates';
 import { Dialog } from '@/shared/ui/dialog';
-import { ExternalTextLink, TextButton } from '@/shared/ui/text-link';
+import { ExternalTextLink } from '@/shared/ui/external-text-link';
+import { TextButton } from '@/shared/ui/text-button';
 import { Notice } from '@/shared/ui/notice';
 import { REFERENCES, REFERENCES_CHECKED_ON, type ReferenceTopic } from '../data/references';
 

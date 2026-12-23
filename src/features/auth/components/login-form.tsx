@@ -5,7 +5,7 @@ import { useForm } from 'react-hook-form';
 import { IS_DEMO } from '@/shared/config/env';
 import { ROUTES } from '@/shared/config/routes';
 import { Button } from '@/shared/ui/button';
-import { PasswordField } from '@/shared/ui/field';
+import { PasswordField } from '@/shared/ui/password-field';
 import { Notice } from '@/shared/ui/notice';
 import { TextLink } from '@/shared/ui/text-link';
 import { authGateway } from '../data/auth-gateway';

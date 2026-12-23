@@ -1,7 +1,8 @@
 'use client';
 
 import { ROUTES } from '@/shared/config/routes';
-import { Button, ButtonLink } from '@/shared/ui/button';
+import { Button } from '@/shared/ui/button';
+import { ButtonLink } from '@/shared/ui/button-link';
 import { Card } from '@/shared/ui/card';
 import type { Agreement } from '../domain/types';
 import { useAgreementAction } from './use-agreement-action';

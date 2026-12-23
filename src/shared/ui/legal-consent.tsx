@@ -2,8 +2,8 @@
 
 import { useState, type ComponentProps } from 'react';
 import { Dialog } from './dialog';
-import { Checkbox } from './field';
-import { TextButton } from './text-link';
+import { Checkbox } from './checkbox';
+import { TextButton } from './text-button';
 
 const DOCUMENTS = ['Términos y Condiciones', 'Aviso de Privacidad'] as const;
 

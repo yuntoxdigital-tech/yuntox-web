@@ -33,3 +33,6 @@ export const ROUTES = {
     return `/agreements/new${search.size ? `?${search}` : ''}` as Route;
   },
 } as const;
+
+/** Login that comes back to the page where the session expired. */
+export const loginPath = (next: string): Route => `${ROUTES.login}?next=${encodeURIComponent(next)}` as Route;

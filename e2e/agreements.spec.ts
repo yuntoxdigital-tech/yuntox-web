@@ -67,6 +67,7 @@ test('reinforced agreement goes from proposal to the first payment', async ({ pa
     await expect(requirement.getByText('Validado')).toBeVisible();
   }
   await press(page, 'Simular pago');
+  await press(page, 'Prefiero simular las firmas');
   await page.getByRole('button', { name: 'Simular firma' }).first().click();
   await page.getByRole('button', { name: 'Simular firma' }).first().click();
   await press(page, 'Completar formalización');

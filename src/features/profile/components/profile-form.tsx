@@ -1,14 +1,15 @@
 'use client';
 
+import { notifyError } from '@/shared/ui/notify-error';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { toast } from 'sonner';
 import { IS_DEMO } from '@/shared/config/env';
-import { describeError } from '@/shared/http/app-error';
 import { formatPhone } from '@/shared/lib/phone';
 import { Button } from '@/shared/ui/button';
 import { Card } from '@/shared/ui/card';
-import { SelectField, TextField } from '@/shared/ui/field';
+import { SelectField } from '@/shared/ui/select-field';
+import { TextField } from '@/shared/ui/text-field';
 import { LegalConsent } from '@/shared/ui/legal-consent';
 import { useSaveProfile } from '../data/profile-queries';
 import { SAMPLE_PROFILE } from '../data/sample-profile';
@@ -40,7 +41,7 @@ export function ProfileForm({ phone, profile }: ProfileFormProps) {
       { ...draft, isComplete },
       {
         onSuccess: () => toast.success(isComplete ? 'Perfil completo.' : 'Borrador guardado.'),
-        onError: (error) => toast.error(describeError(error)),
+        onError: (error) => notifyError(error),
       },
     );
   const saveDraft = () => {

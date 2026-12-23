@@ -13,12 +13,19 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
-it('never confuses two people with the same name', async () => {
-  const person = { name: 'Ana López', email: 'ana@example.com' };
+it('registers people who share a name as different people', async () => {
   reply({ Success: true, Data: { id: 1 } });
-  await expect(client.createSignatory(person)).resolves.toBe(1);
-  reply({ Success: true, Data: { id: 1, newSignatory: false }, Message: 'Ya existe' });
-  await expect(client.createSignatory(person)).rejects.toMatchObject({ code: 'signatory-name-taken' });
+  reply({ Success: true, Data: { id: 2 } });
+  reply({ Success: true, Data: { id: 1, newSignatory: false } });
+  for (const email of ['ana@example.com', 'otra@example.com', ' ANA@example.com']) {
+    await client.createSignatory({ name: 'Ana López', email });
+  }
+  const [first, second, repeated] = fetchMock.mock.calls.map(
+    ([, init]) => (JSON.parse(String(init?.body)) as { Name: string }).Name,
+  );
+  expect(first).toMatch(/^Ana López [0-9a-f]{8}$/);
+  expect(second).not.toBe(first);
+  expect(repeated).toBe(first);
 });
 
 it('sends the coordinates as text with the names DIGID expects', async () => {
@@ -63,4 +70,19 @@ it('reports failures without exposing the token', async () => {
   await expect(client.getDocument(5)).rejects.toMatchObject({ code: 'invalid-response' });
   fetchMock.mockRejectedValueOnce(new TypeError('secret-token'));
   await expect(client.getDocument(5).catch(String)).resolves.toBe('DigidError: unavailable: TypeError');
+});
+
+it('repeats a call only when the database of DIGID asks for it', async () => {
+  const fail = (message: string) =>
+    fetchMock.mockResolvedValueOnce(Response.json({ message }, { status: 500 }));
+  fail('Deadlock found when trying to get lock; try restarting transaction');
+  reply({ Success: true, Data: { id: 5 } });
+  expect(await client.createSignatory({ name: 'Ana', email: 'ana@example.com' })).toBe(5);
+  expect(fetchMock).toHaveBeenCalledTimes(2);
+
+  fail('Server Error');
+  await expect(client.createSignatory({ name: 'Ana', email: 'ana@example.com' })).rejects.toMatchObject({
+    code: 'unavailable',
+  });
+  expect(fetchMock).toHaveBeenCalledTimes(3);
 });

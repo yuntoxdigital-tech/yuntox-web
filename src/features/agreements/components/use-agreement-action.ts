@@ -1,10 +1,11 @@
 'use client';
 
+import { notifyError } from '@/shared/ui/notify-error';
 import { toast } from 'sonner';
 import { useAgreementCommand } from '../data/agreement-queries';
 import type { AgreementCommand } from '../domain/lifecycle';
 import type { Agreement } from '../domain/types';
-import { describeAgreementError } from './agreement-messages';
+import { AGREEMENT_MESSAGES } from './agreement-messages';
 
 interface ActionOptions {
   success?: string;
@@ -20,7 +21,7 @@ export function useAgreementAction(agreement: Agreement) {
     try {
       await command.mutateAsync(next);
     } catch (error) {
-      toast.error(describeAgreementError(error));
+      notifyError(error, AGREEMENT_MESSAGES);
       return;
     }
     if (success) toast.success(success);
