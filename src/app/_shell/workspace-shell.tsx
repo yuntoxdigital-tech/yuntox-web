@@ -10,6 +10,7 @@ import { IS_DEMO } from '@/shared/config/env';
 import { ROUTES } from '@/shared/config/routes';
 import { classNames } from '@/shared/lib/class-names';
 import { maskPhone } from '@/shared/lib/phone';
+import { IconButton } from '@/shared/ui/button';
 import { Logo } from '@/shared/ui/logo';
 import { Notifications } from './notifications';
 
@@ -34,12 +35,15 @@ function NavigationLink({ href, label, icon: Icon }: Destination) {
       href={href}
       aria-current={isCurrent ? 'page' : undefined}
       className={classNames(
-        'flex min-h-12 flex-col items-center justify-center gap-1 rounded-control px-1 text-xs font-bold transition-colors lg:flex-row lg:justify-start lg:gap-3 lg:px-4 lg:text-sm',
+        'flex min-h-12 flex-col items-center justify-center gap-1 rounded-control px-1 text-xs font-semibold transition-colors lg:flex-row lg:justify-start lg:gap-3 lg:px-4 lg:text-sm',
         isCurrent ? 'text-primary lg:bg-violet' : 'text-muted hover:text-primary lg:hover:bg-field',
       )}
     >
       <Icon aria-hidden className="size-5 shrink-0" />
-      {label}
+      {/* With very large text the bottom bar keeps the icons and hides the labels from view only. */}
+      <span className="tracking-tight whitespace-nowrap lg:tracking-normal @max-[18rem]:sr-only">
+        {label}
+      </span>
     </Link>
   );
 }
@@ -77,15 +81,7 @@ export function WorkspaceShell({ phone, children }: { phone: string; children: R
               {maskPhone(phone)}
             </span>
             <Notifications />
-            <button
-              type="button"
-              aria-label="Cerrar sesión"
-              title="Cerrar sesión"
-              onClick={() => void signOut()}
-              className="grid size-11 place-items-center rounded-control text-muted hover:bg-field"
-            >
-              <LogOut aria-hidden className="size-5" />
-            </button>
+            <IconButton label="Cerrar sesión" icon={LogOut} onClick={() => void signOut()} />
           </div>
         </header>
         <main id="content" className="mx-auto max-w-6xl px-4 pt-6 pb-28 sm:px-6 sm:pt-8 lg:pb-12">
@@ -95,11 +91,13 @@ export function WorkspaceShell({ phone, children }: { phone: string; children: R
 
       <nav
         aria-label="Principal"
-        className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-line bg-white px-1 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] lg:hidden"
+        className="@container fixed inset-x-0 bottom-0 z-20 border-t border-line bg-white pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] lg:hidden"
       >
-        {DESTINATIONS.map((destination) => (
-          <NavigationLink key={destination.href} {...destination} />
-        ))}
+        <div className="grid grid-cols-5">
+          {DESTINATIONS.map((destination) => (
+            <NavigationLink key={destination.href} {...destination} />
+          ))}
+        </div>
       </nav>
     </div>
   );

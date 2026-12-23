@@ -1,13 +1,4 @@
-import {
-  describeFrequency,
-  describeLateFee,
-  describeOrdinaryRate,
-  describePayments,
-  displayName,
-  METHOD_LABELS,
-  type LoanQuote,
-} from '@/shared/domain/loan';
-import { formatDate } from '@/shared/lib/dates';
+import { describeConditions, displayName, type LoanQuote } from '@/shared/domain/loan';
 import { formatMoney } from '@/shared/lib/money';
 import { downloadSchedulePdf } from '@/shared/lib/schedule-pdf';
 
@@ -21,10 +12,10 @@ export const downloadSimulationPdf = (quote: LoanQuote): Promise<void> =>
     title: displayName(quote.terms),
     details: [
       `Total a liquidar: ${formatMoney(quote.totalCents)} MXN`,
-      `Capital: ${formatMoney(quote.terms.principalCents)} · Interés: ${formatMoney(quote.interestCents)} (${METHOD_LABELS[quote.terms.interest.method].toLowerCase()})`,
-      `${describePayments(quote.terms)} · ${describeFrequency(quote.terms)} · Cuota de ${formatMoney(quote.regularPaymentCents)}`,
-      `Inicio: ${formatDate(quote.terms.startDate)} · Primer pago: ${formatDate(quote.terms.firstPaymentDate)}`,
-      `Interés ordinario: ${describeOrdinaryRate(quote)} · Cargo por atraso: ${describeLateFee(quote.terms.lateFee)} (no incluido)`,
+      `Capital: ${formatMoney(quote.terms.principalCents)} · Interés: ${formatMoney(quote.interestCents)} · Cuota: ${formatMoney(quote.regularPaymentCents)}`,
+      describeConditions(quote)
+        .map(([label, value]) => `${label}: ${value}`)
+        .join(' · '),
     ],
     disclaimer: DISCLAIMER,
     quote,

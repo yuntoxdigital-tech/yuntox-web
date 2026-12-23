@@ -3,6 +3,7 @@
 import { useState, type ComponentProps } from 'react';
 import { Dialog } from './dialog';
 import { Checkbox } from './field';
+import { TextButton } from './text-link';
 
 const DOCUMENTS = ['Términos y Condiciones', 'Aviso de Privacidad'] as const;
 
@@ -16,14 +17,9 @@ export function LegalConsent(props: LegalConsentProps) {
       <Checkbox {...props} />
       <p className="flex flex-wrap gap-x-4">
         {DOCUMENTS.map((title) => (
-          <button
-            key={title}
-            type="button"
-            onClick={() => setOpenDocument(title)}
-            className="min-h-11 text-sm font-semibold text-primary underline underline-offset-4"
-          >
+          <TextButton key={title} onClick={() => setOpenDocument(title)}>
             {title}
-          </button>
+          </TextButton>
         ))}
       </p>
       <Dialog isOpen={openDocument !== null} title={openDocument ?? ''} onClose={() => setOpenDocument(null)}>

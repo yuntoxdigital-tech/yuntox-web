@@ -69,15 +69,14 @@ export function CodeForm({ phone, demoCode, onVerify, onResend }: CodeFormProps)
         inputMode="numeric"
         autoComplete="one-time-code"
         autoFocus
-        maxLength={CODE_LENGTH}
         value={code}
-        onChange={(event) => setCode(onlyDigits(event.target.value))}
+        onChange={(event) => setCode(onlyDigits(event.target.value).slice(0, CODE_LENGTH))}
         error={error}
       />
       {IS_DEMO ? (
         <Notice>
-          Demostración: no se envía ningún SMS. Usa el código <strong className="text-ink">{demoCode}</strong>
-          .
+          Demostración: no se envía ningún SMS. Usa el código{' '}
+          <strong className="font-semibold text-ink">{demoCode}</strong>.
         </Notice>
       ) : null}
       <Button type="submit" fullWidth isLoading={pendingAction === 'verify'}>

@@ -17,9 +17,14 @@ export function Card({ title, description, action, className, children }: CardPr
       className={classNames('rounded-card border border-line bg-white p-5 shadow-card sm:p-6', className)}
     >
       {title ? (
-        <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
+        <header
+          className={classNames(
+            'mb-4 flex flex-wrap justify-between gap-3',
+            description ? 'items-start' : 'items-center',
+          )}
+        >
           <div className="min-w-0">
-            <h2 id={titleId} className="text-lg font-extrabold tracking-tight">
+            <h2 id={titleId} className="text-lg font-extrabold tracking-tight text-navy">
               {title}
             </h2>
             {description ? <p className="mt-1 text-sm leading-relaxed text-muted">{description}</p> : null}

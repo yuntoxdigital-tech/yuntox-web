@@ -1,15 +1,25 @@
 /** Money is always an integer number of MXN cents. */
-const AMOUNT_PATTERN = /^\d{1,9}(\.\d{0,2})?$/;
+/** Commas only separate thousands, so "2,5" is an error instead of 25. */
+const AMOUNT_PATTERN = /^(\d{1,9}|\d{1,3}(,\d{3}){1,2})(\.\d{0,2})?$/;
 
 const moneyFormatter = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'MXN' });
 
+const shortFormatter = new Intl.NumberFormat('es-MX', {
+  style: 'currency',
+  currency: 'MXN',
+  trailingZeroDisplay: 'stripIfInteger',
+});
+
 export const formatMoney = (cents: number): string => moneyFormatter.format(cents / 100);
+
+/** Without ".00", for limits inside a sentence. */
+export const formatShortMoney = (cents: number): string => shortFormatter.format(cents / 100);
 
 /** Parses user input without going through floating point. Returns null when it is not an amount. */
 export function parseMoney(text: string): number | null {
-  const normalized = text.trim().replaceAll(',', '');
-  if (!AMOUNT_PATTERN.test(normalized)) return null;
-  const [whole = '0', fraction = ''] = normalized.split('.');
+  const amount = text.trim();
+  if (!AMOUNT_PATTERN.test(amount)) return null;
+  const [whole = '0', fraction = ''] = amount.replaceAll(',', '').split('.');
   return Number(whole) * 100 + Number(fraction.padEnd(2, '0'));
 }
 

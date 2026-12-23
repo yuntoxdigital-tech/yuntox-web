@@ -9,6 +9,9 @@ const forbid = (...patterns) => ({
   'no-restricted-imports': ['error', { patterns }],
 });
 
+const noDeepRelative = { group: ['../../*'], message: 'Use the @/ alias to leave a feature folder.' };
+const noServer = { group: ['@/server/*'], message: 'Server code is used from src/app only.' };
+const noUi = { group: ['../components/*', '@/shared/ui/*'], message: 'Data and domain code know no UI.' };
 const noApp = { group: ['@/app/*'], message: 'Only the app layer composes routes.' };
 const noFramework = {
   group: [
@@ -18,6 +21,9 @@ const noFramework = {
     'next/*',
     '@tanstack/*',
     '@/server/*',
+    '@/features/*',
+    '@/shared/ui/*',
+    '@/shared/http/*',
     '../components/*',
     '../data/*',
   ],
@@ -60,16 +66,24 @@ export default defineConfig([
     rules: forbid(noApp, { group: ['@/features/*', '@/server/*'], message: 'Shared code knows no feature.' }),
   },
   ...FEATURES.flatMap((feature) => [
-    { files: [`src/features/${feature}/**`], rules: forbid(noApp, siblingsOf(feature)) },
+    {
+      files: [`src/features/${feature}/**`],
+      rules: forbid(noApp, noServer, noDeepRelative, siblingsOf(feature)),
+    },
+    {
+      files: [`src/features/${feature}/data/**`],
+      rules: forbid(noApp, noServer, noDeepRelative, noUi, siblingsOf(feature)),
+    },
     {
       files: [`src/features/${feature}/domain/**`],
       ignores: ['**/*.test.ts'],
-      rules: forbid(noApp, siblingsOf(feature), noFramework),
+      rules: forbid(noApp, noDeepRelative, siblingsOf(feature), noFramework),
     },
   ]),
   {
     files: ['src/shared/domain/**', 'src/shared/lib/**'],
-    rules: forbid(noApp, noFramework, { group: ['@/features/*'] }),
+    rules: forbid(noApp, noFramework),
   },
+  { files: ['src/server/**'], rules: { 'no-console': ['error', { allow: ['error'] }] } },
   globalIgnores(['.next/**', 'next-env.d.ts', 'playwright-report/**', 'test-results/**']),
 ]);

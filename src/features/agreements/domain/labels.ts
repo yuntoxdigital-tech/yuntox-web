@@ -55,12 +55,12 @@ export const STATUS_COPY: Record<AgreementStatus, StatusCopy> = {
   active: {
     label: 'Activo',
     summary: 'Préstamo en curso',
-    guidance: 'Registra cada cuota cuando se pague.',
+    guidance: 'Registra cada cuota en Seguimiento de pagos cuando se pague.',
   },
   late: {
     label: 'Con atraso',
     summary: 'Hay un pago vencido',
-    guidance: 'Registra la cuota vencida para ponerte al corriente. No se agregan penalizaciones.',
+    guidance: 'Cuando se pague, registra la cuota en Seguimiento de pagos. No se agregan penalizaciones.',
   },
   settled: {
     label: 'Liquidado',

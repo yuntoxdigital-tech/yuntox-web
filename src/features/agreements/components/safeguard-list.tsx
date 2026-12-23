@@ -13,7 +13,7 @@ export const SafeguardList = ({ safeguards, renderStatus }: SafeguardListProps) 
   ) : (
     <ul className="divide-y divide-line">
       {safeguards.map((id) => (
-        <li key={id} className="flex items-center gap-3 py-3 text-sm">
+        <li key={id} className="flex flex-wrap items-center gap-3 py-3 text-sm">
           <ShieldCheck aria-hidden className="size-5 shrink-0 text-primary" />
           <span className="flex-1 font-semibold">{SAFEGUARDS[id].label}</span>
           {renderStatus?.(id)}

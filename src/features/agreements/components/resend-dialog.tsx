@@ -1,7 +1,6 @@
 'use client';
 
-import { describeFrequency, describeLateFee, describeOrdinaryRate, displayName } from '@/shared/domain/loan';
-import { formatDate } from '@/shared/lib/dates';
+import { describeConditions, displayName } from '@/shared/domain/loan';
 import { formatMoney } from '@/shared/lib/money';
 import { ConfirmDialog } from '@/shared/ui/dialog';
 import type { AgreementTerms } from '../domain/types';
@@ -11,12 +10,7 @@ const describeTerms = ({ counterpartyName, quote }: AgreementTerms): Record<stri
   Contraparte: counterpartyName,
   Monto: formatMoney(quote.terms.principalCents),
   'Total a liquidar': formatMoney(quote.totalCents),
-  Pagos: String(quote.installments.length),
-  Frecuencia: describeFrequency(quote.terms),
-  Inicio: formatDate(quote.terms.startDate),
-  'Primer pago': formatDate(quote.terms.firstPaymentDate),
-  'Interés ordinario': describeOrdinaryRate(quote),
-  'Cargo por atraso': describeLateFee(quote.terms.lateFee),
+  ...Object.fromEntries(describeConditions(quote)),
 });
 
 interface ResendDialogProps {
@@ -50,10 +44,10 @@ export function ResendDialog({ current, proposed, isPending, onClose, onConfirm 
       <dl className="divide-y divide-line text-sm">
         {changes.map(([label, value]) => (
           <div key={label} className="py-3">
-            <dt className="font-bold">{label}</dt>
+            <dt className="font-semibold">{label}</dt>
             <dd className="mt-1">
-              <del className="text-muted">{before[label]}</del>{' '}
-              <ins className="font-bold text-primary no-underline">{value}</ins>
+              {before[label] ? <del className="mr-1.5 text-muted">{before[label]}</del> : null}
+              <ins className="font-semibold text-primary no-underline">{value}</ins>
             </dd>
           </div>
         ))}

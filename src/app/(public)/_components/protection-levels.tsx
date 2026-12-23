@@ -15,7 +15,7 @@ const LEVELS = [
 ] as const;
 
 export const ProtectionLevels = () => (
-  <section className="mx-auto grid max-w-6xl gap-10 px-4 py-16 sm:px-6 sm:py-24 lg:grid-cols-[1fr_1.6fr] lg:gap-16">
+  <section className="mx-auto grid max-w-6xl grid-cols-1 gap-10 px-4 py-16 sm:px-6 sm:py-24 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] lg:gap-16">
     <div>
       <h2 className="text-3xl font-extrabold tracking-tight text-navy sm:text-4xl">
         Tú eliges cuánto respaldo
@@ -25,7 +25,7 @@ export const ProtectionLevels = () => (
         cargos.
       </p>
     </div>
-    <div className="divide-y divide-line border-y border-line sm:grid sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+    <div className="grid-cols-1 divide-y divide-line border-y border-line sm:grid sm:grid-cols-2 sm:divide-x sm:divide-y-0">
       {LEVELS.map(({ tier, title, description }) => (
         <div key={tier} className="py-8 sm:px-8">
           <h3 className="text-xl font-extrabold">{title}</h3>

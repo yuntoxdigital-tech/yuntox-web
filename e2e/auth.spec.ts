@@ -10,10 +10,13 @@ test('sends guests to sign in and back to the page they wanted', async ({ page }
 });
 
 test('never leaves the site after signing in', async ({ page }) => {
-  await page.goto('/login?next=//example.com');
-  await page.getByRole('button', { name: 'Usar cuenta de prueba' }).click();
-  await page.getByRole('button', { name: 'Iniciar sesión' }).click();
-  await expect(page).toHaveURL('/home');
+  for (const target of ['//example.com', '%2F%09%2Fexample.com']) {
+    await page.context().clearCookies();
+    await page.goto(`/login?next=${target}`);
+    await page.getByRole('button', { name: 'Usar cuenta de prueba' }).click();
+    await page.getByRole('button', { name: 'Iniciar sesión' }).click();
+    await expect(page).toHaveURL('/home');
+  }
 });
 
 test('rejects wrong credentials and signs out', async ({ page }) => {

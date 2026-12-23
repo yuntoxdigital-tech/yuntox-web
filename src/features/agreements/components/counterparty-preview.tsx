@@ -12,7 +12,9 @@ import { InstallmentTable } from '@/shared/ui/installment-table';
 import { LoanConditions, LoanTotal } from '@/shared/ui/loan-summary';
 import { Notice } from '@/shared/ui/notice';
 import { PageHeader } from '@/shared/ui/page-header';
+import { isReinforced } from '../domain/safeguards';
 import type { Agreement } from '../domain/types';
+import { FeeBreakdown } from './fee-breakdown';
 import { SafeguardList } from './safeguard-list';
 import { UnavailableStep } from './unavailable-step';
 import { useAgreementAction } from './use-agreement-action';
@@ -48,7 +50,7 @@ export function CounterpartyPreview({ agreement }: { agreement: Agreement }) {
         title={`Hola, ${counterpartyName}. ${role === 'lender' ? 'Te ofrecen' : 'Te solicitan'} un préstamo`}
         description={`${formatMoney(quote.terms.principalCents)} MXN · Folio ${folio} · Versión ${version}`}
       />
-      <div className="grid items-start gap-6 lg:grid-cols-[1.4fr_1fr]">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <div className="min-w-0 space-y-6">
           <LoanTotal quote={quote} />
           <Card title="Condiciones de la propuesta">
@@ -61,6 +63,12 @@ export function CounterpartyPreview({ agreement }: { agreement: Agreement }) {
         <div className="space-y-6">
           <Card title="Respaldos">
             <SafeguardList safeguards={safeguards} />
+          </Card>
+          <Card title="Costo del servicio" description="Se paga solo si ambas partes deciden formalizar.">
+            <FeeBreakdown
+              principalCents={quote.terms.principalCents}
+              isReinforcedLevel={isReinforced(safeguards)}
+            />
           </Card>
           <Card title="Responder">
             <div className="space-y-4">

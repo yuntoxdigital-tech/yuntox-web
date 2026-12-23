@@ -15,6 +15,7 @@ it.each([
   ['firstNames', '  '],
   ['birthDate', '2999-01-01'],
   ['birthDate', '1899-12-31'],
+  ['birthDate', '2020-01-01'],
   ['email', 'demo@'],
   ['rfc', 'XXX900101H00'],
   ['curp', 'XXXX900101ZDFXXX01'],

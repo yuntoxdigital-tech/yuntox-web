@@ -1,8 +1,8 @@
 import { z } from 'zod';
-import { isPhone } from '@/shared/lib/phone';
+import { isPhone, toNationalPhone } from '@/shared/lib/phone';
 import { isStrongPassword } from './password';
 
-const phone = z.string().refine(isPhone, 'Ingresa los 10 dígitos de tu número.');
+const phone = z.string().transform(toNationalPhone).refine(isPhone, 'Ingresa los 10 dígitos de tu número.');
 const newPassword = z.string().refine(isStrongPassword, 'La contraseña aún no cumple todos los requisitos.');
 
 export const signInSchema = z.object({ phone, password: z.string().min(1, 'Ingresa tu contraseña.') });

@@ -4,7 +4,7 @@ import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import { Card } from '@/shared/ui/card';
 import type { AgreementCommand } from '../domain/lifecycle';
-import { needsGuarantor, requiredEvidence } from '../domain/rules';
+import { canInviteGuarantor, needsGuarantor, requiredEvidence } from '../domain/rules';
 import { SAFEGUARDS } from '../domain/safeguards';
 import type { Agreement } from '../domain/types';
 import type { AgreementAction } from './use-agreement-action';
@@ -13,7 +13,7 @@ interface Requirement {
   id: string;
   label: string;
   status: string;
-  /** Missing once the requirement is complete. */
+  isDone?: boolean;
   next?: { label: string; command: AgreementCommand };
 }
 
@@ -21,7 +21,7 @@ function evidenceRequirements(agreement: Agreement): Requirement[] {
   const { submittedEvidence, verifiedEvidence } = agreement.progress;
   return requiredEvidence(agreement).map((id) => {
     const { label } = SAFEGUARDS[id];
-    if (verifiedEvidence.includes(id)) return { id, label, status: 'Validado' };
+    if (verifiedEvidence.includes(id)) return { id, label, status: 'Validado', isDone: true };
     return submittedEvidence.includes(id)
       ? {
           id,
@@ -46,8 +46,12 @@ function guarantorRequirement(agreement: Agreement): Requirement[] {
       return [
         {
           ...base,
-          status: 'Falta invitarlo',
-          next: { label: 'Invitar aval', command: { type: 'inviteGuarantor' } },
+          ...(canInviteGuarantor(agreement)
+            ? {
+                status: 'Falta invitarlo',
+                next: { label: 'Invitar aval', command: { type: 'inviteGuarantor' } },
+              }
+            : { status: 'Se invita después del pago del servicio' }),
         },
       ];
     case 'invited':
@@ -59,7 +63,7 @@ function guarantorRequirement(agreement: Agreement): Requirement[] {
         },
       ];
     case 'confirmed':
-      return [{ ...base, status: 'Aceptó participar' }];
+      return [{ ...base, status: 'Aceptó participar', isDone: true }];
   }
 }
 
@@ -74,10 +78,10 @@ export function RequirementsCard({ agreement, action }: { agreement: Agreement; 
         <p className="text-sm text-muted">No se eligieron requisitos.</p>
       ) : (
         <ul className="divide-y divide-line">
-          {requirements.map(({ id, label, status, next }) => (
+          {requirements.map(({ id, label, status, isDone, next }) => (
             <li key={id} className="flex flex-wrap items-center justify-between gap-3 py-3">
               <div>
-                <p className="font-bold">{label}</p>
+                <p className="font-semibold">{label}</p>
                 <p className="text-sm text-muted">{status}</p>
               </div>
               {next ? (
@@ -88,9 +92,8 @@ export function RequirementsCard({ agreement, action }: { agreement: Agreement; 
                 >
                   {next.label}
                 </Button>
-              ) : (
-                <Badge tone="success">Listo</Badge>
-              )}
+              ) : null}
+              {isDone ? <Badge tone="success">Listo</Badge> : null}
             </li>
           ))}
         </ul>

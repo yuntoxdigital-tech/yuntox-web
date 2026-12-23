@@ -1,4 +1,4 @@
-import { displayName } from '@/shared/domain/loan';
+import { describePayments, displayName } from '@/shared/domain/loan';
 import { businessDate, formatDate } from '@/shared/lib/dates';
 import { formatMoney } from '@/shared/lib/money';
 import { Card } from '@/shared/ui/card';
@@ -17,12 +17,12 @@ export const AgreementHistory = ({
       <ul className="mb-5 space-y-3">
         {revisions.map(({ version: previous, quote, counterpartyName, replacedAt }) => (
           <li key={previous} className="rounded-control bg-field p-4 text-sm">
-            <p className="font-bold">
+            <p className="font-semibold">
               Versión {previous} · sustituida el {dayOf(replacedAt)}
             </p>
-            <p className="mt-1 text-muted">
+            <p className="mt-1 wrap-anywhere text-muted">
               {displayName(quote.terms)} · {counterpartyName} · {formatMoney(quote.terms.principalCents)} ·{' '}
-              {quote.installments.length} pagos · total {formatMoney(quote.totalCents)}
+              {describePayments(quote.terms)} · total {formatMoney(quote.totalCents)}
             </p>
           </li>
         ))}

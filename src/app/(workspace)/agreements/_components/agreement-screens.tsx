@@ -1,6 +1,5 @@
 'use client';
 
-import { useRouter } from 'next/navigation';
 import type { ComponentType } from 'react';
 import { AgreementDetail } from '@/features/agreements/components/agreement-detail';
 import { AgreementLoader } from '@/features/agreements/components/agreement-loader';
@@ -9,17 +8,13 @@ import { Formalization } from '@/features/agreements/components/formalization';
 import { ProposalReview } from '@/features/agreements/components/proposal-review';
 import { SafeguardPicker } from '@/features/agreements/components/safeguard-picker';
 import type { Agreement } from '@/features/agreements/domain/types';
-import { saveLoanDraft } from '@/features/simulator/data/loan-draft';
-import { ROUTES } from '@/shared/config/routes';
+import { useStartAgreement } from '@/features/simulator/components/use-start-agreement';
 import { EditAgreement } from './edit-agreement';
 
 function DetailWithReuse({ agreement }: { agreement: Agreement }) {
-  const router = useRouter();
-  const reuseTerms = () => {
-    saveLoanDraft(agreement.quote.terms);
-    const role = agreement.role === 'borrower' ? 'borrower' : 'lender';
-    router.push(ROUTES.newAgreement({ role, source: 'simulation' }));
-  };
+  const startAgreement = useStartAgreement();
+  const reuseTerms = () =>
+    startAgreement(agreement.quote.terms, agreement.role === 'borrower' ? 'borrower' : 'lender');
   return <AgreementDetail agreement={agreement} onReuseTerms={reuseTerms} />;
 }
 

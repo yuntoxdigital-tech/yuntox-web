@@ -27,16 +27,26 @@ export function useAgreementFilters(agreements: readonly Agreement[]) {
   const status: StatusFilter = oneOf(AGREEMENT_STATUSES, searchParams.get('status')) ?? 'all';
   const search = searchParams.get('q') ?? '';
 
-  const setFilter = (name: FilterName, value: string) => {
-    const next = new URLSearchParams(searchParams);
-    if (value && value !== 'all') next.set(name, value);
-    else next.delete(name);
-    if (name === 'role') next.delete('status');
+  const replaceQuery = (next: URLSearchParams) =>
     // The native call updates the address without asking the server for the page again.
     startTransition(() => {
       setQuery(next.toString());
       window.history.replaceState(null, '', next.size ? `${pathname}?${next}` : pathname);
     });
+
+  const setFilter = (name: FilterName, value: string) => {
+    const next = new URLSearchParams(searchParams);
+    const isDefault = name === 'status' ? value === 'all' : value === '';
+    if (isDefault) next.delete(name);
+    else next.set(name, value);
+    if (name === 'role') next.delete('status');
+    replaceQuery(next);
+  };
+  const clearFilters = () => {
+    const next = new URLSearchParams(searchParams);
+    next.delete('q');
+    next.delete('status');
+    replaceQuery(next);
   };
 
   const inScope = agreements.filter(
@@ -49,7 +59,9 @@ export function useAgreementFilters(agreements: readonly Agreement[]) {
     role,
     status,
     search,
+    hasFilters: search !== '' || status !== 'all',
     setFilter,
+    clearFilters,
     countByStatus,
     visible: status === 'all' ? inScope : inScope.filter((agreement) => agreement.status === status),
   };

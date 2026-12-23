@@ -1,3 +1,4 @@
+import type { IsoDate } from '@/shared/lib/dates';
 import { formalizationFee } from './formalization-fee';
 import { isReinforced, ofKind, type SafeguardId } from './safeguards';
 import type { Agreement, AgreementStatus, SigningParty } from './types';
@@ -20,9 +21,11 @@ export function requiredSignatures(agreement: Agreement): SigningParty[] {
   return needsGuarantor(agreement) ? ['creator', 'counterparty', 'guarantor'] : ['creator', 'counterparty'];
 }
 
-export const areRequirementsMet = (agreement: Agreement): boolean =>
-  requiredEvidence(agreement).every((id) => agreement.progress.verifiedEvidence.includes(id)) &&
-  (!needsGuarantor(agreement) || agreement.progress.guarantor === 'confirmed');
+export const isEvidenceVerified = (agreement: Agreement): boolean =>
+  requiredEvidence(agreement).every((id) => agreement.progress.verifiedEvidence.includes(id));
+
+export const isGuarantorReady = (agreement: Agreement): boolean =>
+  !needsGuarantor(agreement) || agreement.progress.guarantor === 'confirmed';
 
 export const isFeeSettled = (agreement: Agreement): boolean =>
   feeTotalCents(agreement) === 0 || agreement.progress.feePaidWith !== null;
@@ -30,36 +33,49 @@ export const isFeeSettled = (agreement: Agreement): boolean =>
 export const isFullySigned = (agreement: Agreement): boolean =>
   requiredSignatures(agreement).every((party) => agreement.progress.signatures.includes(party));
 
-const isOwner = ({ role }: Agreement): boolean => role !== 'guarantor';
+/** The guarantor can read the agreement, not change it. */
+export const canOperate = ({ role }: Agreement): boolean => role !== 'guarantor';
 
-export const canOperate = isOwner;
 export const canEditTerms = (agreement: Agreement): boolean =>
-  isOwner(agreement) && (agreement.status === 'draft' || agreement.status === 'adjustmentsRequested');
+  canOperate(agreement) && (agreement.status === 'draft' || agreement.status === 'adjustmentsRequested');
 export const canEditSafeguards = (agreement: Agreement): boolean =>
-  isOwner(agreement) && agreement.status === 'draft';
+  canOperate(agreement) && agreement.status === 'draft';
 export const canPayFee = (agreement: Agreement): boolean =>
-  agreement.status === 'accepted' && areRequirementsMet(agreement) && !isFeeSettled(agreement);
+  agreement.status === 'accepted' && isEvidenceVerified(agreement) && !isFeeSettled(agreement);
+/** The guarantor is invited once the service is paid. */
+export const canInviteGuarantor = (agreement: Agreement): boolean =>
+  agreement.status === 'accepted' &&
+  needsGuarantor(agreement) &&
+  isFeeSettled(agreement) &&
+  agreement.progress.guarantor === 'pending';
 export const canSign = (agreement: Agreement, party: SigningParty): boolean =>
   agreement.status === 'accepted' &&
-  areRequirementsMet(agreement) &&
+  isEvidenceVerified(agreement) &&
+  isGuarantorReady(agreement) &&
   isFeeSettled(agreement) &&
   requiredSignatures(agreement).includes(party) &&
   !agreement.progress.signatures.includes(party);
 export const canFormalize = (agreement: Agreement): boolean =>
-  isOwner(agreement) &&
+  canOperate(agreement) &&
   agreement.status === 'accepted' &&
-  areRequirementsMet(agreement) &&
+  isEvidenceVerified(agreement) &&
+  isGuarantorReady(agreement) &&
   isFeeSettled(agreement) &&
   isFullySigned(agreement);
 
 /** Cancelling is possible until the service fee is paid. */
 export function canCancel(agreement: Agreement): boolean {
-  if (!isOwner(agreement) || agreement.progress.feePaidWith !== null) return false;
+  if (!canOperate(agreement) || agreement.progress.feePaidWith !== null) return false;
   return ['draft', 'sent', 'adjustmentsRequested', 'accepted'].includes(agreement.status);
 }
 
 export const nextInstallment = ({ quote, progress }: Agreement) =>
   quote.installments[progress.paidInstallments];
+
+/** People can also mark an installment as late before its date. */
+export const isNextInstallmentOverdue = (agreement: Agreement, today: IsoDate): boolean =>
+  agreement.status === 'late' ||
+  (agreement.status === 'active' && (nextInstallment(agreement)?.date ?? today) < today);
 
 export function matchesSearch(agreement: Agreement, search: string): boolean {
   const query = search.trim().toLocaleLowerCase('es-MX');

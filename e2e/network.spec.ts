@@ -66,7 +66,7 @@ test('rejects writes from another origin before calling the API', async ({ reque
 
 test('forwards listed operations with the token and the idempotency key', async ({ request }) => {
   const response = await request.post('/api/bff/agreements/YTX-1/commands', {
-    headers: { origin: ORIGIN, cookie: 'yuntox_access=access-1', 'idempotency-key': 'key-1' },
+    headers: { origin: ORIGIN, cookie: '__Host-yuntox_access=access-1', 'idempotency-key': 'key-1' },
     data: { type: 'send' },
   });
   expect(response.status()).toBe(200);
@@ -86,8 +86,18 @@ test('blocks unlisted routes and anonymous access, except the simulator', async 
   expect((await request.post('/api/bff/simulations', { headers, data: {} })).status()).toBe(200);
 });
 
+test('forwards query parameters and rejects oversized bodies', async ({ request }) => {
+  const headers = { origin: ORIGIN, cookie: '__Host-yuntox_access=access-1' };
+  await request.get('/api/bff/agreements?cursor=abc', { headers });
+  expect(received[0]?.url).toBe('/api/v1/agreements?cursor=abc');
+  const huge = { headers, data: { text: 'x'.repeat(600 * 1024) } };
+  expect((await request.post('/api/bff/agreements', huge)).status()).toBe(413);
+  expect((await request.post('/api/auth/login', huge)).status()).toBe(400);
+  expect(received).toHaveLength(1);
+});
+
 test('a failed refresh signs out only when the token was rejected', async ({ request }) => {
-  const headers = { origin: ORIGIN, cookie: 'yuntox_refresh=refresh-1' };
+  const headers = { origin: ORIGIN, cookie: '__Host-yuntox_refresh=refresh-1' };
   nextStatus = 503;
   const unavailable = await request.post('/api/auth/refresh', { headers });
   expect(unavailable.status()).toBe(503);

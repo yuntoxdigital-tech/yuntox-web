@@ -15,12 +15,11 @@
   --color-control: #8a879f;
   --color-ink: #18182a;
   --color-muted: #5d5d72;
-  /* Decorative orange. White text on it fails WCAG AA, so text and buttons use accent-strong. */
+  /* Text on the orange is always ink, because white fails WCAG AA. Orange text uses accent-strong. */
   --color-accent: #ee4900;
   --color-accent-strong: #b8390a;
-  --color-accent-hover: #972e07;
+  --color-accent-hover: #ff6f03;
   --color-accent-soft: #fff1e9;
-  --color-accent-line: #ffd2c0;
   --color-danger: #b3262b;
   --color-danger-soft: #fdeeee;
   --color-success: #12704a;
@@ -41,17 +40,21 @@
   }
 
   body {
-    @apply bg-white font-sans text-ink antialiased;
+    @apply bg-white font-sans wrap-break-word text-ink antialiased;
   }
 
   h1,
   h2,
   h3 {
-    @apply text-balance;
+    @apply text-balance wrap-anywhere;
   }
 
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-primary;
+  }
+
+  .bg-navy :focus-visible {
+    @apply outline-white;
   }
 
   button,

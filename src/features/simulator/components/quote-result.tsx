@@ -1,24 +1,22 @@
 'use client';
 
 import { Download } from 'lucide-react';
-import Image from 'next/image';
 import { useState, type ReactNode } from 'react';
 import { toast } from 'sonner';
 import { displayName, type LoanQuote } from '@/shared/domain/loan';
 import { Button } from '@/shared/ui/button';
 import { Card } from '@/shared/ui/card';
+import { EmptyState } from '@/shared/ui/empty-state';
 import { InstallmentTable } from '@/shared/ui/installment-table';
 import { LoanConditions, LoanTotal } from '@/shared/ui/loan-summary';
 import { downloadSimulationPdf } from '../data/simulation-pdf';
 
 const EmptyResult = () => (
-  <div className="flex flex-col items-center rounded-card border border-dashed border-violet px-6 py-12 text-center">
-    <Image src="/illustrations/onboarding-calculator.svg" alt="" width={200} height={150} unoptimized />
-    <h2 className="mt-3 text-lg font-extrabold">Tu tabla de pagos</h2>
-    <p className="mt-2 max-w-sm text-sm leading-relaxed text-muted">
-      Configura los datos y presiona Calcular para conocer el total, cada cuota y el saldo restante.
-    </p>
-  </div>
+  <EmptyState
+    illustration="onboarding-calculator"
+    title="Tu tabla de pagos"
+    description="Configura los datos y presiona Calcular para conocer el total, cada cuota y el saldo restante."
+  />
 );
 
 export function QuoteResult({ quote, children }: { quote: LoanQuote | null; children: ReactNode }) {
@@ -43,7 +41,7 @@ export function QuoteResult({ quote, children }: { quote: LoanQuote | null; chil
       <Card title={displayName(quote.terms)}>
         <LoanConditions quote={quote} />
         <div className="mt-5">
-          <InstallmentTable key={JSON.stringify(quote.terms)} quote={quote} />
+          <InstallmentTable quote={quote} />
         </div>
         <div className="mt-5 border-t border-line pt-5">
           <Button

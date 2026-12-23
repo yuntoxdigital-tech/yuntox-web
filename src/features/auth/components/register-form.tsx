@@ -1,7 +1,6 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useForm, useWatch } from 'react-hook-form';
 import { IS_DEMO } from '@/shared/config/env';
@@ -10,6 +9,7 @@ import { Button } from '@/shared/ui/button';
 import { PasswordField } from '@/shared/ui/field';
 import { LegalConsent } from '@/shared/ui/legal-consent';
 import { Notice } from '@/shared/ui/notice';
+import { TextLink } from '@/shared/ui/text-link';
 import { authGateway } from '../data/auth-gateway';
 import { DEMO_NEW_ACCOUNT } from '../data/demo-auth-gateway';
 import { registrationSchema } from '../domain/schemas';
@@ -63,10 +63,7 @@ export function RegisterForm() {
         </Button>
       ) : null}
       <p className="text-center text-sm text-muted">
-        ¿Ya tienes cuenta?{' '}
-        <Link href={ROUTES.login} className="font-bold text-primary underline underline-offset-4">
-          Iniciar sesión
-        </Link>
+        ¿Ya tienes cuenta? <TextLink href={ROUTES.login}>Iniciar sesión</TextLink>
       </p>
     </form>
   );

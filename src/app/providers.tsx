@@ -5,7 +5,7 @@ import { useState, type ReactNode } from 'react';
 import { Toaster } from 'sonner';
 import { AppError } from '@/shared/http/app-error';
 
-const RETRYABLE = new Set(['network', 'timeout']);
+const RETRYABLE = new Set(['network', 'timeout', 'unavailable']);
 const MAX_RETRIES = 2;
 
 /** Reads are retried only when the connection failed. Writes are never retried on their own. */

@@ -2,7 +2,7 @@
 
 import { X } from 'lucide-react';
 import { useEffect, useId, useRef, type ReactNode } from 'react';
-import { Button } from './button';
+import { Button, IconButton } from './button';
 
 interface DialogProps {
   isOpen: boolean;
@@ -36,14 +36,9 @@ export function Dialog({ isOpen, title, onClose, footer, children }: DialogProps
             <h2 id={titleId} className="text-xl font-extrabold tracking-tight">
               {title}
             </h2>
-            <button
-              type="button"
-              aria-label="Cerrar"
-              onClick={onClose}
-              className="-mt-2 -mr-2 grid size-11 shrink-0 place-items-center rounded-control text-muted hover:bg-field"
-            >
-              <X aria-hidden className="size-5" />
-            </button>
+            <span className="-mt-2 -mr-2">
+              <IconButton label="Cerrar" icon={X} onClick={onClose} />
+            </span>
           </header>
           {children}
           {footer ? <footer className="mt-6 flex flex-wrap justify-end gap-3">{footer}</footer> : null}

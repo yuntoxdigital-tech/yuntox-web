@@ -1,8 +1,13 @@
 'use client';
 
 import { useFormContext, useWatch } from 'react-hook-form';
-import { FREQUENCY_LABELS, LOAN_LIMITS, suggestFirstPayment, type LoanTerms } from '@/shared/domain/loan';
-import { isIsoDate } from '@/shared/lib/dates';
+import {
+  FREQUENCY_LABELS,
+  isLoanDate,
+  LOAN_LIMITS,
+  suggestFirstPayment,
+  type LoanTerms,
+} from '@/shared/domain/loan';
 import { ChoiceGroup } from '@/shared/ui/choice-group';
 import { TextField } from '@/shared/ui/field';
 import type { LoanFormValues } from '../domain/loan-form';
@@ -19,7 +24,7 @@ export function ScheduleFields() {
     const { startDate, frequency: chosen, customDays } = getValues();
     const days = Number(customDays);
     const hasValidDays = Number.isInteger(days) && days >= DAYS.min && days <= DAYS.max;
-    if (!isIsoDate(startDate) || (chosen === 'custom' && !hasValidDays)) return;
+    if (!isLoanDate(startDate) || (chosen === 'custom' && !hasValidDays)) return;
     setValue('firstPaymentDate', suggestFirstPayment(startDate, chosen, days), {
       shouldValidate: formState.isSubmitted,
     });
@@ -32,7 +37,7 @@ export function ScheduleFields() {
         options={FREQUENCY_LABELS}
         {...register('frequency', { onChange: suggestDate })}
       />
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
         {frequency === 'custom' ? (
           <TextField
             label="¿Cada cuántos días?"
@@ -43,13 +48,15 @@ export function ScheduleFields() {
           />
         ) : null}
         {frequency === 'single' ? null : (
-          <TextField
-            label="¿Cuántos pagos?"
-            suffix="pagos"
-            inputMode="numeric"
-            {...register('installmentCount')}
-            error={errors.installmentCount?.message}
-          />
+          <div className={frequency === 'custom' ? undefined : 'sm:col-span-2'}>
+            <TextField
+              label="¿Cuántos pagos?"
+              suffix="pagos"
+              inputMode="numeric"
+              {...register('installmentCount')}
+              error={errors.installmentCount?.message}
+            />
+          </div>
         )}
         <TextField
           label="Inicio del préstamo"

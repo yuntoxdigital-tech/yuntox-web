@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef } from 'react';
 import type { AgreementCommand } from '../domain/lifecycle';
-import type { Agreement, NewAgreement } from '../domain/types';
+import type { Agreement, AgreementSnapshot, NewAgreement } from '../domain/types';
 import { agreementRepository, demoAgreements } from './agreement-repository';
 
 const LIST_KEY = ['agreements'] as const;
@@ -15,55 +15,53 @@ export const useAgreements = () =>
 export const useAgreement = (folio: string) =>
   useQuery({ queryKey: detailKey(folio), queryFn: ({ signal }) => agreementRepository.get(folio, signal) });
 
-/** Keeps the same key while an operation is retried and renews it once it succeeds. */
+/** Retrying the same content reuses the key. Any change in the content is a new operation. */
 function useIdempotencyKey() {
-  const key = useRef<string | null>(null);
+  const last = useRef({ content: '', key: '' });
   return {
-    current: () => (key.current ??= crypto.randomUUID()),
+    keyFor: (payload: unknown): string => {
+      const content = JSON.stringify(payload);
+      if (content !== last.current.content) last.current = { content, key: crypto.randomUUID() };
+      return last.current.key;
+    },
     renew: () => {
-      key.current = null;
+      last.current = { content: '', key: '' };
     },
   };
 }
 
 function useStoreAgreement() {
   const queryClient = useQueryClient();
-  return async (agreement: Agreement) => {
+  return (agreement: Agreement) => {
     queryClient.setQueryData(detailKey(agreement.folio), agreement);
-    await queryClient.invalidateQueries({ queryKey: LIST_KEY, exact: true });
+    // Not awaited: the operation already succeeded, however long the list takes to reload.
+    void queryClient.invalidateQueries({ queryKey: LIST_KEY, exact: true });
   };
 }
 
 export function useCreateAgreement() {
   const store = useStoreAgreement();
-  const idempotency = useIdempotencyKey();
+  // Never renewed: sending the same form twice must return the first agreement.
+  const { keyFor } = useIdempotencyKey();
   return useMutation({
-    mutationFn: (input: NewAgreement) => agreementRepository.create(input, idempotency.current()),
-    onSuccess: (agreement) => {
-      idempotency.renew();
-      return store(agreement);
-    },
+    mutationFn: (input: NewAgreement) => agreementRepository.create(input, keyFor(input)),
+    onSuccess: store,
   });
 }
 
-export function useAgreementCommand(agreement: Pick<Agreement, 'folio' | 'version'>) {
+export function useAgreementCommand({ folio, version, updatedAt }: AgreementSnapshot) {
   const queryClient = useQueryClient();
   const store = useStoreAgreement();
-  const idempotency = useIdempotencyKey();
-  const lastCommand = useRef('');
+  const { keyFor, renew } = useIdempotencyKey();
+  const seen = { folio, version, updatedAt };
   return useMutation({
-    mutationFn: (command: AgreementCommand) => {
-      // A different command is a new operation, even if the previous one failed.
-      const signature = JSON.stringify(command);
-      if (signature !== lastCommand.current) idempotency.renew();
-      lastCommand.current = signature;
-      return agreementRepository.execute(agreement, command, idempotency.current());
-    },
+    mutationFn: (command: AgreementCommand) =>
+      agreementRepository.execute(seen, command, keyFor({ seen, command })),
     onSuccess: (updated) => {
-      idempotency.renew();
-      return store(updated);
+      renew();
+      store(updated);
     },
-    onError: () => queryClient.invalidateQueries({ queryKey: detailKey(agreement.folio) }),
+    onError: () => void queryClient.invalidateQueries({ queryKey: detailKey(folio) }),
   });
 }
 

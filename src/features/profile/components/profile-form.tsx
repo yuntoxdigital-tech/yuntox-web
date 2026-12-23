@@ -62,7 +62,7 @@ export function ProfileForm({ phone, profile }: ProfileFormProps) {
           ) : null
         }
       >
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
           <TextField label="Nombre(s)" autoComplete="given-name" {...field('firstNames')} />
           <TextField label="Apellido paterno" autoComplete="family-name" {...field('paternalSurname')} />
           <TextField label="Apellido materno (opcional)" {...field('maternalSurname')} />
@@ -86,7 +86,7 @@ export function ProfileForm({ phone, profile }: ProfileFormProps) {
         </div>
       </Card>
       <Card title="Domicilio">
-        <div className="grid gap-5 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
           <TextField label="Calle y número" autoComplete="street-address" {...field('street')} />
           <TextField label="Colonia" {...field('neighborhood')} />
           <TextField

@@ -12,16 +12,22 @@ const SAMPLE_ACCOUNT = '5500000000';
 const demoProfileRepository: ProfileRepository = {
   async load() {
     const account = readBrowserCookie(DEMO_ACCOUNT_COOKIE);
-    const stored = sessionStorage.getItem(`yuntox.profile.${account}`);
-    if (stored) return profileSchema.parse(JSON.parse(stored));
+    try {
+      const stored = sessionStorage.getItem(`yuntox.profile.${account}`);
+      if (stored) return profileSchema.parse(JSON.parse(stored));
+    } catch {
+      throw new AppError('storage');
+    }
     return account === SAMPLE_ACCOUNT ? { ...SAMPLE_PROFILE, accepted: true, isComplete: true } : null;
   },
   async save(profile) {
-    sessionStorage.setItem(
-      `yuntox.profile.${readBrowserCookie(DEMO_ACCOUNT_COOKIE)}`,
-      JSON.stringify(profile),
-    );
-    return profile;
+    try {
+      const account = readBrowserCookie(DEMO_ACCOUNT_COOKIE);
+      sessionStorage.setItem(`yuntox.profile.${account}`, JSON.stringify(profile));
+      return profile;
+    } catch {
+      throw new AppError('storage');
+    }
   },
 };
 

@@ -12,10 +12,10 @@ export const httpAgreementRepository: AgreementRepository = {
   get: (folio, signal) => apiRequest(pathOf(folio), { schema: agreementSchema, ...withSignal(signal) }),
   create: (input, idempotencyKey) =>
     apiRequest('/agreements', { method: 'POST', body: input, schema: agreementSchema, idempotencyKey }),
-  execute: ({ folio, version }, command, idempotencyKey) =>
+  execute: ({ folio, version, updatedAt }, command, idempotencyKey) =>
     apiRequest(`${pathOf(folio)}/commands`, {
       method: 'POST',
-      body: { version, ...command },
+      body: { version, updatedAt, ...command },
       schema: agreementSchema,
       idempotencyKey,
     }),

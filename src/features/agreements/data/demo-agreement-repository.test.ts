@@ -31,18 +31,30 @@ it('assigns consecutive folios and isolates accounts', async () => {
   await expect(repository.get(first.folio)).rejects.toMatchObject({ kind: 'notFound' });
 });
 
-it('rejects a stale version and an impossible command', async () => {
-  const { folio } = await repository.create(input, 'k');
-  await expect(repository.execute({ folio, version: 2 }, { type: 'send' }, 'k')).rejects.toMatchObject({
-    code: 'stale-version',
-  });
-  await expect(repository.execute({ folio, version: 1 }, { type: 'accept' }, 'k')).rejects.toMatchObject({
+it('returns the first agreement when the same operation is repeated', async () => {
+  const first = await repository.create(input, 'same');
+  await expect(repository.create(input, 'same')).resolves.toEqual(first);
+  await expect(repository.list()).resolves.toHaveLength(1);
+});
+
+it('rejects an impossible command and anything decided over outdated data', async () => {
+  const agreement = await repository.create(input, 'k');
+  await expect(repository.execute(agreement, { type: 'accept' }, 'k')).rejects.toMatchObject({
     code: 'command-not-allowed',
   });
+  const outdated = [
+    { ...agreement, version: 2 },
+    { ...agreement, updatedAt: '2020-01-01T00:00:00.000Z' },
+  ];
+  for (const seen of outdated) {
+    await expect(repository.execute(seen, { type: 'send' }, 'k')).rejects.toMatchObject({
+      code: 'stale-version',
+    });
+  }
 });
 
 it('never overwrites unreadable data', async () => {
-  const key = 'yuntox.agreements.v2.a';
+  const key = 'yuntox.agreements.v3.a';
   values.set(key, '{broken');
   await expect(repository.list()).rejects.toMatchObject({ kind: 'storage' });
   await expect(repository.create(input, 'k')).rejects.toMatchObject({ kind: 'storage' });

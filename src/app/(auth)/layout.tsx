@@ -7,7 +7,7 @@ import { Providers } from '../providers';
 
 const AuthLayout = ({ children }: { children: ReactNode }) => (
   <Providers>
-    <div className="grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
+    <div className="grid min-h-dvh grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
       <aside className="hidden flex-col justify-between bg-navy p-12 text-white lg:flex">
         <Logo href={ROUTES.landing} isInverse />
         <div>
