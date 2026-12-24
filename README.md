@@ -24,9 +24,12 @@ Open <http://localhost:3000>. The demonstration works with the default values of
 
 ## Signing in
 
-1. Open <http://localhost:3000/login>.
-2. Press **Usar cuenta de prueba**.
-3. Press **Iniciar sesión**.
+1. Open <http://localhost:3000/register> and create an account.
+2. Type the verification code that the screen shows.
+3. Complete the profile. It is needed to formalize agreements.
+
+The session lasts until you sign out or close the browser. After that, register again: signing out deletes the
+agreements and the profile.
 
 Use fictional data only.
 

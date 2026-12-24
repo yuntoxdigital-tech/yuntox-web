@@ -26,6 +26,7 @@ export function LateFeeFields({ estimate }: { estimate: LiveEstimate | null }) {
       {kind === 'daily' ? (
         <TextField
           label="Por cada día de atraso"
+          placeholder="Ej. 10"
           prefix="$"
           suffix="MXN"
           inputMode="decimal"
@@ -38,6 +39,7 @@ export function LateFeeFields({ estimate }: { estimate: LiveEstimate | null }) {
       ) : (
         <TextField
           label="Tasa mensual por atraso"
+          placeholder="Ej. 2"
           suffix="%"
           inputMode="decimal"
           {...register('lateFeeRate')}

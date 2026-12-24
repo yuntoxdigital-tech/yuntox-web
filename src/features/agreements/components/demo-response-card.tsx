@@ -12,8 +12,8 @@ export function DemoResponseCard({ agreement }: { agreement: Agreement }) {
   const action = useAgreementAction(agreement);
   return (
     <Card
-      title="Simular la respuesta"
-      description="Solo en la demostración: responde como si fueras la contraparte."
+      title="Respuesta de la contraparte"
+      description="Muéstrale la propuesta y registra aquí lo que decida."
     >
       <div className="space-y-3">
         <ButtonLink href={ROUTES.counterparty(agreement.folio)} variant="secondary" fullWidth>
@@ -23,7 +23,7 @@ export function DemoResponseCard({ agreement }: { agreement: Agreement }) {
           variant="ghost"
           fullWidth
           isLoading={action.isRunning('accept')}
-          onClick={() => action.run({ type: 'accept' }, { success: 'La contraparte aceptó (simulado).' })}
+          onClick={() => action.run({ type: 'accept' }, { success: 'La contraparte aceptó.' })}
         >
           Aceptar propuesta
         </Button>
@@ -32,7 +32,7 @@ export function DemoResponseCard({ agreement }: { agreement: Agreement }) {
           fullWidth
           isLoading={action.isRunning('requestAdjustments')}
           onClick={() =>
-            action.run({ type: 'requestAdjustments' }, { success: 'Pidieron ajustes (simulado).' })
+            action.run({ type: 'requestAdjustments' }, { success: 'La contraparte pidió ajustes.' })
           }
         >
           Solicitar ajustes
@@ -41,9 +41,7 @@ export function DemoResponseCard({ agreement }: { agreement: Agreement }) {
           variant="ghost"
           fullWidth
           isLoading={action.isRunning('decline')}
-          onClick={() =>
-            action.run({ type: 'decline' }, { success: 'No aceptaron la propuesta (simulado).' })
-          }
+          onClick={() => action.run({ type: 'decline' }, { success: 'La contraparte no aceptó.' })}
         >
           No aceptar
         </Button>

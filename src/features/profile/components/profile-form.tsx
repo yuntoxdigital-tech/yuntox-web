@@ -4,7 +4,6 @@ import { notifyError } from '@/shared/ui/notify-error';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { notify } from '@/shared/ui/notify';
-import { IS_DEMO } from '@/shared/config/env';
 import { formatPhone } from '@/shared/lib/phone';
 import { Button } from '@/shared/ui/button';
 import { Card } from '@/shared/ui/card';
@@ -12,7 +11,6 @@ import { SelectField } from '@/shared/ui/select-field';
 import { TextField } from '@/shared/ui/text-field';
 import { LegalConsent } from '@/shared/ui/legal-consent';
 import { useSaveProfile } from '../data/profile-queries';
-import { SAMPLE_PROFILE } from '../data/sample-profile';
 import {
   completeProfileSchema,
   EMPTY_PROFILE,
@@ -29,7 +27,7 @@ interface ProfileFormProps {
 
 export function ProfileForm({ phone, profile }: ProfileFormProps) {
   const saveProfile = useSaveProfile();
-  const { register, handleSubmit, getValues, reset, clearErrors, formState } = useForm<ProfileDraft>({
+  const { register, handleSubmit, getValues, clearErrors, formState } = useForm<ProfileDraft>({
     resolver: zodResolver(completeProfileSchema),
     defaultValues: profile ?? EMPTY_PROFILE,
   });
@@ -52,26 +50,37 @@ export function ProfileForm({ phone, profile }: ProfileFormProps) {
 
   return (
     <form noValidate onSubmit={handleSubmit((values) => save(values, true))} className="space-y-6">
-      <Card
-        title="Datos personales"
-        description="Como aparecen en tu identificación oficial."
-        action={
-          IS_DEMO ? (
-            <Button variant="secondary" onClick={() => reset({ ...SAMPLE_PROFILE, accepted: true })}>
-              Usar datos de prueba
-            </Button>
-          ) : null
-        }
-      >
+      <Card title="Datos personales" description="Como aparecen en tu identificación oficial.">
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-          <TextField label="Nombre(s)" autoComplete="given-name" {...field('firstNames')} />
-          <TextField label="Apellido paterno" autoComplete="family-name" {...field('paternalSurname')} />
-          <TextField label="Apellido materno (opcional)" {...field('maternalSurname')} />
+          <TextField
+            label="Nombre(s)"
+            placeholder="Ej. Ana Lucía"
+            autoComplete="given-name"
+            {...field('firstNames')}
+          />
+          <TextField
+            label="Apellido paterno"
+            placeholder="Ej. López"
+            autoComplete="family-name"
+            {...field('paternalSurname')}
+          />
+          <TextField
+            label="Apellido materno (opcional)"
+            placeholder="Ej. García"
+            {...field('maternalSurname')}
+          />
           <TextField label="Fecha de nacimiento" type="date" autoComplete="bday" {...field('birthDate')} />
-          <TextField label="Correo electrónico" type="email" autoComplete="email" {...field('email')} />
+          <TextField
+            label="Correo electrónico"
+            placeholder="nombre@correo.com"
+            type="email"
+            autoComplete="email"
+            {...field('email')}
+          />
           <TextField label="Celular" value={formatPhone(phone)} readOnly hint="Es el número de tu cuenta." />
           <TextField
             label="RFC"
+            placeholder="Ej. LOGA900101AB1"
             maxLength={13}
             autoCapitalize="characters"
             {...field('rfc')}
@@ -79,6 +88,7 @@ export function ProfileForm({ phone, profile }: ProfileFormProps) {
           />
           <TextField
             label="CURP"
+            placeholder="Ej. LOGA900101MDFPRN09"
             maxLength={18}
             autoCapitalize="characters"
             {...field('curp')}
@@ -88,16 +98,27 @@ export function ProfileForm({ phone, profile }: ProfileFormProps) {
       </Card>
       <Card title="Domicilio">
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-          <TextField label="Calle y número" autoComplete="street-address" {...field('street')} />
-          <TextField label="Colonia" {...field('neighborhood')} />
+          <TextField
+            label="Calle y número"
+            placeholder="Ej. Av. Juárez 120, int. 4"
+            autoComplete="street-address"
+            {...field('street')}
+          />
+          <TextField label="Colonia" placeholder="Ej. Centro" {...field('neighborhood')} />
           <TextField
             label="Código postal"
+            placeholder="Ej. 06600"
             inputMode="numeric"
             maxLength={5}
             autoComplete="postal-code"
             {...field('postalCode')}
           />
-          <TextField label="Ciudad o municipio" autoComplete="address-level2" {...field('city')} />
+          <TextField
+            label="Ciudad o municipio"
+            placeholder="Ej. Morelia"
+            autoComplete="address-level2"
+            {...field('city')}
+          />
           <SelectField
             label="Estado"
             placeholder="Elige un estado"

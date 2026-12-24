@@ -1,10 +1,10 @@
 import { expect, test } from '@playwright/test';
-import { signIn } from './support';
+import { fillLogin, signIn } from './support';
 
 test('sends guests to sign in and back to the page they wanted', async ({ page }) => {
   await page.goto('/agreements?role=borrower');
   await expect(page).toHaveURL(/\/login\?next=/);
-  await page.getByRole('button', { name: 'Usar cuenta de prueba' }).click();
+  await fillLogin(page);
   await page.getByRole('button', { name: 'Iniciar sesión' }).click();
   await expect(page).toHaveURL('/agreements?role=borrower');
 });
@@ -13,7 +13,7 @@ test('never leaves the site after signing in', async ({ page }) => {
   for (const target of ['//example.com', '%2F%09%2Fexample.com']) {
     await page.context().clearCookies();
     await page.goto(`/login?next=${target}`);
-    await page.getByRole('button', { name: 'Usar cuenta de prueba' }).click();
+    await fillLogin(page);
     await page.getByRole('button', { name: 'Iniciar sesión' }).click();
     await expect(page).toHaveURL('/home');
   }
@@ -25,7 +25,7 @@ test('covers the screen while signing in, removes it when that fails and confirm
   await page.goto('/login');
   const loader = page.getByRole('dialog', { name: 'Iniciando sesión…' });
   const submit = page.getByRole('button', { name: 'Iniciar sesión' });
-  await page.getByRole('button', { name: 'Usar cuenta de prueba' }).click();
+  await fillLogin(page);
   await page.getByRole('textbox', { name: 'Contraseña' }).fill('Equivocada1!');
   await submit.click();
   await expect(loader).toBeVisible();
@@ -33,7 +33,7 @@ test('covers the screen while signing in, removes it when that fails and confirm
   await page.keyboard.press('Escape');
   await expect(page.getByRole('main').getByRole('alert')).toBeVisible();
   await expect(loader).toBeHidden();
-  await page.getByRole('button', { name: 'Usar cuenta de prueba' }).click();
+  await fillLogin(page);
   await submit.click();
   await expect(loader).toBeVisible();
   await expect(page).toHaveURL('/home');
@@ -62,7 +62,9 @@ test('rejects wrong credentials and signs out', async ({ page }) => {
 
 test('creates an account and completes the profile', async ({ page }) => {
   await page.goto('/register');
-  await page.getByRole('button', { name: 'Usar datos de prueba' }).click();
+  await page.getByLabel('Número de celular').fill('5500000001');
+  await page.getByLabel('Crea una contraseña').fill('Demo2026!');
+  await page.getByLabel(/He leído y acepto/).check();
   await page.getByRole('button', { name: 'Continuar' }).click();
   const code = page.getByLabel('Código de verificación');
   await code.fill('000000');
@@ -78,7 +80,24 @@ test('creates an account and completes the profile', async ({ page }) => {
 
   await page.getByRole('button', { name: 'Guardar perfil' }).click();
   await expect(page.getByText('Campo obligatorio.').first()).toBeVisible();
-  await page.getByRole('button', { name: 'Usar datos de prueba' }).click();
+  for (const [label, value] of Object.entries({
+    'Nombre(s)': 'Ana',
+    'Apellido paterno': 'López',
+    'Fecha de nacimiento': '1990-01-01',
+    'Correo electrónico': 'ana@example.com',
+    RFC: 'LOGA900101AB1',
+    CURP: 'LOGA900101MDFPRN09',
+    'Calle y número': 'Av. Juárez 120',
+    Colonia: 'Centro',
+    'Código postal': '06600',
+    'Ciudad o municipio': 'Morelia',
+  })) {
+    const field = page.getByLabel(label, { exact: true });
+    await expect(field).toHaveValue('');
+    await field.fill(value);
+  }
+  await page.getByLabel('Estado', { exact: true }).selectOption('Michoacán');
+  await page.getByLabel(/Acepto las condiciones/).check();
   await page.getByRole('button', { name: 'Guardar perfil' }).click();
   await expect(page.getByText('Completo', { exact: true })).toBeVisible();
 });

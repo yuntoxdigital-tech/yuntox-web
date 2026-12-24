@@ -1,9 +1,20 @@
 import { expect, test, type Page } from '@playwright/test';
-import { acceptAsCounterparty, createDraft, follow, press, share, signIn } from './support';
+import {
+  acceptAsCounterparty,
+  createDraft,
+  fillLoan,
+  fillLogin,
+  follow,
+  press,
+  seedExamples,
+  share,
+  signIn,
+  signWithDigid,
+} from './support';
 
 test('guest simulates, exports and keeps the simulation after signing in', async ({ page }) => {
   await page.goto('/simulator');
-  await page.getByLabel('Monto del préstamo').fill('20000');
+  await fillLoan(page, { 'Monto del préstamo': '20000' });
   await press(page, 'Calcular');
   await expect(page.getByText('$21,500.00')).toBeVisible();
   const download = page.waitForEvent('download');
@@ -11,7 +22,7 @@ test('guest simulates, exports and keeps the simulation after signing in', async
   expect((await download).suggestedFilename()).toBe('YUNTOX-simulacion.pdf');
 
   await press(page, 'Voy a pedir prestado');
-  await press(page, 'Usar cuenta de prueba');
+  await fillLogin(page);
   await press(page, 'Iniciar sesión');
   await expect(page.getByLabel('Monto del préstamo')).toHaveValue('20000');
   await expect(page.getByLabel('Voy a pedir prestado')).toBeChecked();
@@ -19,6 +30,11 @@ test('guest simulates, exports and keeps the simulation after signing in', async
 
 test('simulator explains invalid data and hides an outdated result', async ({ page }) => {
   await page.goto('/simulator?type=financial');
+  // It starts empty and says what is missing.
+  await expect(page.getByLabel('Monto del préstamo')).toHaveValue('');
+  await press(page, 'Calcular');
+  await expect(page.getByText(/Escribe un porcentaje/)).toBeVisible();
+  await fillLoan(page);
   await press(page, 'Calcular');
   await expect(page.getByText('Total a liquidar')).toBeVisible();
   await page.getByLabel('¿Cuántos pagos?').fill('200');
@@ -38,17 +54,15 @@ test('reinforced agreement goes from proposal to the first payment', async ({ pa
 
   await acceptAsCounterparty(page);
 
-  await expect(page.getByRole('button', { name: 'Simular pago' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Continuar sin cobro' })).toBeDisabled();
   for (const document of ['INE o pasaporte', 'Comprobante de domicilio']) {
     const requirement = page.getByRole('listitem').filter({ hasText: document });
-    await requirement.getByRole('button', { name: 'Adjuntar muestra' }).click();
-    await requirement.getByRole('button', { name: 'Simular validación' }).click();
-    await expect(requirement.getByText('Validado', { exact: true })).toBeVisible();
+    await requirement.getByRole('button', { name: 'Marcar como recibido' }).click();
+    await requirement.getByRole('button', { name: 'Marcar como revisado' }).click();
+    await expect(requirement.getByText('Revisado', { exact: true })).toBeVisible();
   }
-  await press(page, 'Simular pago');
-  await press(page, 'Prefiero simular las firmas');
-  await page.getByRole('button', { name: 'Simular firma' }).first().click();
-  await page.getByRole('button', { name: 'Simular firma' }).first().click();
+  await press(page, 'Continuar sin cobro');
+  await signWithDigid(page);
   await press(page, 'Completar formalización');
 
   await press(page, 'Confirmar entrega del dinero');
@@ -74,10 +88,11 @@ test('adjustments keep the previous version', async ({ page }) => {
   await expect(page.getByText(/Versión 1 · sustituida/)).toBeVisible();
 });
 
-test('examples can be filtered, searched and removed', async ({ page }) => {
+test('agreements can be filtered and searched', async ({ page }) => {
   await signIn(page);
   await page.goto('/agreements');
-  await press(page, 'Cargar ejemplos');
+  await expect(page.getByText('Aún no tienes acuerdos como prestamista')).toBeVisible();
+  await seedExamples(page);
   await page.getByLabel(/^Con atraso/).check();
   await expect(page.getByRole('link', { name: /Reparación de vehículo/ })).toBeVisible();
   await page.reload();
@@ -85,9 +100,6 @@ test('examples can be filtered, searched and removed', async ({ page }) => {
   await page.getByLabel(/^Todos/).check();
   await page.getByLabel('Buscar').pressSequentially('andrea');
   await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(1);
-  await page.getByLabel('Buscar').fill('');
-  await press(page, 'Quitar ejemplos');
-  await expect(page.getByText('Aún no tienes acuerdos como prestamista')).toBeVisible();
 });
 
 test('never sends terms that changed in another tab', async ({ page, context }) => {
@@ -104,7 +116,7 @@ test('never sends terms that changed in another tab', async ({ page, context }) 
   await expect(otherTab.getByRole('heading', { name: 'Revisa tu propuesta' })).toBeVisible();
 
   await press(page, 'Compartir propuesta');
-  await press(page, 'Simular envío por WhatsApp');
+  await press(page, 'Marcar como enviada');
   await expect(page.getByText('Las condiciones cambiaron. Revisa la versión actual.')).toBeVisible();
   // The dialog leaves so the notice and the current terms can be read. Nothing was sent.
   const dialog = page.getByRole('dialog', { name: 'Comparte tu propuesta' });
@@ -117,6 +129,7 @@ test('never sends terms that changed in another tab', async ({ page, context }) 
 test('a double click creates one agreement', async ({ page }) => {
   await signIn(page);
   await page.goto('/agreements/new');
+  await fillLoan(page);
   await press(page, 'Calcular');
   await page.getByLabel('Nombre de quien recibirá el préstamo').fill('Daniela García');
   await page.getByRole('button', { name: 'Continuar a respaldos' }).dblclick();
@@ -128,9 +141,10 @@ test('a double click creates one agreement', async ({ page }) => {
 test('keeps what was typed when the calculator or the loan changes', async ({ page }) => {
   await signIn(page);
   await page.goto('/agreements/new');
-  await page.getByLabel('Monto del préstamo').fill('77777');
+  await fillLoan(page, { 'Monto del préstamo': '77777' });
   await page.getByLabel('Financiera: tasa mensual').check();
   await page.getByLabel('Compuesto').check();
+  await page.getByRole('textbox', { name: 'Tasa mensual' }).fill('2');
   await press(page, 'Calcular');
   await page.getByLabel('Nombre de quien recibirá el préstamo').fill('Daniela');
   await page.getByLabel('Popular: interés en pesos').check();
@@ -143,7 +157,7 @@ test('keeps what was typed when the calculator or the loan changes', async ({ pa
 test('searches for "all" and offers to clear a search without results', async ({ page }) => {
   await signIn(page);
   await page.goto('/agreements');
-  await press(page, 'Cargar ejemplos');
+  await seedExamples(page);
   const search = page.getByLabel('Buscar');
   await search.pressSequentially('allende');
   await expect(search).toHaveValue('allende');
@@ -213,19 +227,15 @@ test('the guarantor is invited, accepts and signs', async ({ page }) => {
   await share(page);
   await acceptAsCounterparty(page);
   for (let document = 0; document < 2; document += 1) {
-    await page.getByRole('button', { name: 'Adjuntar muestra' }).first().click();
-    await press(page, 'Simular validación');
-    await expect(page.getByText('Validado', { exact: true })).toHaveCount(document + 1);
+    await page.getByRole('button', { name: 'Marcar como recibido' }).first().click();
+    await press(page, 'Marcar como revisado');
+    await expect(page.getByText('Revisado', { exact: true })).toHaveCount(document + 1);
   }
-  await expect(page.getByRole('button', { name: 'Invitar aval' })).toBeHidden();
-  await press(page, 'Simular pago');
-  await press(page, 'Invitar aval');
-  await press(page, 'Simular aceptación');
-  await press(page, 'Prefiero simular las firmas');
-  for (let left = 3; left > 0; left -= 1) {
-    await expect(page.getByRole('button', { name: 'Simular firma' })).toHaveCount(left);
-    await page.getByRole('button', { name: 'Simular firma' }).first().click();
-  }
+  await expect(page.getByRole('button', { name: 'Marcar como invitado' })).toBeHidden();
+  await press(page, 'Continuar sin cobro');
+  await press(page, 'Marcar como invitado');
+  await press(page, 'Registrar aceptación');
+  await signWithDigid(page);
   await press(page, 'Completar formalización');
   await expect(page.getByRole('button', { name: 'Confirmar entrega del dinero' })).toBeVisible();
 });
@@ -233,7 +243,7 @@ test('the guarantor is invited, accepts and signs', async ({ page }) => {
 test('a loan with a past date is late everywhere, even if nobody marked it', async ({ page }) => {
   await signIn(page);
   await page.goto('/agreements?role=guarantor');
-  await press(page, 'Cargar ejemplos');
+  await seedExamples(page);
   await page.getByLabel('Con atraso (1)').check();
   await expect(page.getByRole('main').getByText('Hay un pago vencido')).toBeVisible();
   await page.getByRole('link', { name: /Compra de herramientas/ }).click();
@@ -242,7 +252,7 @@ test('a loan with a past date is late everywhere, even if nobody marked it', asy
 
 test('charges the real days until the first payment', async ({ page }) => {
   await page.goto('/simulator?type=financial');
-  await page.getByLabel('¿Cuántos pagos?').fill('1');
+  await fillLoan(page, { '¿Cuántos pagos?': '1' });
   const start = await page.getByLabel('Inicio del préstamo').inputValue();
   const year = Number(start.slice(0, 4)) + 1;
   // Twelve months at 2% over $10,000.
@@ -254,8 +264,7 @@ test('charges the real days until the first payment', async ({ page }) => {
 test('signing out deletes the agreements of this browser', async ({ page }) => {
   await signIn(page);
   await page.goto('/agreements');
-  await press(page, 'Cargar ejemplos');
-  await expect(page.getByRole('button', { name: 'Quitar ejemplos' })).toBeVisible();
+  await seedExamples(page);
   await press(page, 'Cerrar sesión');
   await press(page, 'Volver');
   await press(page, 'Cerrar sesión');

@@ -46,7 +46,7 @@ it('describes events with a missing or unknown subject', () => {
   expect(describeEvent({ type: 'payFee', at, subject: 'spei' })).toBe('Servicio pagado: Transferencia SPEI');
   expect(describeEvent({ type: 'payFee', at, subject: 'cash' })).toBe('Servicio pagado');
   expect(describeEvent({ type: 'registerPayment', at })).toBe('Cuota registrada');
-  expect(describeEvent({ type: 'verifyEvidence', at, subject: 'toString' })).toBe('Validado');
+  expect(describeEvent({ type: 'verifyEvidence', at, subject: 'toString' })).toBe('Revisado');
 });
 
 it('gives every document of an operational agreement as ready', () => {

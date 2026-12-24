@@ -45,6 +45,7 @@ export function NewPasswordForm() {
       {errors.root ? <Notice tone="error">{errors.root.message}</Notice> : null}
       <PasswordField
         label="Contraseña nueva"
+        placeholder="Mínimo 8 caracteres"
         autoComplete="new-password"
         {...register('password')}
         error={errors.password?.message}
@@ -52,6 +53,7 @@ export function NewPasswordForm() {
       <PasswordChecklist password={currentPassword} />
       <PasswordField
         label="Confirma la contraseña"
+        placeholder="Repite la contraseña"
         autoComplete="new-password"
         {...register('confirmation')}
         error={errors.confirmation?.message}

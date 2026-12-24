@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { expectAccessible, follow, press } from '../support';
+import { expectAccessible, fillLoan, follow, press } from '../support';
 import { FakeApi } from './fake-api';
 
 const API_PORT = 4599;
@@ -21,6 +21,7 @@ async function logIn(page: Page, password = 'Correcta1!'): Promise<void> {
 
 async function createDraft(page: Page): Promise<void> {
   await page.goto('/agreements/new');
+  await fillLoan(page);
   await press(page, 'Calcular');
   await page.getByLabel('Nombre de quien recibirá el préstamo').fill('Daniela García');
   await press(page, 'Continuar a respaldos');
@@ -32,10 +33,9 @@ test('signs in, creates and sends an agreement without demo steps', async ({ pag
   const consoleErrors: string[] = [];
   page.on('pageerror', ({ message }) => consoleErrors.push(message));
   await page.goto('/login');
-  await expect(page.getByRole('button', { name: 'Usar cuenta de prueba' })).toBeHidden();
   await logIn(page);
   await expect(page.getByText('0 acuerdos activos')).toBeVisible();
-  await expect(page.getByText('Demostración con datos ficticios')).toBeHidden();
+  await expect(page.getByText('Versión de demostración')).toBeHidden();
   await expectAccessible(page);
 
   await createDraft(page);

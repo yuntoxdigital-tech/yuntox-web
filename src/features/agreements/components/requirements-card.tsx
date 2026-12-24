@@ -12,7 +12,7 @@ export function RequirementsCard({ agreement, action }: { agreement: Agreement; 
   return (
     <Card
       title="1. Documentación y respaldos"
-      description="Solo muestras ficticias: no se guarda ningún archivo."
+      description="Revisa cada punto con la otra persona y márcalo aquí. YUNTOX no guarda ningún archivo."
     >
       {requirements.length === 0 ? (
         <p className="text-sm text-muted">No se eligieron requisitos.</p>

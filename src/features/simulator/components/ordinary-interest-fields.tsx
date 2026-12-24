@@ -25,6 +25,7 @@ export function OrdinaryInterestFields({ estimate }: { estimate: LiveEstimate | 
       {method === 'fixed' ? (
         <TextField
           label="Interés total en pesos"
+          placeholder="Ej. 1500"
           prefix="$"
           suffix="MXN"
           inputMode="decimal"
@@ -46,6 +47,7 @@ export function OrdinaryInterestFields({ estimate }: { estimate: LiveEstimate | 
           />
           <TextField
             label="Tasa mensual"
+            placeholder="Ej. 2.5"
             suffix="%"
             inputMode="decimal"
             {...register('monthlyRate')}

@@ -1,6 +1,6 @@
 import type { ProfileDraft } from '../domain/profile';
 
-/** Fictional person used by the demo account and the "fill with sample data" action. */
+/** For the tests only. */
 export const SAMPLE_PROFILE: ProfileDraft = {
   firstNames: 'Ana',
   paternalSurname: 'Ejemplo',

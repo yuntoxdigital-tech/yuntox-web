@@ -6,12 +6,10 @@ import { ROUTES } from '@/shared/config/routes';
 import { formatMoney } from '@/shared/lib/money';
 import { Button } from '@/shared/ui/button';
 import { Card } from '@/shared/ui/card';
-import { ChoiceGroup } from '@/shared/ui/choice-group';
 import { Checkbox } from '@/shared/ui/checkbox';
 import { InstallmentTable } from '@/shared/ui/installment-table';
 import { LoanConditions } from '@/shared/ui/loan-conditions';
 import { LoanTotal } from '@/shared/ui/loan-total';
-import { Notice } from '@/shared/ui/notice';
 import { PageHeader } from '@/shared/ui/page-header';
 import type { Agreement } from '../domain/types';
 import { SafeguardList } from './safeguard-list';
@@ -19,20 +17,12 @@ import { ServiceCostCard } from './service-cost-card';
 import { UnavailableStep } from './unavailable-step';
 import { useAgreementAction } from './use-agreement-action';
 
-type Account = 'existing' | 'new';
 type Response = 'accept' | 'requestAdjustments' | 'decline';
 
-const ACCOUNTS: Record<Account, string> = { existing: 'Ya tiene cuenta', new: 'Es una persona nueva' };
-const ACCOUNT_RESULTS: Record<Account, string> = {
-  existing: 'Se simula que inició sesión con su cuenta.',
-  new: 'Se simulan registro, código y perfil completos.',
-};
-
-/** Demo of what the invited person will see. The public page will live at /i/[token]. */
+/** What the invited person sees. The public page will live at /i/[token]. */
 export function CounterpartyPreview({ agreement }: { agreement: Agreement }) {
   const router = useRouter();
   const action = useAgreementAction(agreement);
-  const [account, setAccount] = useState<Account>('existing');
   const [hasReviewed, setHasReviewed] = useState(false);
   const { folio, version, role, status, counterpartyName, quote, safeguards } = agreement;
   if (status !== 'sent' && !action.isBusy) return <UnavailableStep folio={folio} />;
@@ -46,7 +36,7 @@ export function CounterpartyPreview({ agreement }: { agreement: Agreement }) {
   return (
     <>
       <PageHeader
-        eyebrow="Vista de la contraparte · simulación"
+        eyebrow="Vista de la contraparte"
         title={`Hola, ${counterpartyName}. ${role === 'lender' ? 'Te ofrecen' : 'Te solicitan'} un préstamo`}
         description={`${formatMoney(quote.terms.principalCents)} MXN · Folio ${folio} · Versión ${version}`}
       />
@@ -67,14 +57,6 @@ export function CounterpartyPreview({ agreement }: { agreement: Agreement }) {
           <ServiceCostCard principalCents={quote.terms.principalCents} safeguards={safeguards} />
           <Card title="Responder">
             <div className="space-y-4">
-              <ChoiceGroup
-                legend="Situación de la persona"
-                name="account"
-                options={ACCOUNTS}
-                selected={account}
-                onChange={(event) => setAccount(event.target.value as Account)}
-              />
-              <Notice>{ACCOUNT_RESULTS[account]}</Notice>
               <Checkbox
                 label={`Revisé las condiciones de la versión ${version}.`}
                 checked={hasReviewed}

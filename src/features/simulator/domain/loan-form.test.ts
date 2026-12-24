@@ -1,17 +1,36 @@
 import { describe, expect, it } from 'vitest';
 import { loanFormSchema } from './loan-form-schema';
-import { defaultFormValues, toFormValues, type LoanFormValues } from './loan-form-values';
+import {
+  defaultFormValues,
+  toFormValues,
+  type CalculatorType,
+  type LoanFormValues,
+} from './loan-form-values';
 
 const TODAY = '2026-12-23';
+const filled = (type: CalculatorType): LoanFormValues => ({
+  ...defaultFormValues(type, TODAY),
+  principal: '10000',
+  fixedInterest: '1500',
+  monthlyRate: '2',
+  dailyLateFee: '10',
+  installmentCount: '12',
+});
 const errorsFor = (changes: Partial<LoanFormValues>) =>
-  loanFormSchema
-    .safeParse({ ...defaultFormValues('popular', TODAY), ...changes })
-    .error?.issues.map(({ path }) => path[0]) ?? [];
+  loanFormSchema.safeParse({ ...filled('popular'), ...changes }).error?.issues.map(({ path }) => path[0]) ??
+  [];
 
 describe('loan form', () => {
-  it.each(['popular', 'financial'] as const)('round-trips the %s defaults', (type) => {
-    const terms = loanFormSchema.parse(defaultFormValues(type, TODAY));
+  it.each(['popular', 'financial'] as const)('round-trips the %s calculator', (type) => {
+    const terms = loanFormSchema.parse(filled(type));
     expect(loanFormSchema.parse(toFormValues(terms))).toEqual(terms);
+  });
+
+  it('starts without invented figures and asks for them', () => {
+    const fields = loanFormSchema
+      .safeParse(defaultFormValues('popular', TODAY))
+      .error?.issues.map(({ path }) => path[0]);
+    expect(fields).toEqual(['principal', 'fixedInterest', 'dailyLateFee', 'installmentCount']);
   });
 
   it('suggests the first payment one month later', () => {

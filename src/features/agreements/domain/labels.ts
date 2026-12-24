@@ -10,6 +10,7 @@ export const ROLE_LABELS: Record<AgreementRole, string> = {
 };
 
 export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
+  waived: 'Sin cobro',
   card: 'Tarjeta de crédito o débito',
   spei: 'Transferencia SPEI',
   oxxo: 'Efectivo en OXXO',
@@ -93,11 +94,12 @@ const EVENT_LABELS: Record<CommandType, (subject?: string) => string> = {
   requestAdjustments: () => 'La contraparte pidió ajustes',
   decline: () => 'La contraparte no aceptó',
   cancel: () => 'Acuerdo cancelado',
-  submitEvidence: (id) => `Muestra adjunta${safeguardLabel(id)}`,
-  verifyEvidence: (id) => `Validado${safeguardLabel(id)}`,
+  submitEvidence: (id) => `Recibido${safeguardLabel(id)}`,
+  verifyEvidence: (id) => `Revisado${safeguardLabel(id)}`,
   inviteGuarantor: () => 'Aval invitado',
   confirmGuarantor: () => 'El aval aceptó participar',
-  payFee: (method) => `Servicio pagado${labelIn(PAYMENT_METHOD_LABELS, method)}`,
+  payFee: (method) =>
+    method === 'waived' ? 'Servicio sin cobro' : `Servicio pagado${labelIn(PAYMENT_METHOD_LABELS, method)}`,
   sign: (party) => `Firma registrada${labelIn(PARTY_LABELS, party)}`,
   formalize: () => 'Acuerdo formalizado',
   confirmDisbursement: () => 'Entrega del dinero confirmada',

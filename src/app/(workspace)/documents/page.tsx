@@ -18,7 +18,7 @@ const DocumentsPage = () => (
         icon={Handshake}
         title="Contrato y pagaré para préstamos"
         description="Acuerdos entre personas que se conocen."
-        note="Disponible en demostración"
+        note="Disponible"
       />
       <ActionCard
         href={ROUTES.employment}
