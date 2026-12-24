@@ -28,19 +28,22 @@ export function Toasts() {
       toastOptions={{
         unstyled: true,
         closeButtonAriaLabel: 'Cerrar aviso',
+        // Icon, gaps and button in pixels: with large text, the room is for the message.
         classNames: {
           toast:
-            'flex w-full items-start gap-3 rounded-card border border-line bg-white p-4 pr-12 font-sans shadow-raised',
-          icon: 'grid size-10 shrink-0 place-items-center rounded-full',
+            'flex w-full flex-wrap items-start gap-x-[12px] rounded-card border border-line bg-white p-4 pr-[56px] font-sans shadow-raised',
+          icon: 'grid size-[40px] shrink-0 place-items-center rounded-full',
           success: '[&_[data-icon]]:bg-success-soft [&_[data-icon]]:text-success',
           warning: '[&_[data-icon]]:bg-accent-soft [&_[data-icon]]:text-accent-strong',
           error: '[&_[data-icon]]:bg-danger-soft [&_[data-icon]]:text-danger',
-          content: 'min-w-0 flex-1',
+          content: 'min-w-0 flex-1 wrap-break-word',
           title: 'text-sm font-bold text-navy',
           description: 'mt-0.5 text-sm leading-relaxed text-muted',
-          actionButton: 'min-h-11 shrink-0 self-center text-sm font-semibold text-primary underline',
+          // On its own line, so the message keeps its width on small screens and with large text.
+          actionButton:
+            'min-h-11 basis-full pl-[52px] text-left text-sm font-semibold text-primary underline',
           closeButton:
-            'absolute top-2 right-2 grid size-8 place-items-center rounded-full text-muted transition-colors hover:bg-field',
+            'absolute top-1.5 right-1.5 grid size-[44px] place-items-center rounded-full text-muted transition-colors hover:bg-field',
         },
       }}
     />

@@ -106,7 +106,12 @@ test('never sends terms that changed in another tab', async ({ page, context }) 
   await press(page, 'Compartir propuesta');
   await press(page, 'Simular envío por WhatsApp');
   await expect(page.getByText('Las condiciones cambiaron. Revisa la versión actual.')).toBeVisible();
-  await expect(page.getByRole('dialog').getByText('$99,000.00')).toBeVisible();
+  // The dialog leaves so the notice and the current terms can be read. Nothing was sent.
+  const dialog = page.getByRole('dialog', { name: 'Comparte tu propuesta' });
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole('heading', { name: 'Revisa tu propuesta' })).toBeVisible();
+  await press(page, 'Compartir propuesta');
+  await expect(dialog.getByText('$99,000.00')).toBeVisible();
 });
 
 test('a double click creates one agreement', async ({ page }) => {

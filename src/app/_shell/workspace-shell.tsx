@@ -62,7 +62,7 @@ export function WorkspaceShell({ phone, children }: { phone: string; children: R
         aria-label="Principal"
         className="@container fixed inset-x-0 bottom-0 z-20 border-t border-line bg-white pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] lg:hidden"
       >
-        <div className="grid grid-cols-5">
+        <div className="grid grid-cols-[repeat(5,auto)]">
           {DESTINATIONS.map((destination) => (
             <NavigationLink key={destination.href} {...destination} />
           ))}

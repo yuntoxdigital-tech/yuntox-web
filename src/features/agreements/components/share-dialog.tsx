@@ -1,7 +1,6 @@
 'use client';
 
-import { Copy, Send } from 'lucide-react';
-import { notify } from '@/shared/ui/notify';
+import { Send } from 'lucide-react';
 import { IS_DEMO, SITE_URL } from '@/shared/config/env';
 import { displayName } from '@/shared/domain/loan';
 import { formatMoney } from '@/shared/lib/money';
@@ -9,6 +8,7 @@ import { Button } from '@/shared/ui/button';
 import { Dialog } from '@/shared/ui/dialog';
 import { Notice } from '@/shared/ui/notice';
 import type { Agreement } from '../domain/types';
+import { CopyLinkButton } from './copy-link-button';
 import type { AgreementAction } from './use-agreement-action';
 
 /** Not a working page: the public invitation needs a token issued by the API. */
@@ -33,14 +33,6 @@ interface ShareDialogProps {
 }
 
 export function ShareDialog({ agreement, action, isOpen, onClose, onShared }: ShareDialogProps) {
-  const copyLink = async () => {
-    try {
-      await navigator.clipboard.writeText(demoLink(agreement.folio));
-      notify('success', 'Enlace de demostración copiado.');
-    } catch {
-      notify('error', 'El navegador no permitió copiar el enlace.');
-    }
-  };
   const share = () => {
     if (agreement.status !== 'draft') return onShared();
     action.run(
@@ -56,11 +48,7 @@ export function ShareDialog({ agreement, action, isOpen, onClose, onShared }: Sh
       onClose={onClose}
       footer={
         <>
-          {IS_DEMO ? (
-            <Button variant="secondary" icon={Copy} onClick={() => void copyLink()}>
-              Copiar enlace
-            </Button>
-          ) : null}
+          {IS_DEMO ? <CopyLinkButton link={demoLink(agreement.folio)} /> : null}
           <Button icon={Send} isLoading={action.isBusy} onClick={share}>
             {IS_DEMO ? 'Simular envío por WhatsApp' : 'Enviar propuesta'}
           </Button>

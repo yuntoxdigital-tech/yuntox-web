@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { expectAccessible, expectNoHorizontalScroll, signIn } from './support';
+import { createDraft, expectAccessible, expectNoHorizontalScroll, signIn } from './support';
 
 const PUBLIC_PAGES = ['/', '/simulator', '/login', '/register', '/recover'];
 const PRIVATE_PAGES = [
@@ -109,4 +109,30 @@ test('the activity panel closes after following a notice', async ({ page }) => {
   await panel.getByRole('link').click();
   await expect(page).toHaveURL(/\/agreements\/YTX-[\w-]+$/);
   await expect(panel).toBeHidden();
+});
+
+test('copying the link answers inside the dialog', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await signIn(page);
+  await createDraft(page);
+  await page.getByRole('button', { name: 'Continuar a la revisión' }).click();
+  await page.getByRole('button', { name: 'Compartir propuesta' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Comparte tu propuesta' });
+  await dialog.getByRole('button', { name: 'Copiar enlace' }).click();
+  await expect(dialog.getByRole('status')).toHaveText('Enlace copiado.');
+});
+
+test('the labels of the bottom bar do not touch at 320px', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await signIn(page);
+  const labels = page
+    .getByRole('navigation', { name: 'Principal' })
+    .filter({ visible: true })
+    .locator('a span');
+  const boxes = await labels.evaluateAll((items) =>
+    items.map((item) => item.getBoundingClientRect().toJSON()),
+  );
+  expect(boxes).toHaveLength(5);
+  for (let index = 1; index < boxes.length; index += 1)
+    expect(boxes[index].left - boxes[index - 1].right).toBeGreaterThanOrEqual(4);
 });

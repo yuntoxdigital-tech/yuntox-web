@@ -4,6 +4,8 @@ import { AppError, type AppErrorKind } from '@/shared/http/app-error';
 import { notifyError } from './notify-error';
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), warning: vi.fn(), error: vi.fn() } }));
+// No dialog is open. The browser tests cover how toasts and dialogs live together.
+vi.stubGlobal('document', { querySelector: () => null, querySelectorAll: () => [] });
 beforeEach(() => vi.clearAllMocks());
 
 it.each<[AppErrorKind, 'warning' | 'error']>([
