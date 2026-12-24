@@ -1,19 +1,24 @@
 'use client';
 
-import { notifyError } from '@/shared/ui/notify-error';
+import { useState } from 'react';
 import { ROUTES } from '@/shared/config/routes';
+import { clearBrowserData } from '@/shared/lib/browser-data';
+import { notifyError } from '@/shared/ui/notify-error';
 import { authGateway } from '../data/auth-gateway';
 
 export function useSignOut() {
-  return async () => {
+  const [isSigningOut, setIsSigningOut] = useState(false);
+  const signOut = async () => {
+    setIsSigningOut(true);
     try {
       await authGateway.signOut();
-      // Drafts and demo profiles must not wait for the next person who uses this tab.
-      sessionStorage.clear();
+      clearBrowserData();
       // A full navigation drops every cached response of the previous account.
       window.location.assign(ROUTES.landing);
     } catch (error) {
+      setIsSigningOut(false);
       notifyError(error);
     }
   };
+  return { signOut, isSigningOut };
 }

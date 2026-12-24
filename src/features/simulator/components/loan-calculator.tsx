@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from 'react';
 import type { LoanQuote, LoanTerms } from '@/shared/domain/loan';
 import type { IsoDate } from '@/shared/lib/dates';
+import { LoanTotal } from '@/shared/ui/loan-total';
 import { defaultFormValues, toFormValues, type CalculatorType } from '../domain/loan-form-values';
 import { LoanForm } from './loan-form';
 import { QuoteResult } from './quote-result';
@@ -28,7 +29,11 @@ export function LoanCalculator({
         initialValues={initialTerms ? toFormValues(initialTerms) : defaultFormValues(initialType, today)}
         onQuote={setQuote}
       />
-      <div aria-live="polite">
+      <div>
+        {/* Always present, so screen readers announce the total and not the whole schedule. */}
+        <div role="status" className={quote ? 'mb-6' : undefined}>
+          {quote ? <LoanTotal quote={quote} /> : null}
+        </div>
         <QuoteResult quote={quote}>{quote ? renderActions(quote) : null}</QuoteResult>
       </div>
     </div>

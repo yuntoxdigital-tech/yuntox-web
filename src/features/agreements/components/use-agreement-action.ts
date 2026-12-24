@@ -34,6 +34,8 @@ export function useAgreementAction(agreement: Agreement) {
 
   return {
     isPending: command.isPending,
+    /** Also true after it worked, for screens that leave next and must not change or repeat it meanwhile. */
+    isBusy: command.isPending || command.isSuccess,
     isRunning: (type: AgreementCommand['type']) => command.isPending && command.variables.type === type,
     run: (next: AgreementCommand, options: ActionOptions = {}) => void execute(next, options),
   };

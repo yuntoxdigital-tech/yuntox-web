@@ -23,7 +23,11 @@ export const signingClient = {
       timeoutMs: PREPARE_TIMEOUT_MS,
     }),
   read: (reference: string, signal?: AbortSignal): Promise<SigningSession> =>
-    serverRequest(pathOf(reference), { schema: signingSessionSchema, ...(signal ? { signal } : {}) }),
+    serverRequest(pathOf(reference), {
+      schema: signingSessionSchema,
+      timeoutMs: OPERATION_TIMEOUT_MS,
+      ...(signal ? { signal } : {}),
+    }),
   invite: (reference: string, party: SigningParty): Promise<void> =>
     serverRequest(`${pathOf(reference)}/invitations`, {
       method: 'POST',

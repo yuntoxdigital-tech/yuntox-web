@@ -1,12 +1,11 @@
 'use client';
 
-import { Calculator, FileText, FolderOpen, House, LogOut, UserRound } from 'lucide-react';
+import { Calculator, FileText, FolderOpen, House, UserRound } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { useSignOut } from '@/features/auth/components/use-sign-out';
+import { SignOutButton } from '@/features/auth/components/sign-out-button';
 import { IS_DEMO } from '@/shared/config/env';
 import { ROUTES } from '@/shared/config/routes';
 import { maskPhone } from '@/shared/lib/phone';
-import { IconButton } from '@/shared/ui/icon-button';
 import { Logo } from '@/shared/ui/logo';
 import { Notifications } from './notifications';
 import { type Destination, NavigationLink } from './navigation-link';
@@ -20,7 +19,6 @@ const DESTINATIONS: readonly Destination[] = [
 ];
 
 export function WorkspaceShell({ phone, children }: { phone: string; children: ReactNode }) {
-  const signOut = useSignOut();
   return (
     <div className="min-h-dvh bg-canvas lg:grid lg:grid-cols-[15rem_1fr]">
       <aside className="sticky top-0 hidden h-dvh flex-col border-r border-line bg-white p-4 lg:flex">
@@ -52,7 +50,7 @@ export function WorkspaceShell({ phone, children }: { phone: string; children: R
               {maskPhone(phone)}
             </span>
             <Notifications />
-            <IconButton label="Cerrar sesión" icon={LogOut} onClick={() => void signOut()} />
+            <SignOutButton />
           </div>
         </header>
         <main id="content" className="mx-auto max-w-6xl px-4 pt-6 pb-28 sm:px-6 sm:pt-8 lg:pb-12">

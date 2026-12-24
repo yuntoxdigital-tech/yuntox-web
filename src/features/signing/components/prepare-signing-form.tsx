@@ -6,6 +6,7 @@ import { useForm } from 'react-hook-form';
 import type { LoanTerms } from '@/shared/domain/loan';
 import type { SigningRequest } from '@/shared/domain/signing';
 import { Button } from '@/shared/ui/button';
+import { Notice } from '@/shared/ui/notice';
 import { notifyError } from '@/shared/ui/notify-error';
 import { usePrepareSigning } from '../data/signing-queries';
 import { SignerFields } from './signer-fields';
@@ -41,6 +42,11 @@ export function PrepareSigningForm({
 
   return (
     <form noValidate onSubmit={submit} className="space-y-6">
+      <Notice tone="warning" title="Usa solo datos ficticios">
+        El documento incluye estos nombres y las condiciones del préstamo, y en el ambiente de pruebas de
+        DIGID podría abrirlo cualquier persona, incluso después de cancelarlo. Para recibir el enlace por
+        correo usa una dirección tuya.
+      </Notice>
       {expectedSigners.map(({ party, label }, index) => (
         <SignerFields key={party} form={form} index={index} label={label} />
       ))}

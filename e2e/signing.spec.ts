@@ -1,6 +1,13 @@
 import { createServer, type Server } from 'node:http';
 import { expect, test, type Page } from '@playwright/test';
-import { expectAccessible, expectNoHorizontalScroll, signIn } from './support';
+import {
+  acceptAsCounterparty,
+  createDraft,
+  expectAccessible,
+  expectNoHorizontalScroll,
+  share,
+  signIn,
+} from './support';
 
 const DIGID_PORT = 4598;
 const ORIGIN = 'http://localhost:4517';
@@ -61,6 +68,16 @@ test.beforeEach(() => {
   invitations = [];
 });
 
+/** Presses every button with that name. Fails when there is none, so no step is skipped in silence. */
+async function pressAll(page: Page, name: string): Promise<void> {
+  const buttons = page.getByRole('button', { name, exact: true });
+  await buttons.first().waitFor();
+  for (let left = await buttons.count(); left > 0; left -= 1) {
+    await buttons.first().click();
+    await expect(buttons).toHaveCount(left - 1);
+  }
+}
+
 /** The accepted example, with its evidence validated and the service paid. */
 async function openSignatures(page: Page): Promise<void> {
   await signIn(page);
@@ -68,21 +85,7 @@ async function openSignatures(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Cargar ejemplos' }).click();
   await expect(page.getByRole('button', { name: 'Quitar ejemplos' })).toBeVisible();
   await page.goto(`/agreements/${FOLIO}/formalize`);
-  for (const name of [
-    'Adjuntar muestra',
-    'Simular validación',
-    'Simular pago',
-    'Invitar aval',
-    'Simular aceptación',
-  ]) {
-    const button = page.getByRole('button', { name }).first();
-    await page.getByRole('heading', { name: '3. Firmas' }).waitFor();
-    while (await button.isVisible()) {
-      const before = await page.getByRole('button', { name }).count();
-      await button.click();
-      await expect(page.getByRole('button', { name })).toHaveCount(before - 1);
-    }
-  }
+  for (const step of ['Adjuntar muestra', 'Simular validación', 'Simular pago']) await pressAll(page, step);
 }
 
 async function fillSigners(page: Page): Promise<void> {
@@ -118,6 +121,29 @@ test('people sign with DIGID and the agreement records it', async ({ page }) => 
   expect((await download).suggestedFilename()).toBe(`YUNTOX-${FOLIO}-firmado.zip`);
   await page.getByRole('button', { name: 'Completar formalización' }).click();
   await expect(page.getByRole('button', { name: 'Confirmar entrega del dinero' })).toBeVisible();
+});
+
+test('the guarantor signs the same document', async ({ page }) => {
+  await signIn(page);
+  await createDraft(page);
+  await page.getByLabel('Aval solidario').check();
+  await share(page);
+  await acceptAsCounterparty(page);
+  for (const step of [
+    'Adjuntar muestra',
+    'Simular validación',
+    'Simular pago',
+    'Invitar aval',
+    'Simular aceptación',
+  ])
+    await pressAll(page, step);
+  await expect(page.getByText('Usa solo datos ficticios')).toBeVisible();
+  await fillSigners(page);
+  await page.getByRole('button', { name: 'Preparar firma con DIGID' }).click();
+  await expect(page.getByRole('link', { name: /Firmar como Persona/ })).toHaveCount(3);
+  signedCount = names.length;
+  await expect(page.getByText('Todas las personas firmaron.')).toBeVisible({ timeout: 8_000 });
+  await expect(page.getByRole('button', { name: 'Completar formalización' })).toBeEnabled();
 });
 
 test('a DIGID failure is explained and keeps what was typed', async ({ page }) => {
@@ -162,6 +188,8 @@ test('the signing routes reject forged requests and guessed documents', async ({
     data: {},
   });
   expect(forged.status()).toBe(403);
+  const published = await request.get('/api/signing/7-1-2.guess', { headers: { host: 'yuntox.example' } });
+  expect(await published.json()).toMatchObject({ type: 'signing-off' });
   const invalid = await request.post('/api/signing', { headers: { origin: ORIGIN }, data: { folio: 'x' } });
   expect(invalid.status()).toBe(422);
   expect((await request.get('/api/signing/7-1-2.guess')).status()).toBe(404);

@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { suggestFirstPayment } from './calendar';
 import { calculateQuote } from './engine';
 import { PAYMENT_FREQUENCIES, type Installment, type LoanInterest, type LoanTerms } from './types';
 
@@ -25,7 +26,7 @@ const randomTerms = (): LoanTerms => ({
   customDays: between(1, 365),
   installmentCount: pick([1, 2, 12, 60, between(1, 999)]),
   startDate: '2026-01-31',
-  firstPaymentDate: pick(['2026-02-01', '2026-02-28', '2026-03-01']),
+  firstPaymentDate: pick(['2026-02-01', '2026-02-28', '2026-03-01', '2029-07-15']),
 });
 
 const sum = (values: number[]): number => values.reduce((total, value) => total + value, 0);
@@ -57,4 +58,15 @@ it('never loses a cent, whatever the terms', () => {
     if (Object.values(checks).includes(false)) expect({ terms, checks }).toBeNull();
   }
   expect(accepted).toBeGreaterThan(SAMPLES / 4);
+});
+
+it('charges every payment alike when the first date is the regular one', () => {
+  for (let sample = 0; sample < SAMPLES; sample += 1) {
+    const terms = { ...randomTerms(), installmentCount: 3 };
+    const firstPaymentDate = suggestFirstPayment(terms.startDate, terms.frequency, terms.customDays);
+    const result = calculateQuote({ ...terms, firstPaymentDate });
+    if (!result.ok) continue;
+    const { installments, regularPaymentCents } = result.value;
+    if (installments[0]?.paymentCents !== regularPaymentCents) expect({ terms, firstPaymentDate }).toBeNull();
+  }
 });

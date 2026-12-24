@@ -1,8 +1,9 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
-import type { SigningParty, SigningRequest, SigningSession } from '@/shared/domain/signing';
+import type { SigningParty, SigningRequest } from '@/shared/domain/signing';
 import { AppError } from '@/shared/http/app-error';
+import { prepareOnce, readSession } from './prepare-document';
 import { referenceStore } from './reference-store';
 import { signingClient } from './signing-client';
 
@@ -12,30 +13,6 @@ const sessionKey = (folio: string) => ['signing', folio] as const;
 /** The document exists no more, so asking again is useless. */
 export const hasEnded = (error: unknown): boolean =>
   error instanceof AppError && (error.code === 'signing-not-found' || error.code === 'signing-cancelled');
-
-/** Null when no document has been prepared. One that ended is an error, so the person learns what happened. */
-async function readSession(folio: string, signal?: AbortSignal): Promise<SigningSession | null> {
-  const reference = referenceStore.read(folio);
-  if (!reference) return null;
-  const session = await signingClient.read(reference, signal);
-  if (session.status === 'cancelled') throw new AppError('conflict', 'signing-cancelled');
-  return session;
-}
-
-/** Continues with the document of another tab, if there is one, instead of creating a second one. */
-async function prepareOnce(folio: string, request: SigningRequest): Promise<SigningSession> {
-  const existing = await readSession(folio);
-  if (existing) return existing;
-  const session = await signingClient.prepare(request);
-  try {
-    referenceStore.save(folio, session.reference);
-  } catch (error) {
-    // Without the reference nobody could follow or cancel it later. Our server logs it if this fails too.
-    await signingClient.cancel(session.reference).catch(() => undefined);
-    throw error;
-  }
-  return session;
-}
 
 /** Asks again while somebody has to sign, because DIGID cannot notify this browser. */
 export const useSigningSession = (folio: string) =>

@@ -12,12 +12,6 @@ import { canOperate, isNextInstallmentOverdue, isRunning, nextInstallment } from
 import type { Agreement } from '../domain/types';
 import { useAgreementAction } from './use-agreement-action';
 
-/** People can report a delay before the date, when the installment is not overdue yet. */
-function installmentLabel(agreement: Agreement): string {
-  if (agreement.status === 'late') return 'Cuota con atraso';
-  return isNextInstallmentOverdue(agreement, businessDate()) ? 'Cuota vencida' : 'Próxima cuota';
-}
-
 export function PaymentTracker({ agreement }: { agreement: Agreement }) {
   const action = useAgreementAction(agreement);
   // Remembers which installment was asked for: if it gets registered after a timeout, the question closes
@@ -26,6 +20,7 @@ export function PaymentTracker({ agreement }: { agreement: Agreement }) {
   const closeConfirmation = () => setConfirmingNumber(null);
   const { status, progress, quote } = agreement;
   const next = nextInstallment(agreement);
+  const isOverdue = isNextInstallmentOverdue(agreement, businessDate());
   const total = quote.installments.length;
   const canAct = canOperate(agreement);
 
@@ -37,7 +32,7 @@ export function PaymentTracker({ agreement }: { agreement: Agreement }) {
           value={progress.paidInstallments}
           max={total}
         />
-        {status === 'late' ? (
+        {isOverdue ? (
           <Notice tone="error">Hay una cuota con atraso. No se han agregado penalizaciones.</Notice>
         ) : null}
         {status === 'settled' ? <Notice tone="success">El préstamo está liquidado.</Notice> : null}
@@ -53,7 +48,7 @@ export function PaymentTracker({ agreement }: { agreement: Agreement }) {
           <div className="space-y-4">
             <p>
               <span className="block text-sm text-muted">
-                {installmentLabel(agreement)} · {formatDate(next.date)}
+                {isOverdue ? 'Cuota con atraso' : 'Próxima cuota'} · {formatDate(next.date)}
               </span>
               <strong className="text-2xl font-extrabold tabular-nums">
                 {formatMoney(next.paymentCents)} MXN
@@ -82,7 +77,7 @@ export function PaymentTracker({ agreement }: { agreement: Agreement }) {
                     se puede deshacer.
                   </p>
                 </ConfirmDialog>
-                {status === 'active' ? (
+                {!isOverdue ? (
                   <Button
                     variant="secondary"
                     isLoading={action.isRunning('markLate')}

@@ -9,7 +9,7 @@ import { Button } from '@/shared/ui/button';
 import { Dialog } from '@/shared/ui/dialog';
 import { Notice } from '@/shared/ui/notice';
 import type { Agreement } from '../domain/types';
-import { useAgreementAction } from './use-agreement-action';
+import type { AgreementAction } from './use-agreement-action';
 
 /** Not a working page: the public invitation needs a token issued by the API. */
 const demoLink = (folio: string): string => `${SITE_URL}/i/demo-${folio}`;
@@ -26,13 +26,13 @@ function invitationText({ role, counterpartyName, quote, folio }: Agreement): st
 
 interface ShareDialogProps {
   agreement: Agreement;
+  action: AgreementAction;
   isOpen: boolean;
   onClose: () => void;
   onShared: () => void;
 }
 
-export function ShareDialog({ agreement, isOpen, onClose, onShared }: ShareDialogProps) {
-  const action = useAgreementAction(agreement);
+export function ShareDialog({ agreement, action, isOpen, onClose, onShared }: ShareDialogProps) {
   const copyLink = async () => {
     try {
       await navigator.clipboard.writeText(demoLink(agreement.folio));
@@ -61,7 +61,7 @@ export function ShareDialog({ agreement, isOpen, onClose, onShared }: ShareDialo
               Copiar enlace
             </Button>
           ) : null}
-          <Button icon={Send} isLoading={action.isPending} onClick={share}>
+          <Button icon={Send} isLoading={action.isBusy} onClick={share}>
             {IS_DEMO ? 'Simular envío por WhatsApp' : 'Enviar propuesta'}
           </Button>
         </>

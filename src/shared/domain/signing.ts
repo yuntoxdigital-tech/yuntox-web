@@ -7,7 +7,7 @@ export type SigningParty = (typeof SIGNING_PARTIES)[number];
 
 const partySchema = z.enum(SIGNING_PARTIES);
 
-export const signerSchema = z.object({
+const signerSchema = z.object({
   party: partySchema,
   name: z.string().trim().min(2, 'Escribe el nombre completo.').max(80, 'Usa hasta 80 caracteres.'),
   email: z
@@ -17,7 +17,6 @@ export const signerSchema = z.object({
     .max(120, 'Usa hasta 120 caracteres.')
     .pipe(z.email('Escribe un correo válido.')),
 });
-export type Signer = z.infer<typeof signerSchema>;
 
 /** Creator and counterparty, plus an optional guarantor, always in that order. */
 export const signersSchema = z

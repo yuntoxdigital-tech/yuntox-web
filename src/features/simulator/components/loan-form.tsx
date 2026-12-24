@@ -12,7 +12,7 @@ import { TextField } from '@/shared/ui/text-field';
 import { Notice } from '@/shared/ui/notice';
 import { calculateLoan } from '../data/loan-calculator';
 import { loanFormSchema } from '../domain/loan-form-schema';
-import { type CalculatorType, type LoanFormValues } from '../domain/loan-form-values';
+import { calculatorTypeFor, type CalculatorType, type LoanFormValues } from '../domain/loan-form-values';
 import { InterestFields } from './interest-fields';
 import { ScheduleFields } from './schedule-fields';
 
@@ -50,7 +50,8 @@ export function LoanForm({ initialValues, onQuote }: LoanFormProps) {
       const quote = await calculateLoan(terms);
       if (requested === edition.current) onQuote(quote);
     } catch (error) {
-      setError('root', { message: describeError(error, LOAN_ISSUE_MESSAGES) });
+      if (requested === edition.current)
+        setError('root', { message: describeError(error, LOAN_ISSUE_MESSAGES) });
     }
   };
 
@@ -63,7 +64,7 @@ export function LoanForm({ initialValues, onQuote }: LoanFormProps) {
               legend="Elige tu calculadora"
               name="calculator"
               options={CALCULATORS}
-              selected={method === 'fixed' ? 'popular' : 'financial'}
+              selected={calculatorTypeFor(method)}
               onChange={(event) => setValue('method', event.target.value === 'popular' ? 'fixed' : 'simple')}
             />
             <TextField

@@ -1,23 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { signIn } from './support';
-
-const press = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).click();
-const follow = (page: Page, name: string) => page.getByRole('link', { name, exact: true }).click();
-
-async function createDraft(page: Page): Promise<void> {
-  await page.goto('/agreements/new');
-  await press(page, 'Calcular');
-  await page.getByLabel('Nombre de quien recibirá el préstamo').fill('Daniela García');
-  await press(page, 'Continuar a respaldos');
-  await expect(page.getByRole('heading', { name: '¿Qué respaldos necesitas?' })).toBeVisible();
-}
-
-async function share(page: Page): Promise<void> {
-  await press(page, 'Continuar a la revisión');
-  await press(page, 'Compartir propuesta');
-  await press(page, 'Simular envío por WhatsApp');
-  await expect(page.getByText('Enviado, espera aceptación')).toBeVisible();
-}
+import { acceptAsCounterparty, createDraft, follow, press, share, signIn } from './support';
 
 test('guest simulates, exports and keeps the simulation after signing in', async ({ page }) => {
   await page.goto('/simulator');
@@ -54,10 +36,7 @@ test('reinforced agreement goes from proposal to the first payment', async ({ pa
   await expect(page.getByText('$199.00 MXN')).toBeVisible();
   await share(page);
 
-  await follow(page, 'Abrir vista de la contraparte');
-  await page.getByLabel(/Revisé las condiciones/).check();
-  await press(page, 'Aceptar propuesta');
-  await follow(page, 'Continuar a formalización');
+  await acceptAsCounterparty(page);
 
   await expect(page.getByRole('button', { name: 'Simular pago' })).toBeDisabled();
   for (const document of ['INE o pasaporte', 'Comprobante de domicilio']) {
@@ -170,8 +149,119 @@ test('searches for "all" and offers to clear a search without results', async ({
 
 test('says so when the agreements cannot be read', async ({ page }) => {
   await signIn(page);
-  await page.evaluate(() => localStorage.setItem('yuntox.agreements.v3.5500000000', '{broken'));
+  await page.evaluate(() => localStorage.setItem('yuntox.agreements.v4.5500000000', '{broken'));
   await page.reload();
   await expect(page.getByText('No pudimos cargar tus acuerdos.')).toBeVisible();
   await expect(page.getByText('0 acuerdos activos')).toBeHidden();
+});
+
+/** Collects texts that show up even for an instant. */
+async function watchFor(page: Page, ...texts: string[]): Promise<() => Promise<string[]>> {
+  const seen = new Set<string>();
+  const name = `report${Date.now()}`;
+  await page.exposeFunction(name, (text: string) => seen.add(text) && undefined);
+  await page.evaluate(
+    ([report = '', ...wanted]) => {
+      const notify = (window as unknown as Record<string, (text: string) => void>)[report];
+      new MutationObserver(() => {
+        for (const text of wanted) if (document.body.innerText.includes(text)) notify?.(text);
+      }).observe(document.body, { subtree: true, childList: true, characterData: true });
+    },
+    [name, ...texts],
+  );
+  return async () => {
+    // One more round trip, so reports on their way have arrived.
+    await page.evaluate(() => new Promise(requestAnimationFrame));
+    return [...seen];
+  };
+}
+
+test('never shows a wrong message after a step that worked', async ({ page }) => {
+  await signIn(page);
+  await createDraft(page);
+  // Slow pages leave the previous one visible for longer.
+  await page.route(/_rsc=/, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    await route.continue();
+  });
+  const wrongMessages = await watchFor(
+    page,
+    'Este paso ya no está disponible',
+    'No cambiaste ninguna condición',
+  );
+  await share(page);
+  await follow(page, 'Abrir vista de la contraparte');
+  await press(page, 'Solicitar ajustes');
+  await follow(page, 'Modificar condiciones');
+  await page.getByLabel('Interés total en pesos').fill('1200');
+  await press(page, 'Calcular');
+  await press(page, 'Revisar cambios y reenviar');
+  await press(page, 'Reenviar propuesta');
+  await expect(page.getByText('Versión actual: 2.')).toBeVisible();
+  expect(await wrongMessages()).toEqual([]);
+});
+
+test('the guarantor is invited, accepts and signs', async ({ page }) => {
+  await signIn(page);
+  await createDraft(page);
+  await page.getByLabel('Aval solidario').check();
+  await share(page);
+  await acceptAsCounterparty(page);
+  for (let document = 0; document < 2; document += 1) {
+    await page.getByRole('button', { name: 'Adjuntar muestra' }).first().click();
+    await press(page, 'Simular validación');
+    await expect(page.getByText('Validado', { exact: true })).toHaveCount(document + 1);
+  }
+  await expect(page.getByRole('button', { name: 'Invitar aval' })).toBeHidden();
+  await press(page, 'Simular pago');
+  await press(page, 'Invitar aval');
+  await press(page, 'Simular aceptación');
+  await press(page, 'Prefiero simular las firmas');
+  for (let left = 3; left > 0; left -= 1) {
+    await expect(page.getByRole('button', { name: 'Simular firma' })).toHaveCount(left);
+    await page.getByRole('button', { name: 'Simular firma' }).first().click();
+  }
+  await press(page, 'Completar formalización');
+  await expect(page.getByRole('button', { name: 'Confirmar entrega del dinero' })).toBeVisible();
+});
+
+test('a loan with a past date is late everywhere, even if nobody marked it', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/agreements?role=guarantor');
+  await press(page, 'Cargar ejemplos');
+  await page.getByLabel('Con atraso (1)').check();
+  await expect(page.getByRole('main').getByText('Hay un pago vencido')).toBeVisible();
+  await page.getByRole('link', { name: /Compra de herramientas/ }).click();
+  await expect(page.getByText('Hay una cuota con atraso.')).toBeVisible();
+});
+
+test('charges the real days until the first payment', async ({ page }) => {
+  await page.goto('/simulator?type=financial');
+  await page.getByLabel('¿Cuántos pagos?').fill('1');
+  const start = await page.getByLabel('Inicio del préstamo').inputValue();
+  const year = Number(start.slice(0, 4)) + 1;
+  // Twelve months at 2% over $10,000.
+  await page.getByLabel('Fecha del primer pago').fill(`${year}${start.slice(4)}`);
+  await press(page, 'Calcular');
+  await expect(page.getByRole('status').getByText('$12,400.00 MXN')).toBeVisible();
+});
+
+test('signing out deletes the agreements of this browser', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/agreements');
+  await press(page, 'Cargar ejemplos');
+  await expect(page.getByRole('button', { name: 'Quitar ejemplos' })).toBeVisible();
+  await press(page, 'Cerrar sesión');
+  await press(page, 'Volver');
+  await press(page, 'Cerrar sesión');
+  await press(page, 'Sí, cerrar sesión');
+  await expect(page).toHaveURL('/');
+  expect(await page.evaluate(() => Object.keys(localStorage))).toEqual([]);
+});
+
+test('a complete profile cannot go back to a draft by accident', async ({ page }) => {
+  await signIn(page);
+  await page.goto('/profile');
+  await expect(page.getByRole('button', { name: 'Guardar perfil' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Guardar borrador' })).toBeHidden();
 });

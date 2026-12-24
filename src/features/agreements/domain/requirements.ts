@@ -61,8 +61,8 @@ function guarantorRequirement(agreement: Agreement): Requirement[] {
   }
 }
 
-/** What is missing before paying and signing, with the next step of each one. */
-export const pendingRequirements = (agreement: Agreement): Requirement[] => [
+/** What is needed before paying and signing, done or not, with the next step of each one. */
+export const requirementsOf = (agreement: Agreement): Requirement[] => [
   ...evidenceRequirements(agreement),
   ...guarantorRequirement(agreement),
 ];

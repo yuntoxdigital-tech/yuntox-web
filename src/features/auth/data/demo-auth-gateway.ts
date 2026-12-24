@@ -1,8 +1,8 @@
-import { DEMO_ACCOUNT_COOKIE } from '@/shared/config/session';
+import { DEMO_ACCOUNT_COOKIE, DEMO_PHONE } from '@/shared/config/session';
 import { AppError } from '@/shared/http/app-error';
 import type { AuthGateway, CodeChallenge } from '../domain/types';
 
-export const DEMO_ACCOUNT = { phone: '5500000000', password: 'Demo2026!' } as const;
+export const DEMO_ACCOUNT = { phone: DEMO_PHONE, password: 'Demo2026!' } as const;
 export const DEMO_NEW_ACCOUNT = { phone: '5500000001', password: 'Demo2026!' } as const;
 export const DEMO_REGISTRATION_CODE = '842915';
 export const DEMO_RECOVERY_CODE = '482610';

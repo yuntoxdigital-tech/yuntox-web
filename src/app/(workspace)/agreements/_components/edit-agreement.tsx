@@ -6,8 +6,8 @@ import { CounterpartyForm } from '@/features/agreements/components/counterparty-
 import { ResendDialog } from '@/features/agreements/components/resend-dialog';
 import { UnavailableStep } from '@/features/agreements/components/unavailable-step';
 import { useAgreementAction } from '@/features/agreements/components/use-agreement-action';
-import { canEditTerms } from '@/features/agreements/domain/rules';
-import type { Agreement, AgreementTerms, CreatorRole } from '@/features/agreements/domain/types';
+import { canEditTerms, toCreatorRole } from '@/features/agreements/domain/rules';
+import type { Agreement, AgreementTerms } from '@/features/agreements/domain/types';
 import { LoanCalculator } from '@/features/simulator/components/loan-calculator';
 import { ROUTES } from '@/shared/config/routes';
 import { ButtonLink } from '@/shared/ui/button-link';
@@ -18,9 +18,10 @@ export function EditAgreement({ agreement }: { agreement: Agreement }) {
   const action = useAgreementAction(agreement);
   const [proposed, setProposed] = useState<AgreementTerms | null>(null);
   const { folio, status, quote, counterpartyName } = agreement;
+  // What the person compared when confirming: the saved answer replaces the agreement before the page leaves.
+  const [confirmed, setConfirmed] = useState<AgreementTerms | null>(null);
   const [name, setName] = useState(counterpartyName);
-  // The page keeps its content while the saved change navigates away.
-  if (!canEditTerms(agreement) && !proposed) return <UnavailableStep folio={folio} />;
+  if (!canEditTerms(agreement) && !action.isBusy) return <UnavailableStep folio={folio} />;
 
   const isDraft = status === 'draft';
   const save = (terms: AgreementTerms) =>
@@ -49,11 +50,11 @@ export function EditAgreement({ agreement }: { agreement: Agreement }) {
         initialTerms={quote.terms}
         renderActions={(newQuote) => (
           <CounterpartyForm
-            role={agreement.role as CreatorRole}
+            role={toCreatorRole(agreement.role)}
             name={name}
             onNameChange={setName}
             submitLabel={isDraft ? 'Guardar cambios' : 'Revisar cambios y reenviar'}
-            isPending={action.isPending}
+            isPending={action.isBusy}
             onSubmit={(newName) => {
               const terms = { counterpartyName: newName, quote: newQuote };
               if (isDraft) save(terms);
@@ -63,11 +64,15 @@ export function EditAgreement({ agreement }: { agreement: Agreement }) {
         )}
       />
       <ResendDialog
-        current={{ counterpartyName, quote }}
+        current={action.isBusy && confirmed ? confirmed : { counterpartyName, quote }}
         proposed={proposed}
-        isPending={action.isPending}
+        isPending={action.isBusy}
         onClose={() => setProposed(null)}
-        onConfirm={() => proposed && save(proposed)}
+        onConfirm={() => {
+          if (!proposed) return;
+          setConfirmed({ counterpartyName, quote });
+          save(proposed);
+        }}
       />
     </>
   );

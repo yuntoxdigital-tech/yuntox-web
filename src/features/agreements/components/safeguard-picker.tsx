@@ -11,11 +11,11 @@ import { Card } from '@/shared/ui/card';
 import { Checkbox } from '@/shared/ui/checkbox';
 import { Notice } from '@/shared/ui/notice';
 import { PageHeader } from '@/shared/ui/page-header';
-import { ProgressBar } from '@/shared/ui/progress-bar';
 import { canEditSafeguards } from '../domain/rules';
 import { SAFEGUARD_IDS, SAFEGUARDS, type SafeguardId } from '../domain/safeguards';
 import type { Agreement } from '../domain/types';
-import { FeeBreakdown } from './fee-breakdown';
+import { ServiceCostCard } from './service-cost-card';
+import { StepProgress } from './step-progress';
 import { UnavailableStep } from './unavailable-step';
 import { useAgreementAction } from './use-agreement-action';
 
@@ -53,9 +53,7 @@ export function SafeguardPicker({ agreement }: { agreement: Agreement }) {
         title={agreement.role === 'borrower' ? '¿Qué respaldos ofreces?' : '¿Qué respaldos necesitas?'}
         description={`Elige lo que acompañará tu acuerdo de ${principal} MXN.`}
       />
-      <div className="mb-6">
-        <ProgressBar label="Paso 2 de 3 · Protección" value={2} max={3} />
-      </div>
+      <StepProgress step="Protección" />
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <div className="space-y-6">
           {LEVELS.map(({ tier, title, description }) => (
@@ -84,12 +82,11 @@ export function SafeguardPicker({ agreement }: { agreement: Agreement }) {
           </Notice>
         </div>
         <div className="space-y-6 lg:sticky lg:top-20">
-          <Card
-            title="Costo del servicio"
+          <ServiceCostCard
             description="Un solo pago al formalizar. No se cobra al compartir."
-          >
-            <FeeBreakdown principalCents={agreement.quote.terms.principalCents} safeguards={selected} />
-          </Card>
+            principalCents={agreement.quote.terms.principalCents}
+            safeguards={selected}
+          />
           <div className="flex flex-wrap gap-3">
             <Button fullWidth isLoading={action.isPending} onClick={save}>
               Continuar a la revisión

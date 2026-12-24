@@ -7,6 +7,7 @@ import { AGREEMENT_MESSAGES } from '@/features/agreements/components/agreement-m
 import { CounterpartyForm } from '@/features/agreements/components/counterparty-form';
 import { useCreateAgreement } from '@/features/agreements/data/agreement-queries';
 import { DEFAULT_SAFEGUARDS } from '@/features/agreements/domain/safeguards';
+import { toCreatorRole } from '@/features/agreements/domain/rules';
 import type { CreatorRole } from '@/features/agreements/domain/types';
 import { LoanCalculator } from '@/features/simulator/components/loan-calculator';
 import { clearLoanDraft, readLoanDraft } from '@/features/simulator/data/loan-draft';
@@ -59,7 +60,7 @@ export function NewAgreementForm({ today, initialRole, isQuick, hasSimulation }:
         name="role"
         options={ROLE_OPTIONS}
         selected={role}
-        onChange={(event) => setRole(event.target.value as CreatorRole)}
+        onChange={(event) => setRole(toCreatorRole(event.target.value))}
       />
       {hasSimulation && !draft ? (
         <Notice tone="warning">

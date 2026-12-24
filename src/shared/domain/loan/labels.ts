@@ -13,7 +13,7 @@ export const FREQUENCY_LABELS: Record<PaymentFrequency, string> = {
   custom: 'Personalizado',
 };
 
-export const METHOD_LABELS: Record<InterestMethod, string> = {
+const METHOD_LABELS: Record<InterestMethod, string> = {
   fixed: 'Interés fijo en pesos',
   simple: 'Interés simple',
   compound: 'Interés compuesto',
@@ -55,17 +55,25 @@ export const describePayments = (terms: LoanTerms): string => {
   return count === 1 ? '1 pago' : `${count} pagos`;
 };
 
-export const describeOrdinaryRate = ({ terms, monthlyRateBps }: LoanQuote): string =>
+const describeOrdinaryRate = ({ terms, monthlyRateBps }: LoanQuote): string =>
   `${formatRate(monthlyRateBps)} mensual${terms.interest.method === 'fixed' ? ' aprox.' : ''}`;
 
-export const describeLateFee = (lateFee: LateFee): string =>
+const describeLateFee = (lateFee: LateFee): string =>
   lateFee.kind === 'daily'
     ? `${formatMoney(lateFee.amountCents)} por día`
     : `${formatRate(lateFee.rateBps)} mensual sobre saldo vencido`;
 
+/** For example "12 pagos de $1,033.33 (el primero, de $2,033.33)". */
+export function describeSchedule({ terms, installments, regularPaymentCents }: LoanQuote): string {
+  const summary = `${describePayments(terms)} de ${formatMoney(regularPaymentCents)}`;
+  const first = installments[0]?.paymentCents ?? regularPaymentCents;
+  return first === regularPaymentCents ? summary : `${summary} (el primero, de ${formatMoney(first)})`;
+}
+
 /** Label and value of every condition, for the screens, the change review and the PDFs. */
 export function describeConditions(quote: LoanQuote): [label: string, value: string][] {
   const { terms, installments, regularPaymentCents } = quote;
+  const [first] = installments;
   const last = installments.at(-1);
   return [
     ['Método', METHOD_LABELS[terms.interest.method]],
@@ -76,7 +84,10 @@ export function describeConditions(quote: LoanQuote): [label: string, value: str
     ['Inicio del préstamo', formatDate(terms.startDate)],
     ['Primer pago', formatDate(terms.firstPaymentDate)],
     ...(last ? ([['Vencimiento', formatDate(last.date)]] as [string, string][]) : []),
-    ...(last && last.paymentCents !== regularPaymentCents
+    ...(first && first.paymentCents !== regularPaymentCents
+      ? ([['Primera cuota (por su fecha)', formatMoney(first.paymentCents)]] as [string, string][])
+      : []),
+    ...(last && last !== first && last.paymentCents !== regularPaymentCents
       ? ([['Última cuota (ajuste)', formatMoney(last.paymentCents)]] as [string, string][])
       : []),
   ];

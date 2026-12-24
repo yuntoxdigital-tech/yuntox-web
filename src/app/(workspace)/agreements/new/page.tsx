@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { toCreatorRole } from '@/features/agreements/domain/rules';
 import { businessDate } from '@/shared/lib/dates';
 import { NewAgreement } from '../_components/new-agreement';
 
@@ -9,7 +10,7 @@ export default async function NewAgreementPage({ searchParams }: PageProps<'/agr
   return (
     <NewAgreement
       today={businessDate()}
-      initialRole={role === 'borrower' ? 'borrower' : 'lender'}
+      initialRole={toCreatorRole(role)}
       isQuick={quick === '1'}
       hasSimulation={source === 'simulation'}
     />

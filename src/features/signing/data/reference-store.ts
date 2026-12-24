@@ -3,7 +3,7 @@ import { AppError } from '@/shared/http/app-error';
 import { readBrowserCookie } from '@/shared/lib/browser-cookie';
 
 const keyOf = (folio: string): string =>
-  `yuntox.signing.v1.${readBrowserCookie(DEMO_ACCOUNT_COOKIE)}.${folio}`;
+  `yuntox.signing.v2.${readBrowserCookie(DEMO_ACCOUNT_COOKIE)}.${folio}`;
 
 function guard<Value>(operation: () => Value): Value {
   try {

@@ -54,7 +54,7 @@ it('rejects an impossible command and anything decided over outdated data', asyn
 });
 
 it('never overwrites unreadable data', async () => {
-  const key = 'yuntox.agreements.v3.a';
+  const key = 'yuntox.agreements.v4.a';
   values.set(key, '{broken');
   await expect(repository.list()).rejects.toMatchObject({ kind: 'storage' });
   await expect(repository.create(input, 'k')).rejects.toMatchObject({ kind: 'storage' });

@@ -1,5 +1,3 @@
-'use client';
-
 import type { Installment } from '@/shared/domain/loan';
 
 /** Columns that a narrow table shows inside another cell instead. */

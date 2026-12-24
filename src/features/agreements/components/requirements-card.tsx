@@ -3,12 +3,12 @@
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
 import { Card } from '@/shared/ui/card';
-import { pendingRequirements } from '../domain/requirements';
+import { requirementsOf } from '../domain/requirements';
 import type { Agreement } from '../domain/types';
 import type { AgreementAction } from './use-agreement-action';
 
 export function RequirementsCard({ agreement, action }: { agreement: Agreement; action: AgreementAction }) {
-  const requirements = pendingRequirements(agreement);
+  const requirements = requirementsOf(agreement);
   return (
     <Card
       title="1. Documentación y respaldos"

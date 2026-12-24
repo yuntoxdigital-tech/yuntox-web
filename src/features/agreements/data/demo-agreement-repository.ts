@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { businessDate } from '@/shared/lib/dates';
 import { AppError } from '@/shared/http/app-error';
 import { applyCommand, createDraft } from '../domain/lifecycle';
 import type { AgreementRepository } from '../domain/repository';
@@ -13,7 +14,7 @@ export interface DemoAgreementRepository extends AgreementRepository {
   removeExamples(): Promise<void>;
 }
 
-const nextFolio = (agreements: Agreement[], year: number): string => {
+const nextFolio = (agreements: Agreement[], year: string): string => {
   const prefix = `YTX-${year}-`;
   const numbers = agreements
     .filter(({ folio }) => folio.startsWith(prefix))
@@ -27,7 +28,7 @@ export function createDemoAgreementRepository(
   account: () => string,
 ): DemoAgreementRepository {
   const foliosByKey = new Map<string, string>();
-  const key = () => `yuntox.agreements.v3.${account()}`;
+  const key = () => `yuntox.agreements.v4.${account()}`;
 
   const read = (): Agreement[] => {
     try {
@@ -64,7 +65,11 @@ export function createDemoAgreementRepository(
       const repeated = agreements.find(({ folio }) => folio === foliosByKey.get(idempotencyKey));
       if (repeated) return repeated;
       const now = new Date();
-      const agreement = createDraft(nextFolio(agreements, now.getFullYear()), input, now.toISOString());
+      const agreement = createDraft(
+        nextFolio(agreements, businessDate(now).slice(0, 4)),
+        input,
+        now.toISOString(),
+      );
       write([...agreements, agreement]);
       foliosByKey.set(idempotencyKey, agreement.folio);
       return agreement;

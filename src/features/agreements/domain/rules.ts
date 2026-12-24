@@ -1,8 +1,9 @@
 import type { SigningParty } from '@/shared/domain/signing';
+import type { Installment } from '@/shared/domain/loan';
 import type { IsoDate } from '@/shared/lib/dates';
 import { formalizationFee } from './formalization-fee';
 import { isReinforced, ofKind, SAFEGUARDS, type SafeguardId } from './safeguards';
-import type { Agreement, AgreementStatus } from './types';
+import type { Agreement, AgreementStatus, CreatorRole } from './types';
 
 const OPERATIONAL_STATUSES: readonly AgreementStatus[] = ['formalized', 'active', 'late', 'settled'];
 
@@ -45,6 +46,9 @@ export const isFeeSettled = (agreement: Agreement): boolean =>
 export const isFullySigned = (agreement: Agreement): boolean =>
   requiredSignatures(agreement).every((party) => agreement.progress.signatures.includes(party));
 
+/** The side of whoever creates an agreement. Anything unknown is the default, to lend. */
+export const toCreatorRole = (role: unknown): CreatorRole => (role === 'borrower' ? 'borrower' : 'lender');
+
 /** The guarantor can read the agreement, not change it. */
 export const canOperate = ({ role }: Agreement): boolean => role !== 'guarantor';
 
@@ -84,10 +88,25 @@ export function canCancel(agreement: Agreement): boolean {
 export const nextInstallment = ({ quote, progress }: Agreement) =>
   quote.installments[progress.paidInstallments];
 
-/** People can also mark an installment as late before its date. */
-export const isNextInstallmentOverdue = (agreement: Agreement, today: IsoDate): boolean =>
-  agreement.status === 'late' ||
-  (agreement.status === 'active' && (nextInstallment(agreement)?.date ?? today) < today);
+/** People can also mark the next installment as late before its date. */
+export function isInstallmentOverdue(
+  agreement: Agreement,
+  { number, date }: Pick<Installment, 'number' | 'date'>,
+  today: IsoDate,
+): boolean {
+  const { paidInstallments } = agreement.progress;
+  if (!isRunning(agreement) || number <= paidInstallments) return false;
+  return date < today || (agreement.status === 'late' && number === paidInstallments + 1);
+}
+
+export function isNextInstallmentOverdue(agreement: Agreement, today: IsoDate): boolean {
+  const next = nextInstallment(agreement);
+  return next !== undefined && isInstallmentOverdue(agreement, next, today);
+}
+
+/** What people see: a running agreement is late as soon as a date passes, even if nobody marked it. */
+export const currentStatus = (agreement: Agreement, today: IsoDate): AgreementStatus =>
+  isNextInstallmentOverdue(agreement, today) ? 'late' : agreement.status;
 
 /** The installment to pay first among several agreements. */
 export const upcomingInstallment = (agreements: readonly Agreement[], today: IsoDate) =>

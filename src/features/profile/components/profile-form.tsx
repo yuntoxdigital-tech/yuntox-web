@@ -112,9 +112,12 @@ export function ProfileForm({ phone, profile }: ProfileFormProps) {
         error={errors.accepted?.message}
       />
       <div className="flex flex-wrap justify-end gap-3">
-        <Button variant="secondary" disabled={isSaving} onClick={saveDraft}>
-          Guardar borrador
-        </Button>
+        {/* A draft would undo a complete profile and block formalizing. */}
+        {profile?.isComplete ? null : (
+          <Button variant="secondary" disabled={isSaving} onClick={saveDraft}>
+            Guardar borrador
+          </Button>
+        )}
         <Button type="submit" isLoading={isSaving}>
           Guardar perfil
         </Button>

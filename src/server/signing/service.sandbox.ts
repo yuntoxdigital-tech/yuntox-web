@@ -26,7 +26,7 @@ const request = signingRequestSchema.parse({
 });
 
 it('prepares, invites, reads and cancels in the DIGID sandbox', { timeout: 60_000 }, async () => {
-  const config = readSigningConfig();
+  const config = readSigningConfig('localhost');
   if (!config) throw new Error('DIGID sandbox credentials are missing.');
   const quote = calculateQuote(request.terms);
   if (!quote.ok) throw new Error(quote.error);

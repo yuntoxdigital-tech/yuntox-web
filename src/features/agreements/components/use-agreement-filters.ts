@@ -2,6 +2,8 @@
 
 import { usePathname, useSearchParams } from 'next/navigation';
 import { startTransition, useOptimistic } from 'react';
+import { businessDate } from '@/shared/lib/dates';
+import { currentStatus } from '../domain/rules';
 import { matchesSearch } from '../domain/search';
 import {
   AGREEMENT_ROLES,
@@ -52,8 +54,9 @@ export function useAgreementFilters(agreements: readonly Agreement[]) {
   const inScope = agreements.filter(
     (agreement) => agreement.role === role && matchesSearch(agreement, search),
   );
-  const countByStatus = (filter: StatusFilter) =>
-    filter === 'all' ? inScope.length : inScope.filter((agreement) => agreement.status === filter).length;
+  const today = businessDate();
+  const withStatus = (filter: StatusFilter) =>
+    filter === 'all' ? inScope : inScope.filter((agreement) => currentStatus(agreement, today) === filter);
 
   return {
     role,
@@ -62,7 +65,7 @@ export function useAgreementFilters(agreements: readonly Agreement[]) {
     hasFilters: search !== '' || status !== 'all',
     setFilter,
     clearFilters,
-    countByStatus,
-    visible: status === 'all' ? inScope : inScope.filter((agreement) => agreement.status === status),
+    countByStatus: (filter: StatusFilter) => withStatus(filter).length,
+    visible: withStatus(status),
   };
 }

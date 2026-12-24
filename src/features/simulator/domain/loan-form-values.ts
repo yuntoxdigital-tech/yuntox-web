@@ -47,8 +47,8 @@ export function toTerms(values: LoanFormValues): LoanTerms {
   };
 }
 
-export const calculatorTypeOf = ({ interest }: LoanTerms): CalculatorType =>
-  interest.method === 'fixed' ? 'popular' : 'financial';
+export const calculatorTypeFor = (method: LoanFormValues['method']): CalculatorType =>
+  method === 'fixed' ? 'popular' : 'financial';
 
 export const defaultFormValues = (type: CalculatorType, today: IsoDate): LoanFormValues => ({
   name: 'Préstamo para remodelación',
@@ -69,7 +69,7 @@ export const defaultFormValues = (type: CalculatorType, today: IsoDate): LoanFor
 export function toFormValues(terms: LoanTerms): LoanFormValues {
   const { interest, lateFee } = terms;
   return {
-    ...defaultFormValues(calculatorTypeOf(terms), terms.startDate),
+    ...defaultFormValues(calculatorTypeFor(interest.method), terms.startDate),
     name: terms.name,
     principal: toAmountInput(terms.principalCents),
     method: interest.method,
