@@ -188,8 +188,10 @@ test('the signing routes reject forged requests and guessed documents', async ({
     data: {},
   });
   expect(forged.status()).toBe(403);
-  const published = await request.get('/api/signing/7-1-2.guess', { headers: { host: 'yuntox.example' } });
-  expect(await published.json()).toMatchObject({ type: 'signing-off' });
+  // On any domain: a site is its own origin whatever its address is.
+  const domain = { host: 'yuntox.example', origin: 'https://yuntox.example' };
+  const published = await request.post('/api/signing', { headers: domain, data: { folio: 'x' } });
+  expect(await published.json()).toMatchObject({ type: 'invalid-signing-request' });
   const invalid = await request.post('/api/signing', { headers: { origin: ORIGIN }, data: { folio: 'x' } });
   expect(invalid.status()).toBe(422);
   expect((await request.get('/api/signing/7-1-2.guess')).status()).toBe(404);
