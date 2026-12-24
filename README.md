@@ -98,8 +98,7 @@ Every adapter fails with an `AppError`, and `describeError` turns it into text f
 and failed reads, `notify` shows every toast (success, warning or error), `notifyError` reports failed operations, `EmptyState` covers lists without content, and the
 `error.tsx` files catch what nobody expected.
 
-`ServiceLoading` covers the whole screen while a service answers: DIGID, or the YUNTOX API in `http` mode. Its `meta` holds the text (`loadingMessage`) and the toast shown
-when it works (`successMessage`). Operations that are not mutations, such as signing in, use `LoadingOverlay`.
+The full-screen loader and the notices have their own guide: [Loading and notices](src/shared/ui/README.md).
 
 ## Pending
 
@@ -124,6 +123,17 @@ e2e/           Browser tests
 
 Dependencies point one way, `app → features → shared`, and features do not import each other. ESLint enforces it.
 Each file has one job: one component per file, and rules, requests and screens never share a file.
+
+## What is never versioned
+
+`.gitignore` keeps these out, and CI fails if an ignored file is committed:
+
+- **Secrets:** `.env` files, keys and certificates. Only `.env.example`, without values, is versioned.
+- **Personal data:** documents, signed packages, database copies, network captures, and screen captures and recordings.
+- **Generated files:** dependencies, builds, caches, logs and test results.
+- **Local files:** settings of the editor, the operating system and personal tools.
+
+Ignoring a file does not remove it from the history. If a secret is ever committed, revoke it first.
 
 ## Stack
 

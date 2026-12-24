@@ -43,13 +43,23 @@ next-env.d.ts
 *.pfx
 *.crt
 *.cer
+*.jks
+*.keystore
+*.ppk
+id_rsa*
+id_ed25519*
 /secrets/
 /certificates/
 
-# --- Personal data: contracts, signed packages, recordings and database copies ---
+# --- Personal data: contracts, signed packages, screen captures, recordings and database copies ---
 *.pdf
 *.zip
 *.har
+*.mov
+*.mp4
+*.webm
+/screenshots/
+/capturas/
 *.sqlite
 *.sqlite3
 *.dump
