@@ -1,7 +1,4 @@
-import { calculateQuote, type LoanTerms } from '@/shared/domain/loan';
-
-const DAYS_IN_REFERENCE_MONTH = 30;
-const BPS_PER_UNIT = 10_000;
+import { BPS_PER_UNIT, calculateQuote, DAYS_PER_MONTH, type LoanTerms } from '@/shared/domain/loan';
 
 export interface LiveEstimate {
   monthlyRateBps: number;
@@ -10,9 +7,7 @@ export interface LiveEstimate {
 }
 
 const lateFeeReference = ({ lateFee, principalCents }: LoanTerms): number | null =>
-  lateFee.kind === 'daily'
-    ? ((lateFee.amountCents * DAYS_IN_REFERENCE_MONTH) / principalCents) * BPS_PER_UNIT
-    : null;
+  lateFee.kind === 'daily' ? ((lateFee.amountCents * DAYS_PER_MONTH) / principalCents) * BPS_PER_UNIT : null;
 
 /** Orientative figures for terms that may still change. Null when they do not make a valid loan. */
 export function estimateLoan(terms: LoanTerms): LiveEstimate | null {

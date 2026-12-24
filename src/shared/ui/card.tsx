@@ -5,16 +5,15 @@ interface CardProps {
   title?: string;
   description?: ReactNode;
   action?: ReactNode;
-  className?: string;
   children?: ReactNode;
 }
 
-export function Card({ title, description, action, className, children }: CardProps) {
+export function Card({ title, description, action, children }: CardProps) {
   const titleId = useId();
   return (
     <section
       aria-labelledby={title ? titleId : undefined}
-      className={classNames('rounded-card border border-line bg-white p-5 shadow-card sm:p-6', className)}
+      className={'rounded-card border border-line bg-white p-5 shadow-card sm:p-6'}
     >
       {title ? (
         <header

@@ -19,6 +19,8 @@ export function ScheduleFields() {
   const { errors } = formState;
   const frequency = useWatch<LoanFormValues, 'frequency'>({ name: 'frequency' });
 
+  const method = useWatch<LoanFormValues, 'method'>({ name: 'method' });
+
   /** Moving the start or the frequency proposes the matching first payment. */
   const suggestDate = () => {
     const { startDate, frequency: chosen, customDays } = getValues();
@@ -69,6 +71,11 @@ export function ScheduleFields() {
           type="date"
           {...register('firstPaymentDate')}
           error={errors.firstPaymentDate?.message}
+          {...(method !== 'fixed' && frequency !== 'single'
+            ? {
+                hint: 'Si no es justo un periodo después del inicio, la primera cuota cobra los días reales.',
+              }
+            : {})}
         />
       </div>
     </>

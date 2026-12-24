@@ -19,6 +19,7 @@ export function AgreementLoader({ folio, children }: AgreementLoaderProps) {
   if (query.error instanceof AppError && query.error.kind === 'notFound') {
     return (
       <EmptyState
+        isPage
         title="No encontramos este acuerdo"
         description="Revisa el folio o vuelve a tus acuerdos."
         action={<ButtonLink href={ROUTES.agreements}>Ir a mis acuerdos</ButtonLink>}

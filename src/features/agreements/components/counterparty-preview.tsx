@@ -14,8 +14,8 @@ import { LoanTotal } from '@/shared/ui/loan-total';
 import { Notice } from '@/shared/ui/notice';
 import { PageHeader } from '@/shared/ui/page-header';
 import type { Agreement } from '../domain/types';
-import { FeeBreakdown } from './fee-breakdown';
 import { SafeguardList } from './safeguard-list';
+import { ServiceCostCard } from './service-cost-card';
 import { UnavailableStep } from './unavailable-step';
 import { useAgreementAction } from './use-agreement-action';
 
@@ -35,7 +35,7 @@ export function CounterpartyPreview({ agreement }: { agreement: Agreement }) {
   const [account, setAccount] = useState<Account>('existing');
   const [hasReviewed, setHasReviewed] = useState(false);
   const { folio, version, role, status, counterpartyName, quote, safeguards } = agreement;
-  if (status !== 'sent') return <UnavailableStep folio={folio} />;
+  if (status !== 'sent' && !action.isBusy) return <UnavailableStep folio={folio} />;
 
   const respond = (type: Response) =>
     action.run(
@@ -64,9 +64,7 @@ export function CounterpartyPreview({ agreement }: { agreement: Agreement }) {
           <Card title="Respaldos">
             <SafeguardList safeguards={safeguards} />
           </Card>
-          <Card title="Costo del servicio" description="Se paga solo si ambas partes deciden formalizar.">
-            <FeeBreakdown principalCents={quote.terms.principalCents} safeguards={safeguards} />
-          </Card>
+          <ServiceCostCard principalCents={quote.terms.principalCents} safeguards={safeguards} />
           <Card title="Responder">
             <div className="space-y-4">
               <ChoiceGroup
@@ -82,23 +80,18 @@ export function CounterpartyPreview({ agreement }: { agreement: Agreement }) {
                 checked={hasReviewed}
                 onChange={(event) => setHasReviewed(event.target.checked)}
               />
-              <Button fullWidth disabled={!hasReviewed || action.isPending} onClick={() => respond('accept')}>
+              <Button fullWidth disabled={!hasReviewed || action.isBusy} onClick={() => respond('accept')}>
                 Aceptar propuesta
               </Button>
               <Button
                 variant="secondary"
                 fullWidth
-                disabled={action.isPending}
+                disabled={action.isBusy}
                 onClick={() => respond('requestAdjustments')}
               >
                 Solicitar ajustes
               </Button>
-              <Button
-                variant="ghost"
-                fullWidth
-                disabled={action.isPending}
-                onClick={() => respond('decline')}
-              >
+              <Button variant="ghost" fullWidth disabled={action.isBusy} onClick={() => respond('decline')}>
                 No aceptar
               </Button>
             </div>

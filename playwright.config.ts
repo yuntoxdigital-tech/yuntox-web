@@ -8,6 +8,8 @@ const DIGID_PORT = 4598;
 
 export default defineConfig({
   testDir: './e2e',
+  // Needs another build: see playwright.http.config.ts
+  testIgnore: '**/http/**',
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,

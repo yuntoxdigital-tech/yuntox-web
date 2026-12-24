@@ -1,11 +1,12 @@
 import { fail, ok, type Result } from '@/shared/lib/result';
-import { effectiveCount, monthsPerPeriod, paymentDate, termInMonths } from './calendar';
+import { effectiveCount, firstPeriodInMonths, monthsPerPeriod, paymentDate, termInMonths } from './calendar';
 import { isLoanDate, isWithin, LOAN_LIMITS } from './limits';
 import type { Installment, LoanInterest, LoanIssue, LoanQuote, LoanTerms } from './types';
 
 type RateInterest = Extract<LoanInterest, { monthlyRateBps: number }>;
+type Schedule = Pick<LoanQuote, 'regularPaymentCents' | 'installments'>;
 
-const BPS_PER_UNIT = 10_000;
+export const BPS_PER_UNIT = 10_000;
 /** The last payment settles the rounding. Beyond this share it would be a balloon payment. */
 const MAX_LAST_PAYMENT_RATIO = 1.1;
 
@@ -34,15 +35,12 @@ function findIssue(terms: LoanTerms): LoanIssue | null {
 }
 
 /** The last installment absorbs the rounding difference. */
-function buildFixedInstallments(terms: LoanTerms, totalCents: number): Installment[] | LoanIssue {
+function buildFixedSchedule(terms: LoanTerms, totalCents: number): Schedule | LoanIssue {
   const count = effectiveCount(terms);
   if (totalCents < count * LOAN_LIMITS.minimumPaymentCents) return 'paymentTooSmall';
 
-  const rounded = Math.round(totalCents / count);
-  const lastPayment = totalCents - rounded * (count - 1);
-  const regular = lastPayment < LOAN_LIMITS.minimumPaymentCents ? Math.floor(totalCents / count) : rounded;
-
-  return Array.from({ length: count }, (_, index) => {
+  const regular = equalShare(totalCents, count);
+  const installments = Array.from({ length: count }, (_, index) => {
     const paidBefore = regular * index;
     const isLast = index === count - 1;
     return {
@@ -53,6 +51,15 @@ function buildFixedInstallments(terms: LoanTerms, totalCents: number): Installme
       split: null,
     };
   });
+  return { regularPaymentCents: regular, installments };
+}
+
+/** Equal parts of an amount. Rounds down when rounding up would leave nothing for the last part. */
+function equalShare(cents: number, count: number): number {
+  const rounded = Math.round(cents / count);
+  return cents - rounded * (count - 1) < LOAN_LIMITS.minimumPaymentCents
+    ? Math.floor(cents / count)
+    : rounded;
 }
 
 function levelPayment(
@@ -61,29 +68,36 @@ function levelPayment(
   count: number,
   method: RateInterest['method'],
 ): number {
-  if (method === 'simple') return Math.round(principal / count + principal * periodRate);
-  if (periodRate === 0) return Math.round(principal / count);
+  if (method === 'simple') return equalShare(principal, count) + Math.round(principal * periodRate);
+  if (periodRate === 0) return equalShare(principal, count);
   return Math.round((principal * periodRate) / (1 - (1 + periodRate) ** -count));
 }
 
-function buildRateInstallments(terms: LoanTerms, interest: RateInterest): Installment[] | LoanIssue {
+/**
+ * Every payment repays what a regular schedule would. The first one also charges the real time since the start,
+ * so it is higher or lower than the others when that date is not exactly one period away.
+ */
+function buildRateSchedule(terms: LoanTerms, interest: RateInterest): Schedule | LoanIssue {
   const count = effectiveCount(terms);
-  const periodRate = (interest.monthlyRateBps / BPS_PER_UNIT) * monthsPerPeriod(terms);
+  const monthlyRate = interest.monthlyRateBps / BPS_PER_UNIT;
+  const periodRate = monthlyRate * monthsPerPeriod(terms);
+  const firstRate = monthlyRate * firstPeriodInMonths(terms);
   const regular = levelPayment(terms.principalCents, periodRate, count, interest.method);
   const installments: Installment[] = [];
   let balance = terms.principalCents;
 
   for (let index = 0; index < count; index += 1) {
     const interestBase = interest.method === 'simple' ? terms.principalCents : balance;
-    const interestCents = Math.round(interestBase * periodRate);
+    const regularInterestCents = Math.round(interestBase * periodRate);
     const isLast = index === count - 1;
-    const principalCents = isLast ? balance : regular - interestCents;
+    const principalCents = isLast ? balance : regular - regularInterestCents;
     // Rounding can leave long schedules without capital repayment or already settled before the end.
     if (principalCents <= 0 || principalCents > balance) return 'loanNeverAmortizes';
-    if (principalCents + interestCents < LOAN_LIMITS.minimumPaymentCents) return 'paymentTooSmall';
     // One extra cent per installment is plain rounding, which weighs more on very small payments.
-    if (principalCents + interestCents > regular * MAX_LAST_PAYMENT_RATIO + count)
+    if (principalCents + regularInterestCents > regular * MAX_LAST_PAYMENT_RATIO + count)
       return 'loanNeverAmortizes';
+    const interestCents = index === 0 ? Math.round(interestBase * firstRate) : regularInterestCents;
+    if (principalCents + interestCents < LOAN_LIMITS.minimumPaymentCents) return 'paymentTooSmall';
     balance -= principalCents;
     installments.push({
       number: index + 1,
@@ -93,7 +107,9 @@ function buildRateInstallments(terms: LoanTerms, interest: RateInterest): Instal
       split: { interestCents, principalCents },
     });
   }
-  return installments;
+  // A single payment is the regular one, however long its period is.
+  const [first] = installments;
+  return { regularPaymentCents: count === 1 && first ? first.paymentCents : regular, installments };
 }
 
 const flatMonthlyRateBps = (terms: LoanTerms, interestCents: number): number =>
@@ -105,18 +121,19 @@ export function calculateQuote(terms: LoanTerms): Result<LoanQuote, LoanIssue> {
   if (issue) return fail(issue);
 
   const { interest, principalCents } = terms;
-  const installments =
+  const schedule =
     interest.method === 'fixed'
-      ? buildFixedInstallments(terms, principalCents + interest.amountCents)
-      : buildRateInstallments(terms, interest);
-  if (typeof installments === 'string') return fail(installments);
+      ? buildFixedSchedule(terms, principalCents + interest.amountCents)
+      : buildRateSchedule(terms, interest);
+  if (typeof schedule === 'string') return fail(schedule);
 
+  const { installments, regularPaymentCents } = schedule;
   const totalCents = installments.reduce((sum, { paymentCents }) => sum + paymentCents, 0);
   const interestCents = totalCents - principalCents;
   return ok({
     terms,
     installments,
-    regularPaymentCents: installments[0]?.paymentCents ?? 0,
+    regularPaymentCents,
     interestCents,
     totalCents,
     monthlyRateBps:

@@ -3,6 +3,9 @@ import { IS_DEMO } from './env';
 /** Fictional account number, written by the browser in demo mode only. */
 export const DEMO_ACCOUNT_COOKIE = 'yuntox_demo_account';
 
+/** The only demo account that starts with a complete profile. */
+export const DEMO_PHONE = '5500000000';
+
 /** Browsers accept this prefix only on secure cookies of this exact host, which plain-http development lacks. */
 const HOST_PREFIX = process.env.NODE_ENV === 'production' ? '__Host-' : '';
 

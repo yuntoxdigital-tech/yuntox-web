@@ -8,7 +8,6 @@ import { Button } from '@/shared/ui/button';
 import { Card } from '@/shared/ui/card';
 import { InstallmentTable } from '@/shared/ui/installment-table';
 import { LoanConditions } from '@/shared/ui/loan-conditions';
-import { LoanTotal } from '@/shared/ui/loan-total';
 import { downloadSimulationPdf } from '../data/simulation-pdf';
 import { EmptyResult } from './empty-result';
 
@@ -29,7 +28,6 @@ export function QuoteResult({ quote, children }: { quote: LoanQuote | null; chil
 
   return (
     <div className="space-y-6">
-      <LoanTotal quote={quote} />
       {children}
       <Card title={displayName(quote.terms)}>
         <LoanConditions quote={quote} />

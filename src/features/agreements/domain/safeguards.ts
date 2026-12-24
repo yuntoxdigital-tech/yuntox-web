@@ -58,6 +58,8 @@ export const SAFEGUARDS: Readonly<Record<SafeguardId, Safeguard>> = {
   },
 };
 
+export const isSafeguard = (id: string): id is SafeguardId => Object.hasOwn(SAFEGUARDS, id);
+
 export const DEFAULT_SAFEGUARDS: readonly SafeguardId[] = ['officialId', 'proofOfAddress'];
 
 export const isReinforced = (safeguards: readonly SafeguardId[]): boolean =>

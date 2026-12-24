@@ -13,26 +13,26 @@ import { KeyValues } from '@/shared/ui/key-values';
 import { LoanConditions } from '@/shared/ui/loan-conditions';
 import { LoanTotal } from '@/shared/ui/loan-total';
 import { PageHeader } from '@/shared/ui/page-header';
-import { ProgressBar } from '@/shared/ui/progress-bar';
 import { ROLE_LABELS } from '../domain/labels';
 import type { Agreement } from '../domain/types';
-import { FeeBreakdown } from './fee-breakdown';
 import { SafeguardList } from './safeguard-list';
+import { ServiceCostCard } from './service-cost-card';
 import { ShareDialog } from './share-dialog';
+import { StepProgress } from './step-progress';
 import { UnavailableStep } from './unavailable-step';
+import { useAgreementAction } from './use-agreement-action';
 
 export function ProposalReview({ agreement }: { agreement: Agreement }) {
   const router = useRouter();
+  const action = useAgreementAction(agreement);
   const [isSharing, setIsSharing] = useState(false);
   const { folio, role, counterpartyName, quote, safeguards } = agreement;
-  if (agreement.status !== 'draft') return <UnavailableStep folio={folio} />;
+  if (agreement.status !== 'draft' && !action.isBusy) return <UnavailableStep folio={folio} />;
 
   return (
     <>
       <PageHeader title="Revisa tu propuesta" description="Comprueba las condiciones antes de compartirla." />
-      <div className="mb-6">
-        <ProgressBar label="Paso 3 de 3 · Revisión" value={3} max={3} />
-      </div>
+      <StepProgress step="Revisión" />
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <div className="space-y-6">
           <LoanTotal quote={quote} />
@@ -54,9 +54,7 @@ export function ProposalReview({ agreement }: { agreement: Agreement }) {
           <Card title={role === 'borrower' ? 'Respaldos ofrecidos' : 'Respaldos solicitados'}>
             <SafeguardList safeguards={safeguards} />
           </Card>
-          <Card title="Costo del servicio" description="Se paga solo si ambas partes deciden formalizar.">
-            <FeeBreakdown principalCents={quote.terms.principalCents} safeguards={safeguards} />
-          </Card>
+          <ServiceCostCard principalCents={quote.terms.principalCents} safeguards={safeguards} />
           <div className="space-y-3">
             <Button variant="accent" icon={Send} fullWidth onClick={() => setIsSharing(true)}>
               Compartir propuesta
@@ -72,6 +70,7 @@ export function ProposalReview({ agreement }: { agreement: Agreement }) {
       </div>
       <ShareDialog
         agreement={agreement}
+        action={action}
         isOpen={isSharing}
         onClose={() => setIsSharing(false)}
         onShared={() => router.push(ROUTES.agreement(folio))}

@@ -24,6 +24,7 @@ interface CodeFormProps {
 export function CodeForm({ phone, demoCode, onVerify, onResend }: CodeFormProps) {
   const [code, setCode] = useState('');
   const [error, setError] = useState<string>();
+  const [failure, setFailure] = useState<string>();
   const [pendingAction, setPendingAction] = useState<'verify' | 'resend' | null>(null);
   const [secondsLeft, setSecondsLeft] = useState(RESEND_DELAY_SECONDS);
 
@@ -36,10 +37,11 @@ export function CodeForm({ phone, demoCode, onVerify, onResend }: CodeFormProps)
   const run = async (action: 'verify' | 'resend', task: () => Promise<void>) => {
     setPendingAction(action);
     setError(undefined);
+    setFailure(undefined);
     try {
       await task();
-    } catch (failure) {
-      setError(describeAuthError(failure));
+    } catch (cause) {
+      setFailure(describeAuthError(cause));
     } finally {
       setPendingAction(null);
     }
@@ -64,6 +66,7 @@ export function CodeForm({ phone, demoCode, onVerify, onResend }: CodeFormProps)
       <AuthHeading title="Ingresa tu código">
         Código de {CODE_LENGTH} dígitos para el número {maskPhone(phone)}.
       </AuthHeading>
+      {failure ? <Notice tone="error">{failure}</Notice> : null}
       <TextField
         label="Código de verificación"
         inputMode="numeric"

@@ -8,6 +8,7 @@ export const metadata: Metadata = { title: 'Página no encontrada' };
 const NotFound = () => (
   <main id="content" className="mx-auto max-w-2xl px-4 py-20">
     <EmptyState
+      isPage
       title="No encontramos esta página"
       description="El enlace puede estar incompleto o la página cambió de lugar."
       action={<ButtonLink href={ROUTES.landing}>Ir al inicio</ButtonLink>}

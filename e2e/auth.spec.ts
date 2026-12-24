@@ -28,6 +28,7 @@ test('rejects wrong credentials and signs out', async ({ page }) => {
 
   await signIn(page);
   await page.getByRole('button', { name: 'Cerrar sesión' }).click();
+  await page.getByRole('button', { name: 'Sí, cerrar sesión' }).click();
   await expect(page).toHaveURL('/');
   await page.goto('/home');
   await expect(page).toHaveURL(/\/login/);

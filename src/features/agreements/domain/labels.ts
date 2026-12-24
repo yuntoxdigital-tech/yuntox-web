@@ -1,5 +1,5 @@
 import type { SigningParty } from '@/shared/domain/signing';
-import { SAFEGUARDS, type SafeguardId } from './safeguards';
+import { isSafeguard, SAFEGUARDS } from './safeguards';
 import type { AgreementEvent, AgreementRole, AgreementStatus, PaymentMethod } from './types';
 import type { CommandType } from './lifecycle';
 
@@ -80,7 +80,10 @@ export const STATUS_COPY: Record<AgreementStatus, StatusCopy> = {
   },
 };
 
-const safeguardLabel = (id: string | undefined): string => SAFEGUARDS[id as SafeguardId]?.label ?? '';
+/** Subjects are free text in the API's answer, so an unknown one is left out instead of failing. */
+const labelIn = (labels: Readonly<Record<string, string>>, key = ''): string =>
+  Object.hasOwn(labels, key) ? `: ${labels[key]}` : '';
+const safeguardLabel = (id = ''): string => (isSafeguard(id) ? `: ${SAFEGUARDS[id].label}` : '');
 
 const EVENT_LABELS: Record<CommandType, (subject?: string) => string> = {
   chooseSafeguards: () => 'Respaldos actualizados',
@@ -90,16 +93,16 @@ const EVENT_LABELS: Record<CommandType, (subject?: string) => string> = {
   requestAdjustments: () => 'La contraparte pidió ajustes',
   decline: () => 'La contraparte no aceptó',
   cancel: () => 'Acuerdo cancelado',
-  submitEvidence: (id) => `Muestra adjunta: ${safeguardLabel(id)}`,
-  verifyEvidence: (id) => `Validado: ${safeguardLabel(id)}`,
+  submitEvidence: (id) => `Muestra adjunta${safeguardLabel(id)}`,
+  verifyEvidence: (id) => `Validado${safeguardLabel(id)}`,
   inviteGuarantor: () => 'Aval invitado',
   confirmGuarantor: () => 'El aval aceptó participar',
-  payFee: (method) => `Servicio pagado: ${PAYMENT_METHOD_LABELS[method as PaymentMethod]}`,
-  sign: (party) => `Firma registrada: ${PARTY_LABELS[party as SigningParty]}`,
+  payFee: (method) => `Servicio pagado${labelIn(PAYMENT_METHOD_LABELS, method)}`,
+  sign: (party) => `Firma registrada${labelIn(PARTY_LABELS, party)}`,
   formalize: () => 'Acuerdo formalizado',
   confirmDisbursement: () => 'Entrega del dinero confirmada',
   markLate: () => 'Cuota marcada con atraso',
-  registerPayment: (number) => `Cuota ${number} registrada`,
+  registerPayment: (number) => (number ? `Cuota ${number} registrada` : 'Cuota registrada'),
 };
 
 export const describeEvent = ({ type, subject }: AgreementEvent): string =>

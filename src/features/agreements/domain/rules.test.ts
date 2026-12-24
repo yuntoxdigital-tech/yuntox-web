@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { buildExampleAgreements } from '../data/example-agreements';
-import { isSafeguardReady, upcomingInstallment } from './rules';
+import { describeEvent } from './labels';
+import { currentStatus, isInstallmentOverdue, isSafeguardReady, upcomingInstallment } from './rules';
 import { matchesSearch } from './search';
 import type { Agreement } from './types';
 
@@ -23,6 +24,29 @@ it('finds the installment to pay first among running agreements', () => {
   });
   expect(upcomingInstallment([running(0)], second.date)).toMatchObject({ isOverdue: true });
   expect(upcomingInstallment([settled], first.date)).toBeUndefined();
+});
+
+it('is late by date, without waiting for somebody to mark it', () => {
+  const [, , third, fourth] = sample.quote.installments;
+  if (!third || !fourth) throw new Error('Missing installments');
+  const agreement = running(1);
+  const overdue = [first, second, third, fourth].map((installment) =>
+    isInstallmentOverdue(agreement, installment, fourth.date),
+  );
+  // The first one is paid and the fourth is due today.
+  expect(overdue).toEqual([false, true, true, false]);
+  expect(currentStatus(agreement, fourth.date)).toBe('late');
+  expect(currentStatus(agreement, second.date)).toBe('active');
+  expect(currentStatus({ ...agreement, status: 'late' }, first.date)).toBe('late');
+  expect(currentStatus({ ...agreement, status: 'settled' }, fourth.date)).toBe('settled');
+});
+
+it('describes events with a missing or unknown subject', () => {
+  const at = '2026-12-23T18:00:00.000Z';
+  expect(describeEvent({ type: 'payFee', at, subject: 'spei' })).toBe('Servicio pagado: Transferencia SPEI');
+  expect(describeEvent({ type: 'payFee', at, subject: 'cash' })).toBe('Servicio pagado');
+  expect(describeEvent({ type: 'registerPayment', at })).toBe('Cuota registrada');
+  expect(describeEvent({ type: 'verifyEvidence', at, subject: 'toString' })).toBe('Validado');
 });
 
 it('gives every document of an operational agreement as ready', () => {

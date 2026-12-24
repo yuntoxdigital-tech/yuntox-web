@@ -1,10 +1,8 @@
-import { DEMO_ACCOUNT_COOKIE } from '@/shared/config/session';
+import { DEMO_ACCOUNT_COOKIE, DEMO_PHONE } from '@/shared/config/session';
 import { AppError } from '@/shared/http/app-error';
 import { readBrowserCookie } from '@/shared/lib/browser-cookie';
 import { profileSchema, type ProfileRepository } from '../domain/profile';
 import { SAMPLE_PROFILE } from './sample-profile';
-
-const SAMPLE_ACCOUNT = '5500000000';
 
 /** Kept for the browser tab only, because people may type personal data despite the notice. */
 export const demoProfileRepository: ProfileRepository = {
@@ -16,7 +14,7 @@ export const demoProfileRepository: ProfileRepository = {
     } catch {
       throw new AppError('storage');
     }
-    return account === SAMPLE_ACCOUNT ? { ...SAMPLE_PROFILE, accepted: true, isComplete: true } : null;
+    return account === DEMO_PHONE ? { ...SAMPLE_PROFILE, accepted: true, isComplete: true } : null;
   },
   async save(profile) {
     try {

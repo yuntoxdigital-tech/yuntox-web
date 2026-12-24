@@ -27,13 +27,14 @@ export function createSigningService(config: DigidConfig) {
     return toSigningSession(reference, signatoryIds, await client.getDocument(documentId));
   }
 
-  /** For documents nobody will know about. If it fails, the number in the log is the only way to find them. */
-  async function discard(documentId: number): Promise<void> {
+  /** If it fails, the number in the log may be the only way to find a document that stays open. */
+  async function cancelDocument(documentId: number): Promise<void> {
     try {
       await digid.cancelDocument(documentId);
     } catch (error) {
       const code = error instanceof DigidError ? error.code : 'unexpected';
       console.error(JSON.stringify({ event: 'digid-orphan-document', documentId, code }));
+      throw error;
     }
   }
 
@@ -69,7 +70,8 @@ export function createSigningService(config: DigidConfig) {
         if (signal.aborted) throw new DigidError('unavailable', 'the browser left');
         return session;
       } catch (error) {
-        await discard(documentId);
+        // What failed first is what the person needs to know.
+        await cancelDocument(documentId).catch(() => undefined);
         throw error;
       }
     },
@@ -86,7 +88,7 @@ export function createSigningService(config: DigidConfig) {
       const { status, signers } = await read(reference);
       if (status === 'cancelled') return;
       if (signers.some(({ hasSigned }) => hasSigned)) throw new SigningStartedError();
-      await digid.cancelDocument(references.decode(reference).documentId);
+      await cancelDocument(references.decode(reference).documentId);
     },
 
     download: (reference: string): Promise<Blob> =>

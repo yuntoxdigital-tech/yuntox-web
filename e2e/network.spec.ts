@@ -96,6 +96,40 @@ test('forwards query parameters and rejects oversized bodies', async ({ request 
   expect(received).toHaveLength(1);
 });
 
+test('a refresh stores the rotated tokens', async ({ request }) => {
+  const headers = {
+    origin: ORIGIN,
+    cookie: '__Host-yuntox_refresh=refresh-0; __Host-yuntox_account=5500000000',
+  };
+  const response = await request.post('/api/auth/refresh', { headers });
+  expect(response.status()).toBe(204);
+  expect(JSON.parse(received[0]?.body ?? '')).toEqual({ refreshToken: 'refresh-0' });
+  const cookies = cookiesOf(response);
+  expect(cookies).toHaveLength(3);
+  expect(cookies.join()).toContain('__Host-yuntox_access=access-1');
+  expect(cookies.join()).toContain('__Host-yuntox_refresh=refresh-1');
+  expect(cookies.join()).toContain('__Host-yuntox_account=5500000000');
+});
+
+test('signing out ends the session in the API and in the browser, even if the API fails', async ({
+  request,
+}) => {
+  const headers = {
+    origin: ORIGIN,
+    cookie: '__Host-yuntox_access=access-1; __Host-yuntox_refresh=refresh-1',
+  };
+  for (const status of [200, 503]) {
+    received = [];
+    nextStatus = status;
+    const response = await request.post('/api/auth/logout', { headers });
+    expect(response.status()).toBe(204);
+    expect(received[0]).toMatchObject({ url: '/api/v1/auth/logout', body: '{"refreshToken":"refresh-1"}' });
+    const cookies = cookiesOf(response);
+    expect(cookies).toHaveLength(3);
+    for (const cookie of cookies) expect(cookie).toMatch(/=;.*Max-Age=0/i);
+  }
+});
+
 test('a failed refresh signs out only when the token was rejected', async ({ request }) => {
   const headers = { origin: ORIGIN, cookie: '__Host-yuntox_refresh=refresh-1' };
   nextStatus = 503;

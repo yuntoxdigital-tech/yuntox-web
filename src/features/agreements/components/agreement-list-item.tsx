@@ -2,13 +2,16 @@ import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { ROUTES } from '@/shared/config/routes';
 import { describeFrequency, describePayments, displayName } from '@/shared/domain/loan';
+import { businessDate } from '@/shared/lib/dates';
 import { formatMoney } from '@/shared/lib/money';
 import { STATUS_COPY } from '../domain/labels';
+import { currentStatus } from '../domain/rules';
 import type { Agreement } from '../domain/types';
 import { StatusBadge } from './status-badge';
 
 export const AgreementListItem = ({ agreement }: { agreement: Agreement }) => {
-  const { folio, counterpartyName, quote, status, isExample } = agreement;
+  const { folio, counterpartyName, quote, isExample } = agreement;
+  const status = currentStatus(agreement, businessDate());
   return (
     <li>
       <Link

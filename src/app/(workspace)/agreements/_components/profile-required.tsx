@@ -15,6 +15,7 @@ export const ProfileRequired = ({ children }: { children: ReactNode }) => (
         children
       ) : (
         <EmptyState
+          isPage
           title="Completa tu perfil para formalizar"
           description="Tus datos aparecen en el contrato y el pagaré. Tu acuerdo te espera: no se pierde nada."
           action={<ButtonLink href={ROUTES.profile}>Completar mi perfil</ButtonLink>}

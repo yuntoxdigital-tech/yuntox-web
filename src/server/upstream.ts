@@ -41,13 +41,16 @@ export async function callUpstream(path: string, options: UpstreamRequest): Prom
   }
 }
 
+/** Anything else could be opened as a page of this site. */
+const relayedType = (type: string | null): string => (type?.includes('json') ? type : 'application/json');
+
 /** Copies status and body only: upstream headers such as Set-Cookie never reach the browser. */
 export async function relay(upstream: Response): Promise<Response> {
   if (upstream.status === 204) return new Response(null, { status: 204 });
   return new Response(await upstream.text(), {
     status: upstream.status,
     headers: {
-      'Content-Type': upstream.headers.get('content-type') ?? 'application/json',
+      'Content-Type': relayedType(upstream.headers.get('content-type')),
       'Cache-Control': 'no-store',
     },
   });

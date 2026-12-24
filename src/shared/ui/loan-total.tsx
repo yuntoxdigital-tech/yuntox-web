@@ -1,4 +1,4 @@
-import { describePayments, type LoanQuote } from '@/shared/domain/loan';
+import { describeSchedule, type LoanQuote } from '@/shared/domain/loan';
 import { formatMoney } from '@/shared/lib/money';
 
 export const LoanTotal = ({ quote }: { quote: LoanQuote }) => (
@@ -10,8 +10,6 @@ export const LoanTotal = ({ quote }: { quote: LoanQuote }) => (
     <p className="mt-3 text-sm leading-relaxed text-violet">
       Capital {formatMoney(quote.terms.principalCents)} + interés {formatMoney(quote.interestCents)}
     </p>
-    <p className="mt-1 text-sm font-semibold">
-      {describePayments(quote.terms)} de {formatMoney(quote.regularPaymentCents)}
-    </p>
+    <p className="mt-1 text-sm font-semibold">{describeSchedule(quote)}</p>
   </div>
 );

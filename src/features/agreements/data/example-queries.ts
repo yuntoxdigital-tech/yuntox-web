@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { AGREEMENTS_KEY } from './agreement-queries';
+import { AGREEMENTS_KEY } from './store-agreement';
 import { demoAgreements } from './agreement-repository';
 
 export function useExampleAgreements() {

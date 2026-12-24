@@ -16,7 +16,7 @@ export const AGREEMENT_STATUSES = [
   'declined',
   'cancelled',
 ] as const;
-export const PAYMENT_METHODS = ['card', 'spei', 'oxxo'] as const;
+const PAYMENT_METHODS = ['card', 'spei', 'oxxo'] as const;
 
 const status = z.enum(AGREEMENT_STATUSES);
 const safeguard = z.enum(SAFEGUARD_IDS);

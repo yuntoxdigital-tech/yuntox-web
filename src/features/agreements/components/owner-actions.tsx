@@ -59,7 +59,13 @@ export function OwnerActions({ agreement, onReuseTerms }: NextStepCardProps) {
           Cancelar acuerdo
         </Button>
       ) : null}
-      <ShareDialog agreement={agreement} isOpen={openDialog === 'share'} onClose={close} onShared={close} />
+      <ShareDialog
+        agreement={agreement}
+        action={action}
+        isOpen={openDialog === 'share'}
+        onClose={close}
+        onShared={close}
+      />
       <ConfirmDialog
         isOpen={openDialog === 'cancel'}
         title="¿Cancelar este acuerdo?"

@@ -1,4 +1,4 @@
-import { describeConditions, displayName, type LoanQuote } from '@/shared/domain/loan';
+import { describeConditions, describeSchedule, displayName, type LoanQuote } from '@/shared/domain/loan';
 import { formatMoney } from '@/shared/lib/money';
 import { downloadSchedulePdf } from '@/shared/lib/download-schedule-pdf';
 
@@ -11,7 +11,7 @@ export const downloadSimulationPdf = (quote: LoanQuote): Promise<void> =>
     title: displayName(quote.terms),
     details: [
       `Total a liquidar: ${formatMoney(quote.totalCents)} MXN`,
-      `Capital: ${formatMoney(quote.terms.principalCents)} · Interés: ${formatMoney(quote.interestCents)} · Cuota: ${formatMoney(quote.regularPaymentCents)}`,
+      `Capital: ${formatMoney(quote.terms.principalCents)} · Interés: ${formatMoney(quote.interestCents)} · ${describeSchedule(quote)}`,
       describeConditions(quote)
         .map(([label, value]) => `${label}: ${value}`)
         .join(' · '),

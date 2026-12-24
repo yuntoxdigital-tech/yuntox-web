@@ -28,18 +28,19 @@ Open <http://localhost:3000>.
 | Recovery code     | `482610`                   |
 
 Accounts created in the demo and changed passwords last until the page is reloaded. Profiles last until the tab is
-closed. Agreements stay in the browser's local storage.
+closed. Agreements stay in the browser's local storage. Signing out deletes all of it, after asking.
 
 ## Commands
 
-| Command           | What it does                                         |
-| ----------------- | ---------------------------------------------------- |
-| `pnpm dev`        | Development server                                   |
-| `pnpm check`      | Format, lint, types, unit tests and production build |
-| `pnpm test`       | Unit tests (Vitest)                                  |
-| `pnpm test:digid` | DIGID sandbox, with credentials in `.env`            |
-| `pnpm test:e2e`   | Browser tests (Playwright). Run `pnpm build` first   |
-| `pnpm format`     | Format every file                                    |
+| Command              | What it does                                                                             |
+| -------------------- | ---------------------------------------------------------------------------------------- |
+| `pnpm dev`           | Development server                                                                       |
+| `pnpm check`         | Format, lint, types, unit tests and production build                                     |
+| `pnpm test`          | Unit tests (Vitest)                                                                      |
+| `pnpm test:digid`    | DIGID sandbox, with credentials in `.env`                                                |
+| `pnpm test:e2e`      | Browser tests (Playwright). Run `pnpm build` first                                       |
+| `pnpm test:e2e:http` | Builds in `http` mode and tests it against a fake API. Run `pnpm build` again afterwards |
+| `pnpm format`        | Format every file                                                                        |
 
 The first browser run needs `pnpm exec playwright install chromium`.
 
@@ -57,15 +58,19 @@ The first browser run needs `pnpm exec playwright install chromium`.
 1. Set `NEXT_PUBLIC_API_MODE=http` and `API_BASE_URL`.
 2. Compare the paths in [`src/server/endpoints.ts`](src/server/endpoints.ts) with the OpenAPI contract. Only login and
    registration are confirmed; the rest are marked as assumptions.
-3. Adjust the `http-*` adapters in each feature's `data` folder. Screens and domain rules do not change.
+3. Adjust the `http-*` adapters in each feature's `data` folder. If the names differ from ours, add a response schema and
+   a mapper there, as `src/server/digid` does.
+4. Ask for a summary list with totals. Today `list()` brings every agreement whole, and the search, the counts, the
+   next payment and the notices are computed in the browser. With pages, the port and those screens have to change.
+5. Run `pnpm test:e2e:http`, which opens the screens against a fake API with the assumed contract.
 
 Payment, evidence, signatures and the other person's answer are simulated only in `demo` mode; `http` mode hides
 them until their providers are connected.
 
 ## Signing with DIGID
 
-Works in `demo` mode when the three `DIGID_*` variables point to DIGID's sandbox. Without them, the screen offers
-simulated signatures only. Production addresses are refused on purpose: real signatures need accounts, permissions per
+Works in `demo` mode, on `localhost` only, when the three `DIGID_*` variables point to DIGID's sandbox. Without them, the screen offers
+simulated signatures only. Published sites never use it, because the demo has no real accounts. Production addresses are refused on purpose: real signatures need accounts, permissions per
 person and a database, which belong to the YUNTOX API.
 
 | Our route                                   | DIGID service                                                              |

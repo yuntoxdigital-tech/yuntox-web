@@ -2,6 +2,7 @@
 
 import { IS_DEMO } from '@/shared/config/env';
 import { displayName, type Installment } from '@/shared/domain/loan';
+import { businessDate } from '@/shared/lib/dates';
 import { formatMoney } from '@/shared/lib/money';
 import { Card } from '@/shared/ui/card';
 import { InstallmentTable } from '@/shared/ui/installment-table';
@@ -9,15 +10,15 @@ import { LoanConditions } from '@/shared/ui/loan-conditions';
 import { LoanTotal } from '@/shared/ui/loan-total';
 import { PageHeader } from '@/shared/ui/page-header';
 import { ROLE_LABELS } from '../domain/labels';
-import { canOperate, isClosed, isOperational } from '../domain/rules';
+import { canOperate, currentStatus, isClosed, isOperational } from '../domain/rules';
 import type { Agreement } from '../domain/types';
 import { AgreementHistory } from './agreement-history';
 import { DemoResponseCard } from './demo-response-card';
 import { DocumentDownloads } from './document-downloads';
-import { FeeBreakdown } from './fee-breakdown';
 import { NextStepCard } from './next-step-card';
 import { PaymentTracker } from './payment-tracker';
 import { SafeguardList } from './safeguard-list';
+import { ServiceCostCard } from './service-cost-card';
 import { StatusBadge } from './status-badge';
 import { InstallmentStatus } from './installment-status';
 import { SafeguardStatus } from './safeguard-status';
@@ -41,7 +42,7 @@ export function AgreementDetail({ agreement, onReuseTerms }: AgreementDetailProp
             {formatMoney(quote.terms.principalCents)} MXN
           </>
         }
-        action={<StatusBadge status={status} />}
+        action={<StatusBadge status={currentStatus(agreement, businessDate())} />}
       />
       <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="space-y-6 lg:sticky lg:top-20 lg:order-last">
@@ -61,8 +62,8 @@ export function AgreementDetail({ agreement, onReuseTerms }: AgreementDetailProp
               quote={quote}
               {...(hasPayments
                 ? {
-                    renderStatus: ({ number }: Installment) => (
-                      <InstallmentStatus agreement={agreement} number={number} />
+                    renderStatus: (installment: Installment) => (
+                      <InstallmentStatus agreement={agreement} installment={installment} />
                     ),
                   }
                 : {})}
@@ -75,9 +76,7 @@ export function AgreementDetail({ agreement, onReuseTerms }: AgreementDetailProp
             />
           </Card>
           {hasPayments || isClosed(agreement) ? null : (
-            <Card title="Costo del servicio" description="Se paga solo si ambas partes deciden formalizar.">
-              <FeeBreakdown principalCents={quote.terms.principalCents} safeguards={safeguards} />
-            </Card>
+            <ServiceCostCard principalCents={quote.terms.principalCents} safeguards={safeguards} />
           )}
           {hasPayments ? (
             <Card title="Documentos" description="Vistas previas sin validez jurídica.">
