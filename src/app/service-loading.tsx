@@ -3,16 +3,17 @@
 import { useMutationState } from '@tanstack/react-query';
 import { LoadingOverlay } from '@/shared/ui/loading-overlay';
 
-/** Covers the screen during every operation. Its mutation says what is happening in `meta`. */
+/** Covers the screen while a service answers. Operations without `loadingMessage` call no service. */
 export function ServiceLoading() {
-  const operations = useMutationState({
+  const calls = useMutationState({
+    filters: { predicate: ({ options }) => Boolean(options.meta?.loadingMessage) },
     select: ({ state, options }) => ({
       isPending: state.status === 'pending',
-      message: options.meta?.loadingMessage ?? 'Procesando…',
+      message: options.meta?.loadingMessage ?? '',
     }),
   });
-  const pending = operations.find(({ isPending }) => isPending);
+  const pending = calls.find(({ isPending }) => isPending);
   // The last message stays while the overlay closes.
-  const { message = '' } = pending ?? operations.at(-1) ?? {};
+  const { message = '' } = pending ?? calls.at(-1) ?? {};
   return <LoadingOverlay isOpen={Boolean(pending)} message={message} />;
 }

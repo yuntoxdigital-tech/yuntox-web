@@ -37,10 +37,10 @@ test('covers the screen while signing in, removes it when that fails and confirm
   await submit.click();
   await expect(loader).toBeVisible();
   await expect(page).toHaveURL('/home');
-  await expect(page.getByText('Sesión iniciada. ¡Hola de nuevo!')).toBeVisible();
+  await expect(page.getByText('Sesión iniciada correctamente.')).toBeVisible();
   await page.reload();
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-  await expect(page.getByText('Sesión iniciada. ¡Hola de nuevo!')).toBeHidden();
+  await expect(page.getByText('Sesión iniciada correctamente.')).toBeHidden();
 });
 
 test('rejects wrong credentials and signs out', async ({ page }) => {
@@ -53,7 +53,7 @@ test('rejects wrong credentials and signs out', async ({ page }) => {
   await signIn(page);
   await page.getByRole('button', { name: 'Cerrar sesión' }).click();
   await page.getByRole('button', { name: 'Sí, cerrar sesión' }).click();
-  await expect(page.getByText('Sesión cerrada.')).toBeVisible();
+  await expect(page.getByText('Sesión cerrada correctamente.')).toBeVisible();
   await expect(page).toHaveURL('/');
   await page.goto('/home');
   await expect(page).toHaveURL(/\/login/);

@@ -13,13 +13,18 @@ export function useSignatureSync(
   session: SigningSession | null | undefined,
 ): void {
   const lastAttempt = useRef('');
-  const next = session?.signers.find(({ party, hasSigned }) => hasSigned && canSign(agreement, party))?.party;
+  const next = session?.signers.find(({ party, hasSigned }) => hasSigned && canSign(agreement, party));
+  const party = next?.party;
+  const name = next?.name;
 
   useEffect(() => {
     // One attempt per version: a failure is reported once instead of repeating forever.
-    const attempt = `${next}@${agreement.updatedAt}`;
-    if (!next || action.isPending || lastAttempt.current === attempt) return;
+    const attempt = `${party}@${agreement.updatedAt}`;
+    if (!party || action.isPending || lastAttempt.current === attempt) return;
     lastAttempt.current = attempt;
-    action.run({ type: 'sign', party: next }, { success: 'Firma registrada.', isAutomatic: true });
-  }, [next, agreement.updatedAt, action]);
+    action.run(
+      { type: 'sign', party },
+      { success: `DIGID confirmó la firma de ${name}.`, isAutomatic: true },
+    );
+  }, [party, name, agreement.updatedAt, action]);
 }

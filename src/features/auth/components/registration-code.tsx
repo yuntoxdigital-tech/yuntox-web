@@ -17,7 +17,7 @@ export function RegistrationCode() {
       demoCode={DEMO_REGISTRATION_CODE}
       onVerify={async (code) => {
         await authGateway.verifyRegistration(registration, code);
-        toastAfterNavigation('Cuenta creada.');
+        toastAfterNavigation('Cuenta creada correctamente.');
         window.location.assign(ROUTES.registerComplete);
       }}
       onResend={async () => update({ registration: await authGateway.resendRegistration(registration) })}
