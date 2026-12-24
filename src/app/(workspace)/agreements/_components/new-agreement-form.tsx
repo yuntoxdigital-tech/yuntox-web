@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { AGREEMENT_MESSAGES } from '@/features/agreements/components/agreement-messages';
 import { CounterpartyForm } from '@/features/agreements/components/counterparty-form';
+import { warnTotalChange } from '@/features/agreements/components/warn-total-change';
 import { useCreateAgreement } from '@/features/agreements/data/agreement-queries';
 import { DEFAULT_SAFEGUARDS } from '@/features/agreements/domain/safeguards';
 import { toCreatorRole } from '@/features/agreements/domain/rules';
@@ -45,7 +46,8 @@ export function NewAgreementForm({ today, initialRole, isQuick, hasSimulation }:
         safeguards: isQuick ? [...DEFAULT_SAFEGUARDS, 'promissoryNote'] : [...DEFAULT_SAFEGUARDS],
       },
       {
-        onSuccess: ({ folio }) => {
+        onSuccess: ({ folio, quote: saved }) => {
+          warnTotalChange(quote, saved);
           clearLoanDraft();
           router.push(ROUTES.protection(folio));
         },

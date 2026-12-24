@@ -22,9 +22,6 @@ async function logIn(page: Page, password = 'Correcta1!'): Promise<void> {
 async function createDraft(page: Page): Promise<void> {
   await page.goto('/agreements/new');
   await press(page, 'Calcular');
-  const loader = page.getByRole('dialog', { name: 'Calculando tu préstamo…' });
-  await expect(loader).toBeVisible();
-  await expect(loader).toBeHidden();
   await page.getByLabel('Nombre de quien recibirá el préstamo').fill('Daniela García');
   await press(page, 'Continuar a respaldos');
   await press(page, 'Continuar a la revisión');
@@ -50,9 +47,18 @@ test('signs in, creates and sends an agreement without demo steps', async ({ pag
   const creation = api.calls.find(({ method, path }) => method === 'POST' && path === '/agreements');
   expect(creation?.body).toHaveProperty('terms');
   expect(creation?.body).not.toHaveProperty('quote');
+  await expect(page.getByText('El acuerdo se guardó con un total')).toBeHidden();
   await page.goto('/agreements/YTX-1/formalize');
   await expect(page.getByRole('heading', { name: 'No encontramos esta página' })).toBeVisible();
   expect(consoleErrors).toEqual([]);
+});
+
+test('warns when the API saves a different total', async ({ page }) => {
+  api.extraCents = 100;
+  await logIn(page);
+  await expect(page.getByText('0 acuerdos activos')).toBeVisible();
+  await createDraft(page);
+  await expect(page.getByText(/El acuerdo se guardó con un total de .+, distinto de los/)).toBeVisible();
 });
 
 test('says that the password is wrong', async ({ page }) => {

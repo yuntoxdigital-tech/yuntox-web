@@ -1,18 +1,19 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useRef } from 'react';
 import { FormProvider, useForm, useWatch } from 'react-hook-form';
-import { IS_DEMO } from '@/shared/config/env';
-import { LIMIT_LABELS, LOAN_ISSUE_MESSAGES, type LoanQuote, type LoanTerms } from '@/shared/domain/loan';
-import { describeError } from '@/shared/http/app-error';
+import {
+  calculateQuote,
+  LIMIT_LABELS,
+  LOAN_ISSUE_MESSAGES,
+  type LoanQuote,
+  type LoanTerms,
+} from '@/shared/domain/loan';
 import { Button } from '@/shared/ui/button';
 import { Card } from '@/shared/ui/card';
 import { ChoiceGroup } from '@/shared/ui/choice-group';
-import { LoadingOverlay } from '@/shared/ui/loading-overlay';
 import { TextField } from '@/shared/ui/text-field';
 import { Notice } from '@/shared/ui/notice';
-import { calculateLoan } from '../data/loan-calculator';
 import { loanFormSchema } from '../domain/loan-form-schema';
 import { calculatorTypeFor, type CalculatorType, type LoanFormValues } from '../domain/loan-form-values';
 import { InterestFields } from './interest-fields';
@@ -35,33 +36,23 @@ export function LoanForm({ initialValues, onQuote }: LoanFormProps) {
     defaultValues: initialValues,
   });
   const { register, control, handleSubmit, setError, setValue, formState } = form;
-  const { errors, isSubmitting } = formState;
+  const { errors } = formState;
 
   const method = useWatch({ control, name: 'method' });
-  // Counts edits, so an answer that arrives after a new edit is ignored.
-  const edition = useRef(0);
 
-  const discardQuote = () => {
-    edition.current += 1;
-    onQuote(null);
-  };
-
-  const calculate = async (terms: LoanTerms) => {
-    const requested = edition.current;
-    try {
-      const quote = await calculateLoan(terms);
-      if (requested === edition.current) onQuote(quote);
-    } catch (error) {
-      if (requested === edition.current)
-        setError('root', { message: describeError(error, LOAN_ISSUE_MESSAGES) });
-    }
+  const calculate = (terms: LoanTerms) => {
+    const quote = calculateQuote(terms);
+    if (quote.ok) onQuote(quote.value);
+    else setError('root', { message: LOAN_ISSUE_MESSAGES[quote.error] });
   };
 
   return (
     <FormProvider {...form}>
-      <form noValidate onSubmit={(event) => void handleSubmit(calculate)(event)} onChange={discardQuote}>
-        {/* The demo calculates in the browser, at once. */}
-        <LoadingOverlay isOpen={!IS_DEMO && isSubmitting} message="Calculando tu préstamo…" />
+      <form
+        noValidate
+        onSubmit={(event) => void handleSubmit(calculate)(event)}
+        onChange={() => onQuote(null)}
+      >
         <Card title="Configura tu préstamo">
           <div className="space-y-6">
             <ChoiceGroup
@@ -88,7 +79,7 @@ export function LoanForm({ initialValues, onQuote }: LoanFormProps) {
             <ScheduleFields />
             <InterestFields />
             {errors.root ? <Notice tone="error">{errors.root.message}</Notice> : null}
-            <Button type="submit" fullWidth isLoading={isSubmitting}>
+            <Button type="submit" fullWidth>
               Calcular
             </Button>
           </div>
