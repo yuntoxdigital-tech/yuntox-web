@@ -142,6 +142,9 @@ test('the guarantor signs the same document', async ({ page }) => {
   await page.getByRole('button', { name: 'Preparar firma con DIGID' }).click();
   await expect(page.getByRole('dialog', { name: 'Creando el documento en DIGID…' })).toBeVisible();
   await expect(page.getByText('DIGID creó el documento. Ya se puede firmar.')).toBeVisible();
+  // The toast waits for the loader, and the focus goes to the step instead of getting lost.
+  await expect(page.locator('dialog[open]')).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: '3. Firmas' })).toBeFocused();
   await expect(page.getByRole('link', { name: /Firmar como Persona/ })).toHaveCount(3);
   signedCount = 1;
   await expect(page.getByText('DIGID confirmó la firma de Persona A.')).toBeVisible({ timeout: 8_000 });
@@ -159,13 +162,46 @@ test('a DIGID failure is explained and keeps what was typed', async ({ page }) =
     page.getByText('El servicio de DIGID no está disponible. Inténtalo de nuevo en unos minutos.'),
   ).toBeVisible();
   await expect(page.getByLabel('Correo').first()).toHaveValue('persona0@example.com');
+  const failure = page.getByRole('listitem').filter({ hasText: 'No se pudo completar' });
+  await failure.getByRole('button', { name: 'Cerrar aviso' }).click();
+  await expect(failure).toHaveCount(0);
 
   isDown = false;
   await page.getByRole('button', { name: 'Preparar firma con DIGID' }).click();
   await page.getByRole('button', { name: 'Cancelar esta firma' }).click();
+  isDown = true;
+  await page.getByRole('button', { name: 'Sí, cancelar' }).click();
+  // The toast must not stay behind the dialog, where nobody could close it.
+  await failure.getByRole('button', { name: 'Cerrar aviso' }).click();
+  await expect(failure).toHaveCount(0);
+
+  isDown = false;
+  await page.getByRole('button', { name: 'Cancelar esta firma' }).click();
   await page.getByRole('button', { name: 'Sí, cancelar' }).click();
   await expect(page.getByText('DIGID confirmó la cancelación del documento.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Preparar firma con DIGID' })).toBeVisible();
+});
+
+test('the notice of an ended session is readable on small screens and with large text', async ({ page }) => {
+  await openSignatures(page);
+  await fillSigners(page);
+  await page.route('**/api/signing', (route) =>
+    route.fulfill({ status: 401, contentType: 'application/json', body: '{}' }),
+  );
+  await page.getByRole('button', { name: 'Preparar firma con DIGID' }).click();
+  const notice = page.getByRole('listitem').filter({ hasText: 'Tu sesión terminó' });
+  await expect(notice.getByRole('button', { name: 'Iniciar sesión' })).toBeVisible();
+  // The button used to share the line and left the message 71px, or none at all with large text.
+  const message = notice.getByText('Tu sesión terminó');
+  for (const { width, rootSize } of [
+    { width: 320, rootSize: '100%' },
+    { width: 390, rootSize: '200%' },
+  ]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.addStyleTag({ content: `html { font-size: ${rootSize} }` });
+    await expectNoHorizontalScroll(page);
+    expect((await message.boundingBox())?.width).toBeGreaterThan(110);
+  }
 });
 
 test('a document that ends elsewhere is explained before preparing another', async ({ page }) => {

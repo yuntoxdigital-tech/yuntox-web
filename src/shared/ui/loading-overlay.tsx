@@ -35,9 +35,16 @@ export function LoadingOverlay({ isOpen, message }: LoadingOverlayProps) {
     return () => window.removeEventListener('pageshow', reloadIfRestored);
   }, [isOpen]);
 
+  // A screen can leave while it loads. Closing tells whoever waits in `afterLoading`.
+  useEffect(() => {
+    const dialog = ref.current;
+    return () => dialog?.close();
+  }, []);
+
   return (
     <dialog
       ref={ref}
+      data-loader
       aria-label={message}
       onCancel={(event) => event.preventDefault()}
       className="h-dvh max-h-none w-screen max-w-none place-items-center bg-white/85 backdrop-blur-xs outline-none backdrop:bg-transparent open:grid"
