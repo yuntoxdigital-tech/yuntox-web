@@ -69,8 +69,9 @@ them until their providers are connected.
 
 ## Signing with DIGID
 
-Works in `demo` mode, on `localhost` only, when the three `DIGID_*` variables point to DIGID's sandbox. Without them, the screen offers
-simulated signatures only. Published sites never use it, because the demo has no real accounts. Production addresses are refused on purpose: real signatures need accounts, permissions per
+Works in `demo` mode, on any domain, when the three `DIGID_*` variables point to DIGID's sandbox. Without them, the screen offers
+simulated signatures only. On a published demo
+anybody who opens the site can prepare test documents, because it has no real accounts. Production addresses are refused on purpose: real signatures need accounts, permissions per
 person and a database, which belong to the YUNTOX API.
 
 | Our route                                   | DIGID service                                                              |

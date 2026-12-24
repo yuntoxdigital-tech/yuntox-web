@@ -11,7 +11,7 @@ export async function handleSigning(
   request: Request,
   operation: (service: SigningService) => Promise<Response>,
 ): Promise<Response> {
-  const config = readSigningConfig(request.headers.get('host'));
+  const config = readSigningConfig();
   if (!config) return problem(404, 'signing-off');
   if (request.method !== 'GET') {
     if (!isSameOrigin(request)) return problem(403, 'cross-origin-request');
