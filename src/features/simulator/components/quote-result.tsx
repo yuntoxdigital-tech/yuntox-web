@@ -2,7 +2,7 @@
 
 import { Download } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
-import { toast } from 'sonner';
+import { notify } from '@/shared/ui/notify';
 import { displayName, type LoanQuote } from '@/shared/domain/loan';
 import { Button } from '@/shared/ui/button';
 import { Card } from '@/shared/ui/card';
@@ -20,7 +20,7 @@ export function QuoteResult({ quote, children }: { quote: LoanQuote | null; chil
     try {
       await downloadSimulationPdf(quote);
     } catch {
-      toast.error('No se pudo exportar el PDF. Inténtalo de nuevo.');
+      notify('error', 'No se pudo exportar el PDF. Inténtalo de nuevo.');
     } finally {
       setIsExporting(false);
     }

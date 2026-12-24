@@ -2,7 +2,7 @@
 
 import { Download } from 'lucide-react';
 import { useState } from 'react';
-import { toast } from 'sonner';
+import { notify } from '@/shared/ui/notify';
 import { Button } from '@/shared/ui/button';
 import { downloadAgreementPdf, type AgreementDocument } from '../data/agreement-pdf';
 import { signableDocuments } from '../domain/rules';
@@ -26,7 +26,7 @@ export function DocumentDownloads({ agreement }: { agreement: Agreement }) {
     try {
       await downloadAgreementPdf(agreement, document);
     } catch {
-      toast.error('No se pudo preparar el PDF. Inténtalo de nuevo.');
+      notify('error', 'No se pudo preparar el PDF. Inténtalo de nuevo.');
     } finally {
       setExportingId(null);
     }

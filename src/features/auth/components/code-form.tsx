@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState, type FormEvent } from 'react';
-import { toast } from 'sonner';
+import { notify } from '@/shared/ui/notify';
 import { IS_DEMO } from '@/shared/config/env';
 import { maskPhone, onlyDigits } from '@/shared/lib/phone';
 import { Button } from '@/shared/ui/button';
@@ -9,7 +9,7 @@ import { LoadingOverlay } from '@/shared/ui/loading-overlay';
 import { Notice } from '@/shared/ui/notice';
 import { TextField } from '@/shared/ui/text-field';
 import { AuthHeading } from './auth-heading';
-import { describeAuthError } from './auth-messages';
+import { reportAuthError } from './auth-messages';
 
 const CODE_LENGTH = 6;
 const RESEND_DELAY_SECONDS = 30;
@@ -44,7 +44,7 @@ export function CodeForm({ phone, demoCode, onVerify, onResend }: CodeFormProps)
       // A verified code opens another page, so it stays pending until then.
       if (action === 'resend') setPendingAction(null);
     } catch (cause) {
-      setFailure(describeAuthError(cause));
+      setFailure(reportAuthError(cause));
       setPendingAction(null);
     }
   };
@@ -60,7 +60,7 @@ export function CodeForm({ phone, demoCode, onVerify, onResend }: CodeFormProps)
       await onResend();
       setCode('');
       setSecondsLeft(RESEND_DELAY_SECONDS);
-      toast.success('Código nuevo solicitado.');
+      notify('success', 'Código nuevo solicitado.');
     });
 
   return (

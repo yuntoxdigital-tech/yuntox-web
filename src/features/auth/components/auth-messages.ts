@@ -1,4 +1,6 @@
 import { describeError } from '@/shared/http/app-error';
+import { notify } from '@/shared/ui/notify';
+import { toneOf } from '@/shared/ui/notify-error';
 
 const AUTH_MESSAGES: Record<string, string> = {
   'invalid-credentials': 'El número o la contraseña no coinciden.',
@@ -7,4 +9,9 @@ const AUTH_MESSAGES: Record<string, string> = {
   'code-expired': 'El código venció. Solicita uno nuevo.',
 };
 
-export const describeAuthError = (error: unknown): string => describeError(error, AUTH_MESSAGES);
+/** Shows the toast and returns the same message, which the form keeps next to the fields. */
+export function reportAuthError(error: unknown): string {
+  const message = describeError(error, AUTH_MESSAGES);
+  notify(toneOf(error), message);
+  return message;
+}

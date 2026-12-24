@@ -40,7 +40,7 @@ export function LoadingOverlay({ isOpen, message }: LoadingOverlayProps) {
       ref={ref}
       aria-label={message}
       onCancel={(event) => event.preventDefault()}
-      className="h-dvh max-h-none w-screen max-w-none place-items-center bg-white outline-none open:grid"
+      className="h-dvh max-h-none w-screen max-w-none place-items-center bg-white/85 backdrop-blur-xs outline-none backdrop:bg-transparent open:grid"
     >
       <BrandLoader message={message} />
     </dialog>

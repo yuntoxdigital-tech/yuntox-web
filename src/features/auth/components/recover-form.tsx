@@ -11,7 +11,7 @@ import { Notice } from '@/shared/ui/notice';
 import { authGateway } from '../data/auth-gateway';
 import { recoverySchema } from '../domain/schemas';
 import { useAuthFlow } from './auth-flow';
-import { describeAuthError } from './auth-messages';
+import { reportAuthError } from './auth-messages';
 import { PhoneField } from './phone-field';
 
 export function RecoverForm() {
@@ -28,7 +28,7 @@ export function RecoverForm() {
       update({ recovery: await authGateway.startRecovery(phone) });
       router.push(ROUTES.recoverCode);
     } catch (error) {
-      setError('root', { message: describeAuthError(error) });
+      setError('root', { message: reportAuthError(error) });
     }
   });
 

@@ -48,7 +48,8 @@ test('rejects wrong credentials and signs out', async ({ page }) => {
   await page.getByLabel('Número de celular').fill('5500000000');
   await page.getByLabel('Contraseña', { exact: true }).fill('incorrecta');
   await page.getByRole('button', { name: 'Iniciar sesión' }).click();
-  await expect(page.getByText('El número o la contraseña no coinciden.')).toBeVisible();
+  // Next to the fields and in a toast.
+  await expect(page.getByText('El número o la contraseña no coinciden.')).toHaveCount(2);
 
   await signIn(page);
   await page.getByRole('button', { name: 'Cerrar sesión' }).click();
@@ -66,7 +67,8 @@ test('creates an account and completes the profile', async ({ page }) => {
   const code = page.getByLabel('Código de verificación');
   await code.fill('000000');
   await page.getByRole('button', { name: 'Verificar' }).click();
-  await expect(page.getByText('El código no es correcto')).toBeVisible();
+  // Next to the fields and in a toast.
+  await expect(page.getByText('El código no es correcto')).toHaveCount(2);
   await code.fill('842915');
   await page.getByRole('button', { name: 'Verificar' }).click();
   await expect(page.getByRole('link', { name: 'Completar mi perfil' })).toBeVisible();

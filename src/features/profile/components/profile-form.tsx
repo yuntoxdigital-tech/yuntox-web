@@ -3,7 +3,7 @@
 import { notifyError } from '@/shared/ui/notify-error';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
-import { toast } from 'sonner';
+import { notify } from '@/shared/ui/notify';
 import { IS_DEMO } from '@/shared/config/env';
 import { formatPhone } from '@/shared/lib/phone';
 import { Button } from '@/shared/ui/button';
@@ -40,7 +40,7 @@ export function ProfileForm({ phone, profile }: ProfileFormProps) {
     saveProfile.mutate(
       { ...draft, isComplete },
       {
-        onSuccess: () => toast.success(isComplete ? 'Perfil completo.' : 'Borrador guardado.'),
+        onSuccess: () => notify('success', isComplete ? 'Perfil completo.' : 'Borrador guardado.'),
         onError: (error) => notifyError(error),
       },
     );
