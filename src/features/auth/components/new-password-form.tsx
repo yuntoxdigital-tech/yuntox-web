@@ -3,7 +3,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
 import { useForm, useWatch } from 'react-hook-form';
-import { toast } from 'sonner';
+import { notify } from '@/shared/ui/notify';
 import { ROUTES } from '@/shared/config/routes';
 import { Button } from '@/shared/ui/button';
 import { PasswordField } from '@/shared/ui/password-field';
@@ -13,7 +13,7 @@ import { authGateway } from '../data/auth-gateway';
 import { newPasswordSchema } from '../domain/schemas';
 import { useAuthFlow } from './auth-flow';
 import { AuthHeading } from './auth-heading';
-import { describeAuthError } from './auth-messages';
+import { reportAuthError } from './auth-messages';
 import { MissingStep } from './missing-step';
 import { PasswordChecklist } from './password-checklist';
 
@@ -31,10 +31,10 @@ export function NewPasswordForm() {
   const save = handleSubmit(async ({ password }) => {
     try {
       await authGateway.resetPassword(grant, password);
-      toast.success('Contraseña actualizada. Inicia sesión.');
+      notify('success', 'Contraseña actualizada. Inicia sesión.');
       router.replace(ROUTES.login);
     } catch (error) {
-      setError('root', { message: describeAuthError(error) });
+      setError('root', { message: reportAuthError(error) });
     }
   });
 

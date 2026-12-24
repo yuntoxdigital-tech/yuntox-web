@@ -3,7 +3,7 @@
 import { IS_DEMO } from '@/shared/config/env';
 import { AppError } from '@/shared/http/app-error';
 import { notifyError } from '@/shared/ui/notify-error';
-import { toast } from 'sonner';
+import { notify } from '@/shared/ui/notify';
 import { useAgreementCommand } from '../data/agreement-queries';
 import type { AgreementCommand } from '../domain/lifecycle';
 import { describeEvent } from '../domain/labels';
@@ -35,7 +35,7 @@ export function useAgreementAction(agreement: Agreement) {
     }
     const event = IS_DEMO ? undefined : updated.events.at(-1);
     const message = success ?? (event && `${describeEvent(event)}.`);
-    if (message) toast.success(message);
+    if (message) notify('success', message);
     if (next.type === 'changeTerms') warnTotalChange(next.terms.quote, updated.quote);
     onDone?.();
   };

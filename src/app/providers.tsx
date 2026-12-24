@@ -2,7 +2,7 @@
 
 import { MutationCache, QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
-import { toast } from 'sonner';
+import { notify } from '@/shared/ui/notify';
 import { AppError } from '@/shared/http/app-error';
 import { ServiceLoading } from './service-loading';
 import { Toasts } from './toasts';
@@ -15,7 +15,7 @@ const createQueryClient = () =>
   new QueryClient({
     mutationCache: new MutationCache({
       onSuccess: (_data, _variables, _result, { meta }) => {
-        if (meta?.successMessage) toast.success(meta.successMessage);
+        if (meta?.successMessage) notify('success', meta.successMessage);
       },
     }),
     defaultOptions: {

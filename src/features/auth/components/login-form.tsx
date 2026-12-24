@@ -13,7 +13,7 @@ import { TextLink } from '@/shared/ui/text-link';
 import { authGateway } from '../data/auth-gateway';
 import { DEMO_ACCOUNT } from '../data/demo-auth-gateway';
 import { signInSchema } from '../domain/schemas';
-import { describeAuthError } from './auth-messages';
+import { reportAuthError } from './auth-messages';
 import { PhoneField } from './phone-field';
 
 export function LoginForm({ destination }: { destination: string }) {
@@ -33,7 +33,7 @@ export function LoginForm({ destination }: { destination: string }) {
       toastAfterNavigation('Sesión iniciada correctamente.');
       window.location.assign(destination);
     } catch (error) {
-      setError('root', { message: describeAuthError(error) });
+      setError('root', { message: reportAuthError(error) });
     }
   });
 

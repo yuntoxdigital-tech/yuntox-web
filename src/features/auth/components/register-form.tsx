@@ -15,7 +15,7 @@ import { authGateway } from '../data/auth-gateway';
 import { DEMO_NEW_ACCOUNT } from '../data/demo-auth-gateway';
 import { registrationSchema } from '../domain/schemas';
 import { useAuthFlow } from './auth-flow';
-import { describeAuthError } from './auth-messages';
+import { reportAuthError } from './auth-messages';
 import { PasswordChecklist } from './password-checklist';
 import { PhoneField } from './phone-field';
 
@@ -35,7 +35,7 @@ export function RegisterForm() {
       update({ registration: await authGateway.startRegistration({ phone, password: chosenPassword }) });
       router.push(ROUTES.registerCode);
     } catch (error) {
-      setError('root', { message: describeAuthError(error) });
+      setError('root', { message: reportAuthError(error) });
     }
   });
 

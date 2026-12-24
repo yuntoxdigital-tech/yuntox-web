@@ -33,6 +33,39 @@
     }
   }
 
+  --animate-loader-orbit: loader-orbit 3.2s linear infinite;
+  --animate-loader-meet-left: loader-meet-left 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  --animate-loader-meet-right: loader-meet-right 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  @keyframes loader-orbit {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @keyframes loader-meet-left {
+    0%,
+    100% {
+      opacity: 0.5;
+      transform: translateX(-5px);
+    }
+    35%,
+    70% {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes loader-meet-right {
+    0%,
+    100% {
+      opacity: 0.5;
+      transform: translateX(5px);
+    }
+    35%,
+    70% {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
   --radius-control: 0.75rem;
   --radius-card: 1.25rem;
   --shadow-card: 0 1px 2px rgb(16 11 104 / 0.04), 0 8px 24px -12px rgb(16 11 104 / 0.12);
@@ -94,14 +127,4 @@
       transition-duration: 0.01ms !important;
     }
   }
-}
-
-/* Sonner's own green and red do not reach the contrast of WCAG AA. */
-html [data-sonner-toaster][data-sonner-theme='light'] {
-  --success-bg: var(--color-success-soft);
-  --success-border: var(--color-success-soft);
-  --success-text: var(--color-success);
-  --error-bg: var(--color-danger-soft);
-  --error-border: var(--color-danger-soft);
-  --error-text: var(--color-danger);
 }

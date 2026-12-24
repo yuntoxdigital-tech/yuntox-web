@@ -95,7 +95,7 @@ Know before going to production:
 ## Errors and empty screens
 
 Every adapter fails with an `AppError`, and `describeError` turns it into text for people. `QueryState` covers loading
-and failed reads, `notifyError` reports failed operations, `EmptyState` covers lists without content, and the
+and failed reads, `notify` shows every toast (success, warning or error), `notifyError` reports failed operations, `EmptyState` covers lists without content, and the
 `error.tsx` files catch what nobody expected.
 
 `ServiceLoading` covers the whole screen while a service answers: DIGID, or the YUNTOX API in `http` mode. Its `meta` holds the text (`loadingMessage`) and the toast shown

@@ -1,6 +1,6 @@
 'use client';
 
-import { toast } from 'sonner';
+import { notify } from '@/shared/ui/notify';
 import type { SessionSigner } from '@/shared/domain/signing';
 import { Badge } from '@/shared/ui/badge';
 import { Button } from '@/shared/ui/button';
@@ -20,7 +20,7 @@ export function SignerItem({ reference, signer }: { reference: string; signer: S
   const invite = useInviteSigner(reference);
   const sendInvitation = () =>
     invite.mutate(party, {
-      onSuccess: () => toast.success(`DIGID aceptó la solicitud de correo para ${name}.`),
+      onSuccess: () => notify('success', `DIGID aceptó la solicitud de correo para ${name}.`),
       onError: (error) => notifyError(error, INVITATION_MESSAGES),
     });
 

@@ -1,7 +1,7 @@
 'use client';
 
 import { Copy, Send } from 'lucide-react';
-import { toast } from 'sonner';
+import { notify } from '@/shared/ui/notify';
 import { IS_DEMO, SITE_URL } from '@/shared/config/env';
 import { displayName } from '@/shared/domain/loan';
 import { formatMoney } from '@/shared/lib/money';
@@ -36,9 +36,9 @@ export function ShareDialog({ agreement, action, isOpen, onClose, onShared }: Sh
   const copyLink = async () => {
     try {
       await navigator.clipboard.writeText(demoLink(agreement.folio));
-      toast.success('Enlace de demostración copiado.');
+      notify('success', 'Enlace de demostración copiado.');
     } catch {
-      toast.error('El navegador no permitió copiar el enlace.');
+      notify('error', 'El navegador no permitió copiar el enlace.');
     }
   };
   const share = () => {
