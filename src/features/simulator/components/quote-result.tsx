@@ -7,6 +7,7 @@ import { displayName, type LoanQuote } from '@/shared/domain/loan';
 import { Button } from '@/shared/ui/button';
 import { Card } from '@/shared/ui/card';
 import { InstallmentTable } from '@/shared/ui/installment-table';
+import { LoadingOverlay } from '@/shared/ui/loading-overlay';
 import { LoanConditions } from '@/shared/ui/loan-conditions';
 import { downloadSimulationPdf } from '../data/simulation-pdf';
 import { EmptyResult } from './empty-result';
@@ -19,6 +20,7 @@ export function QuoteResult({ quote, children }: { quote: LoanQuote | null; chil
     setIsExporting(true);
     try {
       await downloadSimulationPdf(quote);
+      toast.success('PDF descargado.');
     } catch {
       toast.error('No se pudo exportar el PDF. Inténtalo de nuevo.');
     } finally {
@@ -29,6 +31,7 @@ export function QuoteResult({ quote, children }: { quote: LoanQuote | null; chil
   return (
     <div className="space-y-6">
       {children}
+      <LoadingOverlay isOpen={isExporting} message="Preparando tu PDF…" />
       <Card title={displayName(quote.terms)}>
         <LoanConditions quote={quote} />
         <div className="mt-5">

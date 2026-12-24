@@ -27,6 +27,10 @@ export const useSigningSession = (folio: string) =>
 export function usePrepareSigning(folio: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: {
+      loadingMessage: 'Preparando tu documento con DIGID…',
+      successMessage: 'Documento listo para firmar.',
+    },
     mutationFn: (request: SigningRequest) =>
       navigator.locks.request(`yuntox-signing-${folio}`, () => prepareOnce(folio, request)),
     onSuccess: (session) => queryClient.setQueryData(sessionKey(folio), session),
@@ -51,6 +55,7 @@ export function useForgetSigning(folio: string) {
 export function useCancelSigning(folio: string) {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { loadingMessage: 'Cancelando el documento…', successMessage: 'Firma cancelada.' },
     mutationFn: async (reference: string) => {
       await signingClient.cancel(reference);
       referenceStore.remove(folio);
@@ -62,7 +67,16 @@ export function useCancelSigning(folio: string) {
 }
 
 export const useInviteSigner = (reference: string) =>
-  useMutation({ mutationFn: (party: SigningParty) => signingClient.invite(reference, party) });
+  useMutation({
+    meta: { loadingMessage: 'Enviando invitación…' },
+    mutationFn: (party: SigningParty) => signingClient.invite(reference, party),
+  });
 
 export const useSignedPackage = (reference: string) =>
-  useMutation({ mutationFn: () => signingClient.download(reference) });
+  useMutation({
+    meta: {
+      loadingMessage: 'Descargando documentos firmados…',
+      successMessage: 'Documento firmado descargado.',
+    },
+    mutationFn: () => signingClient.download(reference),
+  });

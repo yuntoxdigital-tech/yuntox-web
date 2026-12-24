@@ -19,6 +19,30 @@ test('never leaves the site after signing in', async ({ page }) => {
   }
 });
 
+test('covers the screen while signing in, removes it when that fails and confirms when it works', async ({
+  page,
+}) => {
+  await page.goto('/login');
+  const loader = page.getByRole('dialog', { name: 'Iniciando sesión…' });
+  const submit = page.getByRole('button', { name: 'Iniciar sesión' });
+  await page.getByRole('button', { name: 'Usar cuenta de prueba' }).click();
+  await page.getByRole('textbox', { name: 'Contraseña' }).fill('Equivocada1!');
+  await submit.click();
+  await expect(loader).toBeVisible();
+  expect(await loader.boundingBox()).toEqual({ x: 0, y: 0, ...page.viewportSize() });
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('main').getByRole('alert')).toBeVisible();
+  await expect(loader).toBeHidden();
+  await page.getByRole('button', { name: 'Usar cuenta de prueba' }).click();
+  await submit.click();
+  await expect(loader).toBeVisible();
+  await expect(page).toHaveURL('/home');
+  await expect(page.getByText('Sesión iniciada. ¡Hola de nuevo!')).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(page.getByText('Sesión iniciada. ¡Hola de nuevo!')).toBeHidden();
+});
+
 test('rejects wrong credentials and signs out', async ({ page }) => {
   await page.goto('/login');
   await page.getByLabel('Número de celular').fill('5500000000');
@@ -29,6 +53,7 @@ test('rejects wrong credentials and signs out', async ({ page }) => {
   await signIn(page);
   await page.getByRole('button', { name: 'Cerrar sesión' }).click();
   await page.getByRole('button', { name: 'Sí, cerrar sesión' }).click();
+  await expect(page.getByText('Sesión cerrada.')).toBeVisible();
   await expect(page).toHaveURL('/');
   await page.goto('/home');
   await expect(page).toHaveURL(/\/login/);

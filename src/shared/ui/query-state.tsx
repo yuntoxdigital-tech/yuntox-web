@@ -8,7 +8,7 @@ import { AppError, describeError } from '@/shared/http/app-error';
 import { Button } from './button';
 import { ButtonLink } from './button-link';
 import { Notice } from './notice';
-import { Spinner } from './spinner';
+import { PageLoader } from './page-loader';
 
 interface QueryStateProps<Data> {
   query: UseQueryResult<Data>;
@@ -22,7 +22,8 @@ interface QueryStateProps<Data> {
  */
 export function QueryState<Data>({ query, messages, children }: QueryStateProps<Data>) {
   const pathname = usePathname();
-  if (query.isPending) return <Spinner />;
+  // Also while trying again after an error.
+  if (query.isPending || (query.isLoadingError && query.isFetching)) return <PageLoader />;
   if (!query.isLoadingError) return children(query.data);
 
   const isSignedOut = query.error instanceof AppError && query.error.kind === 'unauthorized';
@@ -32,7 +33,7 @@ export function QueryState<Data>({ query, messages, children }: QueryStateProps<
       {isSignedOut ? (
         <ButtonLink href={loginPath(pathname)}>Iniciar sesión</ButtonLink>
       ) : (
-        <Button variant="secondary" isLoading={query.isFetching} onClick={() => void query.refetch()}>
+        <Button variant="secondary" onClick={() => void query.refetch()}>
           Reintentar
         </Button>
       )}

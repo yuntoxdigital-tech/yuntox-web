@@ -6,6 +6,7 @@ import { useForm } from 'react-hook-form';
 import { ROUTES } from '@/shared/config/routes';
 import { Button } from '@/shared/ui/button';
 import { ButtonLink } from '@/shared/ui/button-link';
+import { LoadingOverlay } from '@/shared/ui/loading-overlay';
 import { Notice } from '@/shared/ui/notice';
 import { authGateway } from '../data/auth-gateway';
 import { recoverySchema } from '../domain/schemas';
@@ -33,6 +34,7 @@ export function RecoverForm() {
 
   return (
     <form noValidate onSubmit={start} className="space-y-5">
+      <LoadingOverlay isOpen={isSubmitting} message="Enviando código…" />
       {errors.root ? <Notice tone="error">{errors.root.message}</Notice> : null}
       <PhoneField {...register('phone')} error={errors.phone?.message} />
       <Button type="submit" fullWidth isLoading={isSubmitting}>

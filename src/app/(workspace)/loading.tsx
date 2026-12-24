@@ -1,5 +1,5 @@
-import { Spinner } from '@/shared/ui/spinner';
+import { PageLoader } from '@/shared/ui/page-loader';
 
-const Loading = () => <Spinner />;
+const Loading = () => <PageLoader />;
 
 export default Loading;

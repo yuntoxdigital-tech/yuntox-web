@@ -5,10 +5,12 @@ import { notifyError } from '@/shared/ui/notify-error';
 import { toast } from 'sonner';
 import { useAgreementCommand } from '../data/agreement-queries';
 import type { AgreementCommand } from '../domain/lifecycle';
+import { describeEvent } from '../domain/labels';
 import type { Agreement } from '../domain/types';
 import { AGREEMENT_MESSAGES } from './agreement-messages';
 
 interface ActionOptions {
+  /** Replaces the usual message of the command. */
   success?: string;
   onDone?: () => void;
   /** Nobody pressed a button: if the agreement changed meanwhile, showing it again is enough. */
@@ -21,14 +23,17 @@ export function useAgreementAction(agreement: Agreement) {
 
   // Awaited here because callbacks passed to `mutate` are dropped when the screen changes meanwhile.
   const execute = async (next: AgreementCommand, { success, onDone, isAutomatic }: ActionOptions) => {
+    let updated: Agreement;
     try {
-      await command.mutateAsync(next);
+      updated = await command.mutateAsync(next);
     } catch (error) {
       const isOutdated = error instanceof AppError && error.code === 'stale-version';
       if (!(isAutomatic && isOutdated)) notifyError(error, AGREEMENT_MESSAGES);
       return;
     }
-    if (success) toast.success(success);
+    const event = updated.events.at(-1);
+    const message = success ?? (event && `${describeEvent(event)}.`);
+    if (message) toast.success(message);
     onDone?.();
   };
 
