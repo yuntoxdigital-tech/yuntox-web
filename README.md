@@ -98,6 +98,9 @@ Every adapter fails with an `AppError`, and `describeError` turns it into text f
 and failed reads, `notifyError` reports failed operations, `EmptyState` covers lists without content, and the
 `error.tsx` files catch what nobody expected.
 
+`ServiceLoading` covers the whole screen during every mutation. Its `meta` holds the text (`loadingMessage`) and the toast shown
+when it works (`successMessage`). Operations that are not mutations, such as signing in, use `LoadingOverlay`.
+
 ## Pending
 
 1. Connect the YUNTOX API: it needs the address and the OpenAPI contract.

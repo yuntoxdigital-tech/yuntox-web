@@ -140,6 +140,8 @@ test('the guarantor signs the same document', async ({ page }) => {
   await expect(page.getByText('Usa solo datos ficticios')).toBeVisible();
   await fillSigners(page);
   await page.getByRole('button', { name: 'Preparar firma con DIGID' }).click();
+  await expect(page.getByRole('dialog', { name: 'Preparando tu documento con DIGID…' })).toBeVisible();
+  await expect(page.getByText('Documento listo para firmar.')).toBeVisible();
   await expect(page.getByRole('link', { name: /Firmar como Persona/ })).toHaveCount(3);
   signedCount = names.length;
   await expect(page.getByText('Todas las personas firmaron.')).toBeVisible({ timeout: 8_000 });

@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { ROUTES } from '@/shared/config/routes';
 import { Button } from '@/shared/ui/button';
 import { PasswordField } from '@/shared/ui/password-field';
+import { LoadingOverlay } from '@/shared/ui/loading-overlay';
 import { Notice } from '@/shared/ui/notice';
 import { authGateway } from '../data/auth-gateway';
 import { newPasswordSchema } from '../domain/schemas';
@@ -39,6 +40,7 @@ export function NewPasswordForm() {
 
   return (
     <form noValidate onSubmit={save} className="space-y-5">
+      <LoadingOverlay isOpen={isSubmitting} message="Guardando contraseña…" />
       <AuthHeading title="Crea una contraseña nueva">Úsala la próxima vez que inicies sesión.</AuthHeading>
       {errors.root ? <Notice tone="error">{errors.root.message}</Notice> : null}
       <PasswordField

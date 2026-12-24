@@ -26,6 +26,13 @@
   --color-success-soft: #e8f6ef;
   --color-info: #075ba7;
 
+  --animate-appear: appear 150ms ease-out 150ms both;
+  @keyframes appear {
+    from {
+      opacity: 0;
+    }
+  }
+
   --radius-control: 0.75rem;
   --radius-card: 1.25rem;
   --shadow-card: 0 1px 2px rgb(16 11 104 / 0.04), 0 8px 24px -12px rgb(16 11 104 / 0.12);
@@ -83,6 +90,7 @@
     ::before,
     ::after {
       animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
     }
   }

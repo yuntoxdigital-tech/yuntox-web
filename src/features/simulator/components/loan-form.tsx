@@ -3,11 +3,13 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRef } from 'react';
 import { FormProvider, useForm, useWatch } from 'react-hook-form';
+import { IS_DEMO } from '@/shared/config/env';
 import { LIMIT_LABELS, LOAN_ISSUE_MESSAGES, type LoanQuote, type LoanTerms } from '@/shared/domain/loan';
 import { describeError } from '@/shared/http/app-error';
 import { Button } from '@/shared/ui/button';
 import { Card } from '@/shared/ui/card';
 import { ChoiceGroup } from '@/shared/ui/choice-group';
+import { LoadingOverlay } from '@/shared/ui/loading-overlay';
 import { TextField } from '@/shared/ui/text-field';
 import { Notice } from '@/shared/ui/notice';
 import { calculateLoan } from '../data/loan-calculator';
@@ -58,6 +60,8 @@ export function LoanForm({ initialValues, onQuote }: LoanFormProps) {
   return (
     <FormProvider {...form}>
       <form noValidate onSubmit={(event) => void handleSubmit(calculate)(event)} onChange={discardQuote}>
+        {/* The demo calculates in the browser, at once. */}
+        <LoadingOverlay isOpen={!IS_DEMO && isSubmitting} message="Calculando tu préstamo…" />
         <Card title="Configura tu préstamo">
           <div className="space-y-6">
             <ChoiceGroup

@@ -11,6 +11,7 @@ export const useProfile = () =>
 export function useSaveProfile() {
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { loadingMessage: 'Guardando tu perfil…' },
     mutationFn: profileRepository.save,
     onSuccess: (profile) => queryClient.setQueryData(PROFILE_KEY, profile),
   });

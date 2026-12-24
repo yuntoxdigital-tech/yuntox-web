@@ -43,7 +43,7 @@ test('reinforced agreement goes from proposal to the first payment', async ({ pa
     const requirement = page.getByRole('listitem').filter({ hasText: document });
     await requirement.getByRole('button', { name: 'Adjuntar muestra' }).click();
     await requirement.getByRole('button', { name: 'Simular validación' }).click();
-    await expect(requirement.getByText('Validado')).toBeVisible();
+    await expect(requirement.getByText('Validado', { exact: true })).toBeVisible();
   }
   await press(page, 'Simular pago');
   await press(page, 'Prefiero simular las firmas');

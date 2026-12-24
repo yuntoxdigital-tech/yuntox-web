@@ -18,6 +18,7 @@ export function useCreateAgreement() {
   // Never renewed: sending the same form twice must return the first agreement.
   const { keyFor } = useIdempotencyKey();
   return useMutation({
+    meta: { loadingMessage: 'Guardando tu acuerdo…', successMessage: 'Acuerdo creado.' },
     mutationFn: (input: NewAgreement) => agreementRepository.create(input, keyFor(input)),
     onSuccess: (created) => storeAgreement(queryClient, created),
   });
@@ -28,6 +29,7 @@ export function useAgreementCommand({ folio, version, updatedAt }: AgreementSnap
   const { keyFor, renew } = useIdempotencyKey();
   const seen = { folio, version, updatedAt };
   return useMutation({
+    meta: { loadingMessage: 'Actualizando tu acuerdo…' },
     mutationFn: (command: AgreementCommand) =>
       agreementRepository.execute(seen, command, keyFor({ seen, command })),
     onSuccess: (updated) => {

@@ -5,6 +5,7 @@ import { toast } from 'sonner';
 import { IS_DEMO } from '@/shared/config/env';
 import { maskPhone, onlyDigits } from '@/shared/lib/phone';
 import { Button } from '@/shared/ui/button';
+import { LoadingOverlay } from '@/shared/ui/loading-overlay';
 import { Notice } from '@/shared/ui/notice';
 import { TextField } from '@/shared/ui/text-field';
 import { AuthHeading } from './auth-heading';
@@ -40,9 +41,10 @@ export function CodeForm({ phone, demoCode, onVerify, onResend }: CodeFormProps)
     setFailure(undefined);
     try {
       await task();
+      // A verified code opens another page, so it stays pending until then.
+      if (action === 'resend') setPendingAction(null);
     } catch (cause) {
       setFailure(describeAuthError(cause));
-    } finally {
       setPendingAction(null);
     }
   };
@@ -63,6 +65,10 @@ export function CodeForm({ phone, demoCode, onVerify, onResend }: CodeFormProps)
 
   return (
     <form noValidate onSubmit={submit} className="space-y-5">
+      <LoadingOverlay
+        isOpen={pendingAction !== null}
+        message={pendingAction === 'resend' ? 'Enviando código…' : 'Verificando código…'}
+      />
       <AuthHeading title="Ingresa tu código">
         Código de {CODE_LENGTH} dígitos para el número {maskPhone(phone)}.
       </AuthHeading>

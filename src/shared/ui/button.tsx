@@ -1,8 +1,8 @@
-import { LoaderCircle } from 'lucide-react';
 import type { ComponentProps } from 'react';
 import { type Appearance, appearance } from './button-appearance';
 
 interface ButtonProps extends Appearance, Omit<ComponentProps<'button'>, 'children' | 'className'> {
+  /** Cannot be pressed again. What is happening is shown by the loader that covers the screen. */
   isLoading?: boolean;
 }
 
@@ -24,8 +24,7 @@ export function Button({
       className={appearance({ variant, fullWidth })}
       {...props}
     >
-      {isLoading ? <LoaderCircle aria-hidden className="size-4 animate-spin" /> : null}
-      {Icon && !isLoading ? <Icon aria-hidden className="size-4 shrink-0" /> : null}
+      {Icon ? <Icon aria-hidden className="size-4 shrink-0" /> : null}
       {children}
     </button>
   );

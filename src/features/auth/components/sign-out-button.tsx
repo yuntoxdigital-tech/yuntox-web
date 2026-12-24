@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { IS_DEMO } from '@/shared/config/env';
 import { ConfirmDialog } from '@/shared/ui/confirm-dialog';
 import { IconButton } from '@/shared/ui/icon-button';
+import { LoadingOverlay } from '@/shared/ui/loading-overlay';
 import { useSignOut } from './use-sign-out';
 
 /** The demo keeps its data in this browser only, so signing out deletes it and has to be confirmed. */
@@ -32,6 +33,7 @@ export function SignOutButton() {
           curso. No se pueden recuperar.
         </p>
       </ConfirmDialog>
+      <LoadingOverlay isOpen={isSigningOut} message="Cerrando sesión…" />
     </>
   );
 }

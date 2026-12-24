@@ -6,7 +6,9 @@ import { IS_DEMO } from '@/shared/config/env';
 import { ROUTES } from '@/shared/config/routes';
 import { Button } from '@/shared/ui/button';
 import { PasswordField } from '@/shared/ui/password-field';
+import { LoadingOverlay } from '@/shared/ui/loading-overlay';
 import { Notice } from '@/shared/ui/notice';
+import { toastAfterNavigation } from '@/shared/ui/toast-after-navigation';
 import { TextLink } from '@/shared/ui/text-link';
 import { authGateway } from '../data/auth-gateway';
 import { DEMO_ACCOUNT } from '../data/demo-auth-gateway';
@@ -28,6 +30,7 @@ export function LoginForm({ destination }: { destination: string }) {
     }
     try {
       await authGateway.signIn(credentials);
+      toastAfterNavigation('Sesión iniciada. ¡Hola de nuevo!');
       window.location.assign(destination);
     } catch (error) {
       setError('root', { message: describeAuthError(error) });
@@ -36,6 +39,7 @@ export function LoginForm({ destination }: { destination: string }) {
 
   return (
     <form noValidate onSubmit={signIn} className="space-y-5">
+      <LoadingOverlay isOpen={isSubmitting || isSubmitSuccessful} message="Iniciando sesión…" />
       {errors.root ? <Notice tone="error">{errors.root.message}</Notice> : null}
       <PhoneField {...register('phone')} error={errors.phone?.message} />
       <PasswordField

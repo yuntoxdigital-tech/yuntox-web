@@ -22,6 +22,9 @@ async function logIn(page: Page, password = 'Correcta1!'): Promise<void> {
 async function createDraft(page: Page): Promise<void> {
   await page.goto('/agreements/new');
   await press(page, 'Calcular');
+  const loader = page.getByRole('dialog', { name: 'Calculando tu préstamo…' });
+  await expect(loader).toBeVisible();
+  await expect(loader).toBeHidden();
   await page.getByLabel('Nombre de quien recibirá el préstamo').fill('Daniela García');
   await press(page, 'Continuar a respaldos');
   await press(page, 'Continuar a la revisión');

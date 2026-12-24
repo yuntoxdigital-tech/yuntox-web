@@ -4,6 +4,7 @@ import { Download } from 'lucide-react';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/shared/ui/button';
+import { LoadingOverlay } from '@/shared/ui/loading-overlay';
 import { downloadAgreementPdf, type AgreementDocument } from '../data/agreement-pdf';
 import { signableDocuments } from '../domain/rules';
 import { SAFEGUARDS } from '../domain/safeguards';
@@ -25,6 +26,7 @@ export function DocumentDownloads({ agreement }: { agreement: Agreement }) {
     setExportingId(document.id);
     try {
       await downloadAgreementPdf(agreement, document);
+      toast.success('PDF descargado.');
     } catch {
       toast.error('No se pudo preparar el PDF. Inténtalo de nuevo.');
     } finally {
@@ -34,6 +36,7 @@ export function DocumentDownloads({ agreement }: { agreement: Agreement }) {
 
   return (
     <div className="space-y-3">
+      <LoadingOverlay isOpen={exportingId !== null} message="Preparando tu PDF…" />
       {documents.map((document) => (
         <Button
           key={document.id}

@@ -1,6 +1,7 @@
 'use client';
 
 import { ROUTES } from '@/shared/config/routes';
+import { toastAfterNavigation } from '@/shared/ui/toast-after-navigation';
 import { authGateway } from '../data/auth-gateway';
 import { DEMO_REGISTRATION_CODE } from '../data/demo-auth-gateway';
 import { useAuthFlow } from './auth-flow';
@@ -16,6 +17,7 @@ export function RegistrationCode() {
       demoCode={DEMO_REGISTRATION_CODE}
       onVerify={async (code) => {
         await authGateway.verifyRegistration(registration, code);
+        toastAfterNavigation('Cuenta creada.');
         window.location.assign(ROUTES.registerComplete);
       }}
       onResend={async () => update({ registration: await authGateway.resendRegistration(registration) })}

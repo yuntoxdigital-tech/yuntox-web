@@ -8,6 +8,7 @@ import { ROUTES } from '@/shared/config/routes';
 import { Button } from '@/shared/ui/button';
 import { PasswordField } from '@/shared/ui/password-field';
 import { LegalConsent } from '@/shared/ui/legal-consent';
+import { LoadingOverlay } from '@/shared/ui/loading-overlay';
 import { Notice } from '@/shared/ui/notice';
 import { TextLink } from '@/shared/ui/text-link';
 import { authGateway } from '../data/auth-gateway';
@@ -40,6 +41,7 @@ export function RegisterForm() {
 
   return (
     <form noValidate onSubmit={start} className="space-y-5">
+      <LoadingOverlay isOpen={isSubmitting} message="Creando tu cuenta…" />
       {errors.root ? <Notice tone="error">{errors.root.message}</Notice> : null}
       <PhoneField {...register('phone')} error={errors.phone?.message} />
       <PasswordField

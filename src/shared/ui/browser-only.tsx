@@ -1,7 +1,7 @@
 'use client';
 
 import { useSyncExternalStore, type ReactNode } from 'react';
-import { Spinner } from './spinner';
+import { PageLoader } from './page-loader';
 
 const subscribe = () => () => undefined;
 
@@ -15,5 +15,5 @@ export function BrowserOnly({ children }: { children: ReactNode }) {
     () => true,
     () => false,
   );
-  return isHydrated ? children : <Spinner />;
+  return isHydrated ? children : <PageLoader />;
 }
