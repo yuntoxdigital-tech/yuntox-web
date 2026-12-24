@@ -9,6 +9,7 @@ import type { AgreementCommand } from '../domain/lifecycle';
 import { describeEvent } from '../domain/labels';
 import type { Agreement } from '../domain/types';
 import { AGREEMENT_MESSAGES } from './agreement-messages';
+import { warnTotalChange } from './warn-total-change';
 
 interface ActionOptions {
   /** Replaces the message that the API's answer would show. */
@@ -35,6 +36,7 @@ export function useAgreementAction(agreement: Agreement) {
     const event = IS_DEMO ? undefined : updated.events.at(-1);
     const message = success ?? (event && `${describeEvent(event)}.`);
     if (message) toast.success(message);
+    if (next.type === 'changeTerms') warnTotalChange(next.terms.quote, updated.quote);
     onDone?.();
   };
 

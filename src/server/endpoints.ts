@@ -24,14 +24,11 @@ const FOLIO = '[A-Za-z0-9-]{1,40}';
 interface AllowedRoute {
   method: string;
   pattern: RegExp;
-  /** Guests can use the simulator. */
-  isPublic?: boolean;
 }
 
 const ALLOWED_ROUTES: readonly AllowedRoute[] = [
   { method: 'GET', pattern: /^\/profile$/ },
   { method: 'PUT', pattern: /^\/profile$/ },
-  { method: 'POST', pattern: /^\/simulations$/, isPublic: true },
   { method: 'GET', pattern: /^\/agreements$/ },
   { method: 'POST', pattern: /^\/agreements$/ },
   { method: 'GET', pattern: new RegExp(`^/agreements/${FOLIO}$`) },

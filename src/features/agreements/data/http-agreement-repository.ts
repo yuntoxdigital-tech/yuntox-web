@@ -8,10 +8,11 @@ import { agreementSchema, type AgreementTerms } from '../domain/types';
 const pathOf = (folio: string): string => `/agreements/${encodeURIComponent(folio)}`;
 const withSignal = (signal?: AbortSignal) => (signal ? { signal } : {});
 
-/** The API calculates the amounts: they never come from the browser. */
+/** The API calculates the amounts. It receives the total only to check it against what the person saw. */
 const withoutAmounts = <Input extends AgreementTerms>({ quote, ...rest }: Input) => ({
   ...rest,
   terms: quote.terms,
+  expectedTotalCents: quote.totalCents,
 });
 const toCommandBody = (command: AgreementCommand) =>
   command.type === 'changeTerms' ? { ...command, terms: withoutAmounts(command.terms) } : command;

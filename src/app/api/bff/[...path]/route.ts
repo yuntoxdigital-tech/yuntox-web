@@ -11,11 +11,10 @@ async function forward(request: Request, context: RouteContext<'/api/bff/[...pat
   if (!isRead && !isSameOrigin(request)) return problem(403, 'cross-origin-request');
 
   const path = `/${(await context.params).path.join('/')}`;
-  const route = findRoute(request.method, path);
-  if (!route) return problem(404, 'unknown-route');
+  if (!findRoute(request.method, path)) return problem(404, 'unknown-route');
 
   const accessToken = (await cookies()).get(ACCESS_COOKIE)?.value;
-  if (!accessToken && !route.isPublic) return problem(401, 'session-expired');
+  if (!accessToken) return problem(401, 'session-expired');
 
   const body = isRead ? '' : await readBody(request);
   if (body === null) return problem(413, 'body-too-large');
@@ -23,7 +22,7 @@ async function forward(request: Request, context: RouteContext<'/api/bff/[...pat
   return relay(
     await callUpstream(isRead ? path + new URL(request.url).search : path, {
       method: request.method,
-      ...(accessToken ? { accessToken } : {}),
+      accessToken,
       idempotencyKey: request.headers.get('idempotency-key'),
       ...(body ? { body } : {}),
     }),

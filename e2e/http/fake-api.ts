@@ -28,6 +28,8 @@ export class FakeApi {
   /** Method, path and body of every call. */
   calls: { method: string; path: string; body: Record<string, unknown> }[] = [];
   isDown = false;
+  /** Makes the API disagree with the total that the browser calculated. */
+  extraCents = 0;
   /** A session that ended for good: the refresh token does not work either. */
   isSessionOver = false;
   private accessToken = 'access-1';
@@ -57,7 +59,6 @@ export class FakeApi {
     this.calls.push({ method, path, body });
     if (this.isDown) return { status: 503, body: { type: 'down' } };
     if (path.startsWith('/auth/')) return this.authenticate(path, body);
-    if (path === '/simulations') return { status: 200, body: quoteOf(body as unknown as LoanTerms) };
     if (request.headers.authorization !== `Bearer ${this.accessToken}`)
       return { status: 401, body: { type: 'expired' } };
     if (path === '/profile') return NOT_FOUND;
@@ -83,8 +84,11 @@ export class FakeApi {
     return action === 'commands' ? this.execute(agreement, body) : { status: 200, body: agreement };
   }
 
-  private create({ terms, ...input }: Record<string, unknown>): Reply {
-    const draft = { ...input, quote: quoteOf(terms as LoanTerms) } as NewAgreement;
+  private create({ terms, expectedTotalCents, ...input }: Record<string, unknown>): Reply {
+    const quote = quoteOf(terms as LoanTerms);
+    if (expectedTotalCents !== quote.totalCents) return { status: 400, body: { type: 'wrong-total' } };
+    const saved = { ...quote, totalCents: quote.totalCents + this.extraCents };
+    const draft = { ...input, quote: saved } as NewAgreement;
     const agreement = createDraft(`YTX-${this.agreements.length + 1}`, draft, new Date().toISOString());
     this.agreements = [agreement, ...this.agreements];
     return { status: 201, body: agreement };

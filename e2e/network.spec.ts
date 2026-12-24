@@ -77,13 +77,11 @@ test('forwards listed operations with the token and the idempotency key', async 
   expect(headers.cookie).toBeUndefined();
 });
 
-test('blocks unlisted routes and anonymous access, except the simulator', async ({ request }) => {
-  const headers = { origin: ORIGIN };
+test('blocks unlisted routes and anonymous access', async ({ request }) => {
   expect((await request.get('/api/bff/admin/users')).status()).toBe(404);
   expect((await request.get('/api/bff/agreements/%2e%2e%2fadmin')).status()).toBe(404);
   expect((await request.get('/api/bff/agreements')).status()).toBe(401);
   expect(received).toEqual([]);
-  expect((await request.post('/api/bff/simulations', { headers, data: {} })).status()).toBe(200);
 });
 
 test('forwards query parameters and rejects oversized bodies', async ({ request }) => {

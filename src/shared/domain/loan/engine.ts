@@ -115,7 +115,7 @@ function buildRateSchedule(terms: LoanTerms, interest: RateInterest): Schedule |
 const flatMonthlyRateBps = (terms: LoanTerms, interestCents: number): number =>
   Math.round(((interestCents / terms.principalCents) * BPS_PER_UNIT) / termInMonths(terms));
 
-/** Illustrative calculation for the demo. In production the backend is the only source of truth. */
+/** What people see before saving. In production the API calculates again and decides the saved amounts. */
 export function calculateQuote(terms: LoanTerms): Result<LoanQuote, LoanIssue> {
   const issue = findIssue(terms);
   if (issue) return fail(issue);
