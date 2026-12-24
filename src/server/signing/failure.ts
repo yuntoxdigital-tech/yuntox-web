@@ -7,6 +7,7 @@ import { SigningStartedError } from './signing-started-error';
 function toDigidProblem({ code, context: { status } }: DigidError): Response {
   if (status === 401 || status === 403) return problem(503, 'signing-credentials');
   if (code === 'timeout') return problem(504, 'signing-timeout');
+  if (code === 'invalid-response') return problem(502, 'signing-invalid-response');
   return code === 'rejected' ? problem(422, 'signing-rejected') : problem(502, 'signing-unavailable');
 }
 

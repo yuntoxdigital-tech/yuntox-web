@@ -106,7 +106,7 @@ test('people sign with DIGID and the agreement records it', async ({ page }) => 
   const link = page.getByRole('link', { name: /Firmar como Persona A/ });
   await expect(link).toHaveAttribute('href', `http://localhost:${DIGID_PORT}/firma/1`);
   await page.getByRole('button', { name: 'Enviar por correo' }).first().click();
-  await expect(page.getByText('Correo solicitado para Persona A.')).toBeVisible();
+  await expect(page.getByText('DIGID aceptó la solicitud de correo para Persona A.')).toBeVisible();
   expect(invitations).toEqual([expect.objectContaining({ IdDocument: 7, IdSign: 1, email: true })]);
   await expectAccessible(page);
   await page.setViewportSize({ width: 320, height: 700 });
@@ -140,9 +140,11 @@ test('the guarantor signs the same document', async ({ page }) => {
   await expect(page.getByText('Usa solo datos ficticios')).toBeVisible();
   await fillSigners(page);
   await page.getByRole('button', { name: 'Preparar firma con DIGID' }).click();
-  await expect(page.getByRole('dialog', { name: 'Preparando tu documento con DIGID…' })).toBeVisible();
-  await expect(page.getByText('Documento listo para firmar.')).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Creando el documento en DIGID…' })).toBeVisible();
+  await expect(page.getByText('DIGID creó el documento. Ya se puede firmar.')).toBeVisible();
   await expect(page.getByRole('link', { name: /Firmar como Persona/ })).toHaveCount(3);
+  signedCount = 1;
+  await expect(page.getByText('DIGID confirmó la firma de Persona A.')).toBeVisible({ timeout: 8_000 });
   signedCount = names.length;
   await expect(page.getByText('Todas las personas firmaron.')).toBeVisible({ timeout: 8_000 });
   await expect(page.getByRole('button', { name: 'Completar formalización' })).toBeEnabled();
@@ -153,13 +155,16 @@ test('a DIGID failure is explained and keeps what was typed', async ({ page }) =
   await fillSigners(page);
   isDown = true;
   await page.getByRole('button', { name: 'Preparar firma con DIGID' }).click();
-  await expect(page.getByText('DIGID no responde en este momento. Inténtalo más tarde.')).toBeVisible();
+  await expect(
+    page.getByText('El servicio de DIGID no está disponible. Inténtalo de nuevo en unos minutos.'),
+  ).toBeVisible();
   await expect(page.getByLabel('Correo').first()).toHaveValue('persona0@example.com');
 
   isDown = false;
   await page.getByRole('button', { name: 'Preparar firma con DIGID' }).click();
   await page.getByRole('button', { name: 'Cancelar esta firma' }).click();
   await page.getByRole('button', { name: 'Sí, cancelar' }).click();
+  await expect(page.getByText('DIGID confirmó la cancelación del documento.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Preparar firma con DIGID' })).toBeVisible();
 });
 

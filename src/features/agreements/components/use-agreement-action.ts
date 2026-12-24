@@ -1,5 +1,6 @@
 'use client';
 
+import { IS_DEMO } from '@/shared/config/env';
 import { AppError } from '@/shared/http/app-error';
 import { notifyError } from '@/shared/ui/notify-error';
 import { toast } from 'sonner';
@@ -10,7 +11,7 @@ import type { Agreement } from '../domain/types';
 import { AGREEMENT_MESSAGES } from './agreement-messages';
 
 interface ActionOptions {
-  /** Replaces the usual message of the command. */
+  /** Replaces the message that the API's answer would show. */
   success?: string;
   onDone?: () => void;
   /** Nobody pressed a button: if the agreement changed meanwhile, showing it again is enough. */
@@ -31,7 +32,7 @@ export function useAgreementAction(agreement: Agreement) {
       if (!(isAutomatic && isOutdated)) notifyError(error, AGREEMENT_MESSAGES);
       return;
     }
-    const event = updated.events.at(-1);
+    const event = IS_DEMO ? undefined : updated.events.at(-1);
     const message = success ?? (event && `${describeEvent(event)}.`);
     if (message) toast.success(message);
     onDone?.();

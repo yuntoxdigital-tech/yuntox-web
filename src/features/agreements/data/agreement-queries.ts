@@ -1,6 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { apiOperation } from '@/shared/http/api-operation';
 import type { AgreementCommand } from '../domain/lifecycle';
 import type { AgreementSnapshot, NewAgreement } from '../domain/types';
 import { agreementRepository } from './agreement-repository';
@@ -18,7 +19,7 @@ export function useCreateAgreement() {
   // Never renewed: sending the same form twice must return the first agreement.
   const { keyFor } = useIdempotencyKey();
   return useMutation({
-    meta: { loadingMessage: 'Guardando tu acuerdo…', successMessage: 'Acuerdo creado.' },
+    meta: apiOperation('Guardando el acuerdo…', 'Acuerdo creado correctamente.'),
     mutationFn: (input: NewAgreement) => agreementRepository.create(input, keyFor(input)),
     onSuccess: (created) => storeAgreement(queryClient, created),
   });
@@ -29,7 +30,7 @@ export function useAgreementCommand({ folio, version, updatedAt }: AgreementSnap
   const { keyFor, renew } = useIdempotencyKey();
   const seen = { folio, version, updatedAt };
   return useMutation({
-    meta: { loadingMessage: 'Actualizando tu acuerdo…' },
+    meta: apiOperation('Actualizando el acuerdo…'),
     mutationFn: (command: AgreementCommand) =>
       agreementRepository.execute(seen, command, keyFor({ seen, command })),
     onSuccess: (updated) => {

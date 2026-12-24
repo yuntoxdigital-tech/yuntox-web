@@ -1,6 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { apiOperation } from '@/shared/http/api-operation';
 import { profileRepository } from './profile-repository';
 
 const PROFILE_KEY = ['profile'] as const;
@@ -11,7 +12,7 @@ export const useProfile = () =>
 export function useSaveProfile() {
   const queryClient = useQueryClient();
   return useMutation({
-    meta: { loadingMessage: 'Guardando tu perfil…' },
+    meta: apiOperation('Guardando el perfil…'),
     mutationFn: profileRepository.save,
     onSuccess: (profile) => queryClient.setQueryData(PROFILE_KEY, profile),
   });

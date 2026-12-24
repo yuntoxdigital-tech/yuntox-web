@@ -30,7 +30,7 @@ export function LoginForm({ destination }: { destination: string }) {
     }
     try {
       await authGateway.signIn(credentials);
-      toastAfterNavigation('Sesión iniciada. ¡Hola de nuevo!');
+      toastAfterNavigation('Sesión iniciada correctamente.');
       window.location.assign(destination);
     } catch (error) {
       setError('root', { message: describeAuthError(error) });

@@ -14,7 +14,7 @@ export function useSignOut() {
     try {
       await authGateway.signOut();
       clearBrowserData();
-      toastAfterNavigation('Sesión cerrada.');
+      toastAfterNavigation('Sesión cerrada correctamente.');
       // A full navigation drops every cached response of the previous account.
       window.location.assign(ROUTES.landing);
     } catch (error) {
