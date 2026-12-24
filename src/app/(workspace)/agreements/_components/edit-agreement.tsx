@@ -28,7 +28,7 @@ export function EditAgreement({ agreement }: { agreement: Agreement }) {
     action.run(
       { type: 'changeTerms', terms },
       {
-        success: isDraft ? 'Condiciones guardadas.' : 'Propuesta reenviada (demostración).',
+        success: isDraft ? 'Condiciones guardadas.' : 'Propuesta reenviada.',
         onDone: () => router.replace(isDraft ? ROUTES.review(folio) : ROUTES.agreement(folio)),
       },
     );

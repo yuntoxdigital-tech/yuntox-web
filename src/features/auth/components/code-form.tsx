@@ -75,6 +75,7 @@ export function CodeForm({ phone, demoCode, onVerify, onResend }: CodeFormProps)
       {failure ? <Notice tone="error">{failure}</Notice> : null}
       <TextField
         label="Código de verificación"
+        placeholder="6 dígitos"
         inputMode="numeric"
         autoComplete="one-time-code"
         autoFocus
@@ -84,7 +85,7 @@ export function CodeForm({ phone, demoCode, onVerify, onResend }: CodeFormProps)
       />
       {IS_DEMO ? (
         <Notice>
-          Demostración: no se envía ningún SMS. Usa el código{' '}
+          Todavía no enviamos SMS. Usa el código{' '}
           <strong className="font-semibold text-ink">{demoCode}</strong>.
         </Notice>
       ) : null}

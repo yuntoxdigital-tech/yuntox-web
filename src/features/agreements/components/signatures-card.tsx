@@ -1,10 +1,10 @@
 'use client';
 
 import { Badge } from '@/shared/ui/badge';
-import { Button } from '@/shared/ui/button';
 import { Card } from '@/shared/ui/card';
+import { Notice } from '@/shared/ui/notice';
 import { PARTY_LABELS } from '../domain/labels';
-import { canSign, requiredSignatures } from '../domain/rules';
+import { isFullySigned, requiredSignatures } from '../domain/rules';
 import type { Agreement } from '../domain/types';
 import type { AgreementAction } from './use-agreement-action';
 
@@ -13,36 +13,34 @@ export interface SignatureStepProps {
   action: AgreementAction;
 }
 
-export function SignaturesCard({ agreement, action }: SignatureStepProps) {
+/** Read only: people sign with the provider, never here. */
+export function SignaturesCard({ agreement }: Pick<SignatureStepProps, 'agreement'>) {
   const parties = requiredSignatures(agreement);
+  const { signatures } = agreement.progress;
   return (
-    <Card
-      title="3. Firmas"
-      description="Se habilitan al completar la documentación, el pago y la participación del aval, si lo hay."
-    >
+    <Card title="3. Firmas">
       {parties.length === 0 ? (
         <p className="text-sm text-muted">El nivel básico no requiere firma electrónica.</p>
       ) : (
-        <ul className="divide-y divide-line">
-          {parties.map((party) => (
-            <li key={party} className="flex flex-wrap items-center justify-between gap-3 py-3">
-              <p className="font-semibold">
-                {party === 'counterparty' ? agreement.counterpartyName : PARTY_LABELS[party]}
-              </p>
-              {agreement.progress.signatures.includes(party) ? (
-                <Badge tone="success">Firmado</Badge>
-              ) : (
-                <Button
-                  variant="secondary"
-                  disabled={!canSign(agreement, party) || action.isPending}
-                  onClick={() => action.run({ type: 'sign', party })}
-                >
-                  Simular firma
-                </Button>
-              )}
-            </li>
-          ))}
-        </ul>
+        <div className="space-y-4">
+          <ul className="divide-y divide-line">
+            {parties.map((party) => (
+              <li key={party} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                <p className="font-semibold">
+                  {party === 'counterparty' ? agreement.counterpartyName : PARTY_LABELS[party]}
+                </p>
+                {signatures.includes(party) ? (
+                  <Badge tone="success">Firmado</Badge>
+                ) : (
+                  <span className="text-sm text-muted">Pendiente</span>
+                )}
+              </li>
+            ))}
+          </ul>
+          {isFullySigned(agreement) ? null : (
+            <Notice tone="warning">La firma electrónica no está disponible en este momento.</Notice>
+          )}
+        </div>
       )}
     </Card>
   );

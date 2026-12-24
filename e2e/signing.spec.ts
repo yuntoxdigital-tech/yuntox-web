@@ -5,6 +5,8 @@ import {
   createDraft,
   expectAccessible,
   expectNoHorizontalScroll,
+  fillSigners,
+  seedExamples,
   share,
   signIn,
 } from './support';
@@ -82,18 +84,10 @@ async function pressAll(page: Page, name: string): Promise<void> {
 async function openSignatures(page: Page): Promise<void> {
   await signIn(page);
   await page.goto('/agreements');
-  await page.getByRole('button', { name: 'Cargar ejemplos' }).click();
-  await expect(page.getByRole('button', { name: 'Quitar ejemplos' })).toBeVisible();
+  await seedExamples(page);
   await page.goto(`/agreements/${FOLIO}/formalize`);
-  for (const step of ['Adjuntar muestra', 'Simular validación', 'Simular pago']) await pressAll(page, step);
-}
-
-async function fillSigners(page: Page): Promise<void> {
-  const people = page.getByLabel('Nombre completo');
-  for (let index = 0; index < (await people.count()); index += 1) {
-    await people.nth(index).fill(`Persona ${'ABC'[index]}`);
-    await page.getByLabel('Correo').nth(index).fill(`persona${index}@example.com`);
-  }
+  for (const step of ['Marcar como recibido', 'Marcar como revisado', 'Continuar sin cobro'])
+    await pressAll(page, step);
 }
 
 test('people sign with DIGID and the agreement records it', async ({ page }) => {
@@ -130,11 +124,11 @@ test('the guarantor signs the same document', async ({ page }) => {
   await share(page);
   await acceptAsCounterparty(page);
   for (const step of [
-    'Adjuntar muestra',
-    'Simular validación',
-    'Simular pago',
-    'Invitar aval',
-    'Simular aceptación',
+    'Marcar como recibido',
+    'Marcar como revisado',
+    'Continuar sin cobro',
+    'Marcar como invitado',
+    'Registrar aceptación',
   ])
     await pressAll(page, step);
   await expect(page.getByText('Usa solo datos ficticios')).toBeVisible();
@@ -213,7 +207,7 @@ test('a document that ends elsewhere is explained before preparing another', asy
   isDown = true;
   await expect(page.getByText('No pudimos actualizar el avance.')).toBeVisible({ timeout: 15_000 });
   await page.reload();
-  await expect(page.getByRole('button', { name: 'Prefiero simular las firmas' })).toBeVisible({
+  await expect(page.getByRole('button', { name: 'Reintentar' })).toBeVisible({
     timeout: 15_000,
   });
 

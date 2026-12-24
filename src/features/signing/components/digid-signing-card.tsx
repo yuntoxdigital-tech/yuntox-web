@@ -1,7 +1,7 @@
 'use client';
 
 import type { UseQueryResult } from '@tanstack/react-query';
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef } from 'react';
 import type { LoanTerms } from '@/shared/domain/loan';
 import type { SigningRequest, SigningSession } from '@/shared/domain/signing';
 import { afterLoading, isLoaderOpen } from '@/shared/ui/after-loading';
@@ -21,11 +21,9 @@ interface DigidSigningCardProps {
   creatorRole: SigningRequest['creatorRole'];
   expectedSigners: readonly ExpectedSigner[];
   isEnabled: boolean;
-  /** Shown while there is no document to sign, also when DIGID fails. */
-  alternative: ReactNode;
 }
 
-export function DigidSigningCard({ query, folio, alternative, ...form }: DigidSigningCardProps) {
+export function DigidSigningCard({ query, folio, ...form }: DigidSigningCardProps) {
   const title = useRef<HTMLHeadingElement>(null);
   const hasDocument = Boolean(query.data);
   // Creating or cancelling a document replaces the button that had the focus. Nothing moves on a plain visit.
@@ -52,7 +50,6 @@ export function DigidSigningCard({ query, folio, alternative, ...form }: DigidSi
           }
         </QueryState>
       )}
-      {query.data || query.isPending ? null : <div className="mt-6">{alternative}</div>}
     </Card>
   );
 }

@@ -17,12 +17,14 @@ export function SignerFields({ form, index, label }: SignerFieldsProps) {
       <legend className="mb-3 font-semibold">{label}</legend>
       <TextField
         label="Nombre completo"
+        placeholder="Ej. Ana López García"
         autoComplete="off"
         {...form.register(`signers.${index}.name`)}
         error={errors?.name?.message}
       />
       <TextField
         label="Correo"
+        placeholder="nombre@correo.com"
         type="email"
         inputMode="email"
         autoComplete="off"

@@ -5,15 +5,15 @@ import { useState } from 'react';
 import { Button } from '@/shared/ui/button';
 
 /** Answers next to the button, because a toast would close the dialog that contains it. */
-export function CopyLinkButton({ link }: { link: string }) {
+export function CopyMessageButton({ message }: { message: string }) {
   const [result, setResult] = useState('');
   const copy = async () => {
     setResult('');
     try {
-      await navigator.clipboard.writeText(link);
-      setResult('Enlace copiado.');
+      await navigator.clipboard.writeText(message);
+      setResult('Mensaje copiado.');
     } catch {
-      setResult('El navegador no permitió copiar el enlace.');
+      setResult('El navegador no permitió copiar el mensaje.');
     }
   };
   return (
@@ -22,7 +22,7 @@ export function CopyLinkButton({ link }: { link: string }) {
         {result}
       </p>
       <Button variant="secondary" icon={Copy} onClick={() => void copy()}>
-        Copiar enlace
+        Copiar mensaje
       </Button>
     </div>
   );

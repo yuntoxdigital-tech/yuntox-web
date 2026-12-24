@@ -15,19 +15,19 @@ function evidenceRequirements(agreement: Agreement): Requirement[] {
   const { submittedEvidence, verifiedEvidence } = agreement.progress;
   return requiredEvidence(agreement).map((id) => {
     const { label } = SAFEGUARDS[id];
-    if (verifiedEvidence.includes(id)) return { id, label, status: 'Validado', isDone: true };
+    if (verifiedEvidence.includes(id)) return { id, label, status: 'Revisado', isDone: true };
     return submittedEvidence.includes(id)
       ? {
           id,
           label,
-          status: 'Muestra adjunta, falta validarla',
-          next: { label: 'Simular validación', command: { type: 'verifyEvidence', safeguard: id } },
+          status: 'Recibido, falta revisarlo',
+          next: { label: 'Marcar como revisado', command: { type: 'verifyEvidence', safeguard: id } },
         }
       : {
           id,
           label,
-          status: 'Falta adjuntar una muestra',
-          next: { label: 'Adjuntar muestra', command: { type: 'submitEvidence', safeguard: id } },
+          status: 'Falta recibirlo',
+          next: { label: 'Marcar como recibido', command: { type: 'submitEvidence', safeguard: id } },
         };
   });
 }
@@ -43,7 +43,7 @@ function guarantorRequirement(agreement: Agreement): Requirement[] {
           ...(canInviteGuarantor(agreement)
             ? {
                 status: 'Falta invitarlo',
-                next: { label: 'Invitar aval', command: { type: 'inviteGuarantor' } },
+                next: { label: 'Marcar como invitado', command: { type: 'inviteGuarantor' } },
               }
             : { status: 'Se invita después del pago del servicio' }),
         },
@@ -52,8 +52,8 @@ function guarantorRequirement(agreement: Agreement): Requirement[] {
       return [
         {
           ...base,
-          status: 'Invitación enviada',
-          next: { label: 'Simular aceptación', command: { type: 'confirmGuarantor' } },
+          status: 'Invitado, falta su respuesta',
+          next: { label: 'Registrar aceptación', command: { type: 'confirmGuarantor' } },
         },
       ];
     case 'confirmed':

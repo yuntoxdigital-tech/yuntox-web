@@ -3,7 +3,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useRouter } from 'next/navigation';
 import { useForm, useWatch } from 'react-hook-form';
-import { IS_DEMO } from '@/shared/config/env';
 import { ROUTES } from '@/shared/config/routes';
 import { Button } from '@/shared/ui/button';
 import { PasswordField } from '@/shared/ui/password-field';
@@ -12,7 +11,6 @@ import { LoadingOverlay } from '@/shared/ui/loading-overlay';
 import { Notice } from '@/shared/ui/notice';
 import { TextLink } from '@/shared/ui/text-link';
 import { authGateway } from '../data/auth-gateway';
-import { DEMO_NEW_ACCOUNT } from '../data/demo-auth-gateway';
 import { registrationSchema } from '../domain/schemas';
 import { useAuthFlow } from './auth-flow';
 import { reportAuthError } from './auth-messages';
@@ -22,7 +20,7 @@ import { PhoneField } from './phone-field';
 export function RegisterForm() {
   const router = useRouter();
   const { update } = useAuthFlow();
-  const { register, control, handleSubmit, reset, setError, formState } = useForm({
+  const { register, control, handleSubmit, setError, formState } = useForm({
     resolver: zodResolver(registrationSchema),
     defaultValues: { phone: '', password: '', accepted: false },
   });
@@ -46,6 +44,7 @@ export function RegisterForm() {
       <PhoneField {...register('phone')} error={errors.phone?.message} />
       <PasswordField
         label="Crea una contraseña"
+        placeholder="Mínimo 8 caracteres"
         autoComplete="new-password"
         {...register('password')}
         error={errors.password?.message}
@@ -59,11 +58,6 @@ export function RegisterForm() {
       <Button type="submit" fullWidth isLoading={isSubmitting}>
         Continuar
       </Button>
-      {IS_DEMO ? (
-        <Button variant="secondary" fullWidth onClick={() => reset({ ...DEMO_NEW_ACCOUNT, accepted: true })}>
-          Usar datos de prueba
-        </Button>
-      ) : null}
       <p className="text-center text-sm text-muted">
         ¿Ya tienes cuenta? <TextLink href={ROUTES.login}>Iniciar sesión</TextLink>
       </p>

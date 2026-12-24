@@ -16,7 +16,8 @@ export const AGREEMENT_STATUSES = [
   'declined',
   'cancelled',
 ] as const;
-const PAYMENT_METHODS = ['card', 'spei', 'oxxo'] as const;
+/** `waived`: nothing was charged, because no payment provider is connected yet. */
+const PAYMENT_METHODS = ['waived', 'card', 'spei', 'oxxo'] as const;
 
 const status = z.enum(AGREEMENT_STATUSES);
 const safeguard = z.enum(SAFEGUARD_IDS);

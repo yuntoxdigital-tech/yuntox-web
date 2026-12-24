@@ -43,7 +43,7 @@ export function DocumentDownloads({ agreement }: { agreement: Agreement }) {
           isLoading={exportingId === document.id}
           onClick={() => void exportDocument(document)}
         >
-          {document.title} (demo)
+          {document.title}
         </Button>
       ))}
     </div>

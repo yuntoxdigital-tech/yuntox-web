@@ -21,7 +21,7 @@ import { useAgreementAction } from './use-agreement-action';
 
 interface FormalizationProps {
   agreement: Agreement;
-  /** Replaces the simulated signatures when a provider is connected. */
+  /** Where people sign, when a provider is connected. */
   SignatureStep?: ComponentType<SignatureStepProps>;
 }
 
@@ -51,7 +51,7 @@ export function Formalization({ agreement, SignatureStep = SignaturesCard }: For
             <DocumentDownloads agreement={agreement} />
           </Card>
           <Notice>
-            Todo es una prueba: no constituye verificación, firma, cobro ni emisión con validez jurídica.
+            Versión de demostración: no constituye verificación, firma, cobro ni emisión con validez jurídica.
           </Notice>
           <Button
             variant="accent"

@@ -1,5 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { createDraft, expectAccessible, expectNoHorizontalScroll, signIn } from './support';
+import {
+  createDraft,
+  fillLoan,
+  seedExamples,
+  expectAccessible,
+  expectNoHorizontalScroll,
+  signIn,
+} from './support';
 
 const PUBLIC_PAGES = ['/', '/simulator', '/login', '/register', '/recover'];
 const PRIVATE_PAGES = [
@@ -33,8 +40,7 @@ for (const width of WIDTHS) {
     for (const path of PUBLIC_PAGES) await check(path);
     await signIn(page);
     await page.goto('/agreements');
-    await page.getByRole('button', { name: 'Cargar ejemplos' }).click();
-    await page.getByRole('button', { name: 'Quitar ejemplos' }).waitFor();
+    await seedExamples(page);
     for (const path of PRIVATE_PAGES) await check(path);
     expect(consoleErrors).toEqual([]);
   });
@@ -63,8 +69,8 @@ for (const { width, rootSize } of [
     await checkFit();
     await page.goto('/agreements/new');
     await page.getByLabel('Nombre del acuerdo (opcional)').fill(LONG_NAME);
-    await page.getByLabel('Monto del préstamo').fill('300000');
     await page.getByLabel('Financiera: tasa mensual').check();
+    await fillLoan(page, { 'Monto del préstamo': '300000' });
     await page.getByRole('button', { name: 'Calcular' }).click();
     await page.getByLabel('Nombre de quien recibirá el préstamo').fill(LONG_NAME);
     await checkFit();
@@ -76,8 +82,7 @@ for (const { width, rootSize } of [
     await expectNoHorizontalScroll(page);
 
     await page.goto('/agreements');
-    await page.getByRole('button', { name: 'Cargar ejemplos' }).click();
-    await page.getByRole('button', { name: 'Quitar ejemplos' }).waitFor();
+    await seedExamples(page);
     await checkFit();
     await page.goto('/agreements/YTX-DEMO-00002');
     await page.getByRole('main').getByText('Vencida', { exact: true }).filter({ visible: true }).waitFor();
@@ -98,6 +103,7 @@ test('a badly encoded address shows the not found page', async ({ page }) => {
 test('the activity panel closes after following a notice', async ({ page }) => {
   await signIn(page);
   await page.goto('/agreements/new');
+  await fillLoan(page);
   await page.getByRole('button', { name: 'Calcular' }).click();
   await page.getByLabel('Nombre de quien recibirá el préstamo').fill('Daniela');
   await page.getByRole('button', { name: 'Continuar a respaldos' }).click();
@@ -111,15 +117,15 @@ test('the activity panel closes after following a notice', async ({ page }) => {
   await expect(panel).toBeHidden();
 });
 
-test('copying the link answers inside the dialog', async ({ page, context }) => {
+test('copying the message answers inside the dialog', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await signIn(page);
   await createDraft(page);
   await page.getByRole('button', { name: 'Continuar a la revisión' }).click();
   await page.getByRole('button', { name: 'Compartir propuesta' }).click();
   const dialog = page.getByRole('dialog', { name: 'Comparte tu propuesta' });
-  await dialog.getByRole('button', { name: 'Copiar enlace' }).click();
-  await expect(dialog.getByRole('status')).toHaveText('Enlace copiado.');
+  await dialog.getByRole('button', { name: 'Copiar mensaje' }).click();
+  await expect(dialog.getByRole('status')).toHaveText('Mensaje copiado.');
 });
 
 test('the labels of the bottom bar do not touch at 320px', async ({ page }) => {

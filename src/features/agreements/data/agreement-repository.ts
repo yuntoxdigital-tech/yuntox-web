@@ -5,12 +5,9 @@ import type { AgreementRepository } from '../domain/repository';
 import { createDemoAgreementRepository } from './demo-agreement-repository';
 import { httpAgreementRepository } from './http-agreement-repository';
 
-/** Present in demo mode only. */
-export const demoAgreements = IS_DEMO
+export const agreementRepository: AgreementRepository = IS_DEMO
   ? createDemoAgreementRepository(
       () => window.localStorage,
       () => readBrowserCookie(DEMO_ACCOUNT_COOKIE),
     )
-  : null;
-
-export const agreementRepository: AgreementRepository = demoAgreements ?? httpAgreementRepository;
+  : httpAgreementRepository;

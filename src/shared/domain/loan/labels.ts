@@ -45,7 +45,7 @@ export const LOAN_ISSUE_MESSAGES: Record<LoanIssue, string> = {
   loanNeverAmortizes: 'Con tantos pagos la cuota no alcanza a cubrir el capital. Reduce los pagos o la tasa.',
 };
 
-export const displayName = ({ name }: LoanTerms): string => name.trim() || 'Simulación de préstamo';
+export const displayName = ({ name }: LoanTerms): string => name.trim() || 'Préstamo personal';
 
 export const describeFrequency = ({ frequency, customDays }: LoanTerms): string =>
   frequency === 'custom' ? `Cada ${customDays} días` : FREQUENCY_LABELS[frequency];

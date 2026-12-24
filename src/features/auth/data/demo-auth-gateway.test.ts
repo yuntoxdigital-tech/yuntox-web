@@ -3,10 +3,11 @@ import type { AuthGateway } from '../domain/types';
 import {
   createDemoAuthGateway,
   DEMO_ACCOUNT,
-  DEMO_NEW_ACCOUNT,
   DEMO_RECOVERY_CODE,
   DEMO_REGISTRATION_CODE,
 } from './demo-auth-gateway';
+
+const DEMO_NEW_ACCOUNT = { phone: '5500000001', password: 'Demo2026!' };
 
 const settle = async <Value>(promise: Promise<Value>): Promise<Value> => {
   promise.catch(() => undefined);

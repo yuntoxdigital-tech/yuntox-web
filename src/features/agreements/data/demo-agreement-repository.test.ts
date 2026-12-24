@@ -60,12 +60,3 @@ it('never overwrites unreadable data', async () => {
   await expect(repository.create(input, 'k')).rejects.toMatchObject({ kind: 'storage' });
   expect(values.get(key)).toBe('{broken');
 });
-
-it('loads examples once and removes only them', async () => {
-  const own = await repository.create(input, 'k');
-  await repository.addExamples();
-  await repository.addExamples();
-  await expect(repository.list()).resolves.toHaveLength(10);
-  await repository.removeExamples();
-  await expect(repository.list()).resolves.toMatchObject([{ folio: own.folio }]);
-});

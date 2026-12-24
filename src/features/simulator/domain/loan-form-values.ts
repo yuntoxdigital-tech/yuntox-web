@@ -50,18 +50,19 @@ export function toTerms(values: LoanFormValues): LoanTerms {
 export const calculatorTypeFor = (method: LoanFormValues['method']): CalculatorType =>
   method === 'fixed' ? 'popular' : 'financial';
 
+/** Amounts, rates and names start empty: nobody should agree to figures that they did not write. */
 export const defaultFormValues = (type: CalculatorType, today: IsoDate): LoanFormValues => ({
-  name: 'Préstamo para remodelación',
-  principal: '10000',
+  name: '',
+  principal: '',
   method: type === 'popular' ? 'fixed' : 'simple',
-  fixedInterest: '1500',
-  monthlyRate: '2',
+  fixedInterest: '',
+  monthlyRate: '',
   lateFeeKind: 'daily',
-  dailyLateFee: '10',
-  lateFeeRate: '2',
+  dailyLateFee: '',
+  lateFeeRate: '',
   frequency: 'monthly',
-  customDays: '15',
-  installmentCount: '12',
+  customDays: '',
+  installmentCount: '',
   startDate: today,
   firstPaymentDate: suggestFirstPayment(today, 'monthly', 15),
 });

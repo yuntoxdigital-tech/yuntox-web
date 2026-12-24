@@ -43,6 +43,7 @@ export function ScheduleFields() {
         {frequency === 'custom' ? (
           <TextField
             label="¿Cada cuántos días?"
+            placeholder="Ej. 10"
             suffix="días"
             inputMode="numeric"
             {...register('customDays', { onChange: suggestDate })}
@@ -53,6 +54,7 @@ export function ScheduleFields() {
           <div className={frequency === 'custom' ? undefined : 'sm:col-span-2'}>
             <TextField
               label="¿Cuántos pagos?"
+              placeholder="Ej. 12"
               suffix="pagos"
               inputMode="numeric"
               {...register('installmentCount')}

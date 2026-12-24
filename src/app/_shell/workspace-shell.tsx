@@ -41,9 +41,7 @@ export function WorkspaceShell({ phone, children }: { phone: string; children: R
             <Logo href={ROUTES.home} />
           </div>
           {IS_DEMO ? (
-            <p className="hidden text-sm font-semibold text-muted md:block">
-              Demostración con datos ficticios
-            </p>
+            <p className="hidden text-sm font-semibold text-muted md:block">Versión de demostración</p>
           ) : null}
           <div className="ml-auto flex items-center gap-1">
             <span className="hidden text-sm font-semibold text-muted tabular-nums sm:block">

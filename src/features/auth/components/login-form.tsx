@@ -2,7 +2,6 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
-import { IS_DEMO } from '@/shared/config/env';
 import { ROUTES } from '@/shared/config/routes';
 import { Button } from '@/shared/ui/button';
 import { PasswordField } from '@/shared/ui/password-field';
@@ -11,13 +10,12 @@ import { Notice } from '@/shared/ui/notice';
 import { toastAfterNavigation } from '@/shared/ui/toast-after-navigation';
 import { TextLink } from '@/shared/ui/text-link';
 import { authGateway } from '../data/auth-gateway';
-import { DEMO_ACCOUNT } from '../data/demo-auth-gateway';
 import { signInSchema } from '../domain/schemas';
 import { reportAuthError } from './auth-messages';
 import { PhoneField } from './phone-field';
 
 export function LoginForm({ destination }: { destination: string }) {
-  const { register, handleSubmit, reset, setError, formState } = useForm({
+  const { register, handleSubmit, setError, formState } = useForm({
     resolver: zodResolver(signInSchema),
     defaultValues: { phone: '', password: '' },
   });
@@ -44,6 +42,7 @@ export function LoginForm({ destination }: { destination: string }) {
       <PhoneField {...register('phone')} error={errors.phone?.message} />
       <PasswordField
         label="Contraseña"
+        placeholder="Escribe tu contraseña"
         autoComplete="current-password"
         {...register('password')}
         error={errors.password?.message}
@@ -54,11 +53,6 @@ export function LoginForm({ destination }: { destination: string }) {
       <Button type="submit" fullWidth isLoading={isSubmitting || isSubmitSuccessful}>
         Iniciar sesión
       </Button>
-      {IS_DEMO ? (
-        <Button variant="secondary" fullWidth onClick={() => reset(DEMO_ACCOUNT)}>
-          Usar cuenta de prueba
-        </Button>
-      ) : null}
       <p className="text-center text-sm text-muted">
         ¿Aún no tienes cuenta? <TextLink href={ROUTES.register}>Crear cuenta</TextLink>
       </p>

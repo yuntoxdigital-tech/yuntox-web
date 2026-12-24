@@ -4,15 +4,9 @@ import { AppError } from '@/shared/http/app-error';
 import { applyCommand, createDraft } from '../domain/lifecycle';
 import type { AgreementRepository } from '../domain/repository';
 import { agreementSchema, type Agreement } from '../domain/types';
-import { buildExampleAgreements } from './example-agreements';
 
 const FIRST_FOLIO_NUMBER = 478;
 const storedSchema = z.array(agreementSchema);
-
-export interface DemoAgreementRepository extends AgreementRepository {
-  addExamples(): Promise<void>;
-  removeExamples(): Promise<void>;
-}
 
 const nextFolio = (agreements: Agreement[], year: string): string => {
   const prefix = `YTX-${year}-`;
@@ -26,7 +20,7 @@ const nextFolio = (agreements: Agreement[], year: string): string => {
 export function createDemoAgreementRepository(
   storage: () => Pick<Storage, 'getItem' | 'setItem'>,
   account: () => string,
-): DemoAgreementRepository {
+): AgreementRepository {
   const foliosByKey = new Map<string, string>();
   const key = () => `yuntox.agreements.v4.${account()}`;
 
@@ -83,13 +77,6 @@ export function createDemoAgreementRepository(
       if (!result.ok) throw new AppError('conflict', 'command-not-allowed');
       write(agreements.map((agreement) => (agreement.folio === folio ? result.value : agreement)));
       return result.value;
-    },
-    async addExamples() {
-      const own = read().filter(({ isExample }) => !isExample);
-      write([...own, ...buildExampleAgreements(new Date())]);
-    },
-    async removeExamples() {
-      write(read().filter(({ isExample }) => !isExample));
     },
   };
 }

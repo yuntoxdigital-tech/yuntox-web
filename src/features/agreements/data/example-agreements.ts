@@ -121,7 +121,7 @@ function buildQuote({ name, principalCents }: Example, startDate: string): LoanQ
   return result.value;
 }
 
-/** Fictional agreements replayed through the real lifecycle, so they can never reach an impossible state. */
+/** For the tests only. Fictional agreements replayed through the real lifecycle, so they can never reach an impossible state. */
 export function buildExampleAgreements(now: Date): Agreement[] {
   return EXAMPLES.map((example, index) => {
     const startDate = addMonths(businessDate(now), -example.monthsAgo);

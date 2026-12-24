@@ -64,11 +64,13 @@ export function LoanForm({ initialValues, onQuote }: LoanFormProps) {
             />
             <TextField
               label="Nombre del acuerdo (opcional)"
+              placeholder="Ej. Arreglo de la cocina"
               {...register('name')}
               error={errors.name?.message}
             />
             <TextField
               label="Monto del préstamo"
+              placeholder="Ej. 10000"
               prefix="$"
               suffix="MXN"
               inputMode="decimal"

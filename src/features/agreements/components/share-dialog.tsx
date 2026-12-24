@@ -1,27 +1,24 @@
 'use client';
 
 import { Send } from 'lucide-react';
-import { IS_DEMO, SITE_URL } from '@/shared/config/env';
+import { IS_DEMO } from '@/shared/config/env';
 import { displayName } from '@/shared/domain/loan';
 import { formatMoney } from '@/shared/lib/money';
 import { Button } from '@/shared/ui/button';
 import { Dialog } from '@/shared/ui/dialog';
 import { Notice } from '@/shared/ui/notice';
 import type { Agreement } from '../domain/types';
-import { CopyLinkButton } from './copy-link-button';
+import { CopyMessageButton } from './copy-message-button';
 import type { AgreementAction } from './use-agreement-action';
 
-/** Not a working page: the public invitation needs a token issued by the API. */
-const demoLink = (folio: string): string => `${SITE_URL}/i/demo-${folio}`;
-
-function invitationText({ role, counterpartyName, quote, folio }: Agreement): string {
+function invitationText({ role, counterpartyName, quote }: Agreement): string {
   const amount = `${formatMoney(quote.terms.principalCents)} MXN`;
   const purpose = displayName(quote.terms);
   const opening =
     role === 'borrower'
       ? `Quisiera solicitarte un préstamo de ${amount} (${purpose}).`
       : `Te comparto la propuesta "${purpose}" por ${amount}.`;
-  return `¡Hola, ${counterpartyName}! ${opening} Revisa las condiciones y dime si necesitas algún ajuste.${IS_DEMO ? `\n\n${demoLink(folio)}` : ''}`;
+  return `¡Hola, ${counterpartyName}! ${opening} Revisa las condiciones y dime si necesitas algún ajuste.`;
 }
 
 interface ShareDialogProps {
@@ -37,7 +34,7 @@ export function ShareDialog({ agreement, action, isOpen, onClose, onShared }: Sh
     if (agreement.status !== 'draft') return onShared();
     action.run(
       { type: 'send' },
-      { success: IS_DEMO ? 'Propuesta compartida (demostración).' : 'Propuesta enviada.', onDone: onShared },
+      { success: IS_DEMO ? 'Propuesta marcada como enviada.' : 'Propuesta enviada.', onDone: onShared },
     );
   };
 
@@ -48,9 +45,9 @@ export function ShareDialog({ agreement, action, isOpen, onClose, onShared }: Sh
       onClose={onClose}
       footer={
         <>
-          {IS_DEMO ? <CopyLinkButton link={demoLink(agreement.folio)} /> : null}
+          {IS_DEMO ? <CopyMessageButton message={invitationText(agreement)} /> : null}
           <Button icon={Send} isLoading={action.isBusy} onClick={share}>
-            {IS_DEMO ? 'Simular envío por WhatsApp' : 'Enviar propuesta'}
+            {IS_DEMO ? 'Marcar como enviada' : 'Enviar propuesta'}
           </Button>
         </>
       }
@@ -60,7 +57,10 @@ export function ShareDialog({ agreement, action, isOpen, onClose, onShared }: Sh
         {invitationText(agreement)}
       </p>
       {IS_DEMO ? (
-        <Notice>El enlace es ficticio: no se envía ningún mensaje ni se realiza ningún cobro.</Notice>
+        <Notice>
+          YUNTOX todavía no envía mensajes. Copia este, envíalo por el medio que prefieras y márcalo como
+          enviado.
+        </Notice>
       ) : null}
     </Dialog>
   );
