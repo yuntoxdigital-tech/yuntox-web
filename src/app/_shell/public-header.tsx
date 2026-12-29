@@ -1,6 +1,7 @@
 import { ROUTES } from '@/shared/config/routes';
 import { ButtonLink } from '@/shared/ui/button-link';
 import { Logo } from '@/shared/ui/logo';
+import { AccountLinks } from './account-links';
 
 export const Header = () => (
   <header className="sticky top-0 z-20 border-b border-line bg-white/95 backdrop-blur">
@@ -12,13 +13,7 @@ export const Header = () => (
             Simulador
           </ButtonLink>
         </span>
-        {/* Signed-in people land on their space; everyone else is sent to sign in. */}
-        <ButtonLink href={ROUTES.home} variant="ghost">
-          Entrar
-        </ButtonLink>
-        <span className="hidden min-[420px]:block">
-          <ButtonLink href={ROUTES.register}>Crear cuenta</ButtonLink>
-        </span>
+        <AccountLinks />
       </nav>
     </div>
   </header>

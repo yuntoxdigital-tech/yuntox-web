@@ -67,6 +67,12 @@ export function createDemoAuthGateway(): AuthGateway {
       passwords.set(phone, password);
       writeSessionCookie(phone);
     },
+    async registerConfirmed({ phone, password }) {
+      await respond();
+      if (passwords.has(phone)) throw new AppError('conflict', 'account-exists');
+      passwords.set(phone, password);
+      writeSessionCookie(phone);
+    },
     async startRecovery(phone) {
       await respond();
       return issue(phone);

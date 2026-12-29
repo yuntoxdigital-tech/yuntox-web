@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { FileSignature } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import type { LoanTerms } from '@/shared/domain/loan';
-import type { SigningRequest } from '@/shared/domain/signing';
+import type { SignableDocument, SigningRequest } from '@/shared/domain/signing';
 import { Button } from '@/shared/ui/button';
 import { Notice } from '@/shared/ui/notice';
 import { notifyError } from '@/shared/ui/notify-error';
@@ -18,6 +18,7 @@ interface PrepareSigningFormProps {
   terms: LoanTerms;
   creatorRole: SigningRequest['creatorRole'];
   expectedSigners: readonly ExpectedSigner[];
+  documents: SignableDocument[];
   isEnabled: boolean;
 }
 
@@ -26,6 +27,7 @@ export function PrepareSigningForm({
   terms,
   creatorRole,
   expectedSigners,
+  documents,
   isEnabled,
 }: PrepareSigningFormProps) {
   const prepare = usePrepareSigning(folio);
@@ -35,7 +37,7 @@ export function PrepareSigningForm({
   });
   const submit = form.handleSubmit(({ signers }) =>
     prepare.mutate(
-      { folio, creatorRole, terms, signers },
+      { folio, creatorRole, terms, signers, documents },
       { onError: (error) => notifyError(error, SIGNING_MESSAGES) },
     ),
   );
@@ -43,19 +45,20 @@ export function PrepareSigningForm({
   return (
     <form noValidate onSubmit={submit} className="space-y-6">
       <Notice tone="warning" title="Usa solo datos ficticios">
-        El documento incluye estos nombres y las condiciones del préstamo, y en el ambiente de pruebas de
-        DIGID podría abrirlo cualquier persona, incluso después de cancelarlo. Para recibir el enlace por
-        correo usa una dirección tuya.
+        Es un ambiente de pruebas. El documento incluye estos nombres y las condiciones del préstamo. Para
+        recibir el enlace por correo usa una dirección tuya.
       </Notice>
       {expectedSigners.map(({ party, label }, index) => (
         <SignerFields key={party} form={form} index={index} label={label} />
       ))}
-      <Button type="submit" icon={FileSignature} disabled={!isEnabled} isLoading={prepare.isPending}>
-        Preparar firma con DIGID
-      </Button>
+      <div className="flex flex-col sm:items-start">
+        <Button type="submit" icon={FileSignature} disabled={!isEnabled} isLoading={prepare.isPending}>
+          Preparar firma con DIGID
+        </Button>
+      </div>
       <p className="text-sm text-muted">
         {isEnabled
-          ? 'Crea un documento de prueba en DIGID. Nadie recibe un correo hasta que tú lo envíes.'
+          ? `Crea ${documents.length > 1 ? 'los documentos' : 'el documento'} de prueba en DIGID. Nadie recibe un correo hasta que tú lo envíes.`
           : 'Completa primero la documentación, el pago y la participación del aval, si lo hay.'}
       </p>
     </form>

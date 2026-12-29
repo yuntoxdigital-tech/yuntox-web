@@ -1,6 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 import {
+  calculate,
   acceptAsCounterparty,
+  deliverDocuments,
+  payService,
+  answer,
   createDraft,
   fillLoan,
   fillLogin,
@@ -15,12 +19,13 @@ import {
 test('guest simulates, exports and keeps the simulation after signing in', async ({ page }) => {
   await page.goto('/simulator');
   await fillLoan(page, { 'Monto del préstamo': '20000' });
-  await press(page, 'Calcular');
-  await expect(page.getByText('$21,500.00')).toBeVisible();
+  await calculate(page);
+  await expect(page.getByText('$21,500.00 MXN')).toBeVisible();
   const download = page.waitForEvent('download');
-  await press(page, 'Descargar PDF');
+  await press(page, 'Exportar PDF');
   expect((await download).suggestedFilename()).toBe('YUNTOX-simulacion.pdf');
 
+  await press(page, 'Quiero formalizar');
   await press(page, 'Voy a pedir prestado');
   await fillLogin(page);
   await press(page, 'Iniciar sesión');
@@ -32,16 +37,16 @@ test('simulator explains invalid data and hides an outdated result', async ({ pa
   await page.goto('/simulator?type=financial');
   // It starts empty and says what is missing.
   await expect(page.getByLabel('Monto del préstamo')).toHaveValue('');
-  await press(page, 'Calcular');
+  await calculate(page);
   await expect(page.getByText(/Escribe un porcentaje/)).toBeVisible();
   await fillLoan(page);
-  await press(page, 'Calcular');
+  await calculate(page);
   await expect(page.getByText('Total a liquidar')).toBeVisible();
   await page.getByLabel('¿Cuántos pagos?').fill('200');
   await expect(page.getByText('Total a liquidar')).toBeHidden();
   await page.getByLabel('Compuesto').check();
-  await page.getByRole('textbox', { name: 'Tasa mensual' }).fill('10');
-  await press(page, 'Calcular');
+  await page.getByRole('textbox', { name: '% de interés mensual' }).fill('10');
+  await calculate(page);
   await expect(page.getByText('la cuota no alcanza a cubrir el capital')).toBeVisible();
 });
 
@@ -54,18 +59,18 @@ test('reinforced agreement goes from proposal to the first payment', async ({ pa
 
   await acceptAsCounterparty(page);
 
-  await expect(page.getByRole('button', { name: 'Continuar sin cobro' })).toBeDisabled();
-  for (const document of ['INE o pasaporte', 'Comprobante de domicilio']) {
-    const requirement = page.getByRole('listitem').filter({ hasText: document });
-    await requirement.getByRole('button', { name: 'Marcar como recibido' }).click();
-    await requirement.getByRole('button', { name: 'Marcar como revisado' }).click();
-    await expect(requirement.getByText('Revisado', { exact: true })).toBeVisible();
-  }
-  await press(page, 'Continuar sin cobro');
+  // With a promissory note DIGID verifies the identification, so no file is asked for it.
+  await expect(
+    page.getByRole('listitem').filter({ hasText: 'Se verifica con DIGID al firmar' }),
+  ).toContainText('INE o pasaporte');
+  // Only offered once everything is done: the screen has one main action at a time.
+  await expect(page.getByRole('button', { name: 'Completar formalización' })).toHaveCount(0);
+  await deliverDocuments(page);
+  await payService(page);
   await signWithDigid(page);
   await press(page, 'Completar formalización');
 
-  await press(page, 'Confirmar entrega del dinero');
+  await press(page, 'Registrar que confirmó haberlo recibido');
   await press(page, 'Registrar cuota 1');
   await press(page, 'Sí, registrar');
   await expect(page.getByText('1 de 12 cuotas registradas')).toBeVisible();
@@ -78,14 +83,16 @@ test('adjustments keep the previous version', async ({ page }) => {
   await createDraft(page);
   await share(page);
   await press(page, 'Solicitar ajustes');
-  await follow(page, 'Modificar condiciones');
+  await follow(page, 'Modificar acuerdo');
   await page.getByLabel('Interés total en pesos').fill('1200');
-  await press(page, 'Calcular');
-  await press(page, 'Revisar cambios y reenviar');
-  await expect(page.getByRole('dialog').getByText('$11,200.00')).toBeVisible();
-  await press(page, 'Reenviar propuesta');
+  await calculate(page);
+  await press(page, 'Continuar al paso 2');
+  await press(page, 'Continuar al paso 3');
+  await expect(page.getByRole('definition').getByText('$11,200.00', { exact: true })).toBeVisible();
+  await press(page, 'Guardar y reenviar');
+  await press(page, 'Marcar como enviada');
   await expect(page.getByText('Versión actual: 2.')).toBeVisible();
-  await expect(page.getByText(/Versión 1 · sustituida/)).toBeVisible();
+  await expect(page.getByText(/^Versión 1 · \d/)).toBeVisible();
 });
 
 test('agreements can be filtered and searched', async ({ page }) => {
@@ -105,15 +112,16 @@ test('agreements can be filtered and searched', async ({ page }) => {
 test('never sends terms that changed in another tab', async ({ page, context }) => {
   await signIn(page);
   await createDraft(page);
-  await press(page, 'Continuar a la revisión');
-  await expect(page.getByRole('heading', { name: 'Revisa tu propuesta' })).toBeVisible();
+  await press(page, 'Continuar al paso 3');
+  await expect(page.getByRole('heading', { name: 'Vista preliminar de la propuesta' })).toBeVisible();
 
   const otherTab = await context.newPage();
   await otherTab.goto(page.url().replace('/review', '/edit'));
   await otherTab.getByLabel('Monto del préstamo').fill('99000');
-  await press(otherTab, 'Calcular');
+  await calculate(otherTab);
   await press(otherTab, 'Guardar cambios');
-  await expect(otherTab.getByRole('heading', { name: 'Revisa tu propuesta' })).toBeVisible();
+  await press(otherTab, 'Continuar al paso 3');
+  await expect(otherTab.getByRole('heading', { name: 'Vista preliminar de la propuesta' })).toBeVisible();
 
   await press(page, 'Compartir propuesta');
   await press(page, 'Marcar como enviada');
@@ -121,19 +129,19 @@ test('never sends terms that changed in another tab', async ({ page, context }) 
   // The dialog leaves so the notice and the current terms can be read. Nothing was sent.
   const dialog = page.getByRole('dialog', { name: 'Comparte tu propuesta' });
   await expect(dialog).toBeHidden();
-  await expect(page.getByRole('heading', { name: 'Revisa tu propuesta' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Vista preliminar de la propuesta' })).toBeVisible();
   await press(page, 'Compartir propuesta');
-  await expect(dialog.getByText('$99,000.00')).toBeVisible();
+  await expect(dialog).toContainText('$99,000 MXN');
 });
 
 test('a double click creates one agreement', async ({ page }) => {
   await signIn(page);
   await page.goto('/agreements/new');
   await fillLoan(page);
-  await press(page, 'Calcular');
-  await page.getByLabel('Nombre de quien recibirá el préstamo').fill('Daniela García');
-  await page.getByRole('button', { name: 'Continuar a respaldos' }).dblclick();
-  await expect(page.getByRole('heading', { name: '¿Qué respaldos necesitas?' })).toBeVisible();
+  await calculate(page);
+  await page.getByLabel('Nombre del receptor del préstamo').fill('Daniela García');
+  await page.getByRole('button', { name: 'Continuar al paso 2' }).dblclick();
+  await expect(page.getByRole('heading', { name: '¿Qué nivel de seguridad necesitas?' })).toBeVisible();
   await page.goto('/agreements');
   await expect(page.getByRole('main').getByRole('listitem')).toHaveCount(1);
 });
@@ -142,16 +150,16 @@ test('keeps what was typed when the calculator or the loan changes', async ({ pa
   await signIn(page);
   await page.goto('/agreements/new');
   await fillLoan(page, { 'Monto del préstamo': '77777' });
-  await page.getByLabel('Financiera: tasa mensual').check();
+  await page.getByLabel('Calculadora financiera').check();
   await page.getByLabel('Compuesto').check();
-  await page.getByRole('textbox', { name: 'Tasa mensual' }).fill('2');
-  await press(page, 'Calcular');
-  await page.getByLabel('Nombre de quien recibirá el préstamo').fill('Daniela');
-  await page.getByLabel('Popular: interés en pesos').check();
+  await page.getByRole('textbox', { name: '% de interés mensual' }).fill('2');
+  await calculate(page);
+  await page.getByLabel('Nombre del receptor del préstamo').fill('Daniela');
+  await page.getByLabel('Calculadora popular').check();
   await expect(page.getByLabel('Monto del préstamo')).toHaveValue('77777');
-  await press(page, 'Calcular');
-  await expect(page.getByLabel('Nombre de quien recibirá el préstamo')).toHaveValue('Daniela');
-  await expect(page.getByText('$79,277.00')).toBeVisible();
+  await calculate(page);
+  await expect(page.getByLabel('Nombre del receptor del préstamo')).toHaveValue('Daniela');
+  await expect(page.getByText('$79,277.00 MXN')).toBeVisible();
 });
 
 test('searches for "all" and offers to clear a search without results', async ({ page }) => {
@@ -168,7 +176,7 @@ test('searches for "all" and offers to clear a search without results', async ({
 
 test('says so when the agreements cannot be read', async ({ page }) => {
   await signIn(page);
-  await page.evaluate(() => localStorage.setItem('yuntox.agreements.v4.5500000000', '{broken'));
+  await page.evaluate(() => localStorage.setItem('yuntox.agreements.v5.5500000000', '{broken'));
   await page.reload();
   await expect(page.getByText('No pudimos cargar tus acuerdos.')).toBeVisible();
   await expect(page.getByText('0 acuerdos activos')).toBeHidden();
@@ -210,34 +218,17 @@ test('never shows a wrong message after a step that worked', async ({ page }) =>
   );
   await share(page);
   await follow(page, 'Abrir vista de la contraparte');
-  await press(page, 'Solicitar ajustes');
-  await follow(page, 'Modificar condiciones');
+  await page.waitForURL(/\/counterparty$/);
+  await answer(page, 'adjust');
+  await follow(page, 'Modificar acuerdo');
   await page.getByLabel('Interés total en pesos').fill('1200');
-  await press(page, 'Calcular');
-  await press(page, 'Revisar cambios y reenviar');
-  await press(page, 'Reenviar propuesta');
+  await calculate(page);
+  await press(page, 'Continuar al paso 2');
+  await press(page, 'Continuar al paso 3');
+  await press(page, 'Guardar y reenviar');
+  await press(page, 'Marcar como enviada');
   await expect(page.getByText('Versión actual: 2.')).toBeVisible();
   expect(await wrongMessages()).toEqual([]);
-});
-
-test('the guarantor is invited, accepts and signs', async ({ page }) => {
-  await signIn(page);
-  await createDraft(page);
-  await page.getByLabel('Aval solidario').check();
-  await share(page);
-  await acceptAsCounterparty(page);
-  for (let document = 0; document < 2; document += 1) {
-    await page.getByRole('button', { name: 'Marcar como recibido' }).first().click();
-    await press(page, 'Marcar como revisado');
-    await expect(page.getByText('Revisado', { exact: true })).toHaveCount(document + 1);
-  }
-  await expect(page.getByRole('button', { name: 'Marcar como invitado' })).toBeHidden();
-  await press(page, 'Continuar sin cobro');
-  await press(page, 'Marcar como invitado');
-  await press(page, 'Registrar aceptación');
-  await signWithDigid(page);
-  await press(page, 'Completar formalización');
-  await expect(page.getByRole('button', { name: 'Confirmar entrega del dinero' })).toBeVisible();
 });
 
 test('a loan with a past date is late everywhere, even if nobody marked it', async ({ page }) => {
@@ -245,20 +236,21 @@ test('a loan with a past date is late everywhere, even if nobody marked it', asy
   await page.goto('/agreements?role=guarantor');
   await seedExamples(page);
   await page.getByLabel('Con atraso (1)').check();
-  await expect(page.getByRole('main').getByText('Hay un pago vencido')).toBeVisible();
+  await expect(page.getByRole('main').getByText(/Pago vencido: .+ MXN \(hace \d+ días?\)/)).toBeVisible();
   await page.getByRole('link', { name: /Compra de herramientas/ }).click();
   await expect(page.getByText('Hay una cuota con atraso.')).toBeVisible();
 });
 
-test('charges the real days until the first payment', async ({ page }) => {
+test('adds no interest for a late first payment, and says so', async ({ page }) => {
   await page.goto('/simulator?type=financial');
-  await fillLoan(page, { '¿Cuántos pagos?': '1' });
+  await fillLoan(page, { '¿Cuántos pagos?': '2' });
   const start = await page.getByLabel('Inicio del préstamo').inputValue();
   const year = Number(start.slice(0, 4)) + 1;
-  // Twelve months at 2% over $10,000.
   await page.getByLabel('Fecha del primer pago').fill(`${year}${start.slice(4)}`);
-  await press(page, 'Calcular');
-  await expect(page.getByRole('status').getByText('$12,400.00 MXN')).toBeVisible();
+  await expect(page.getByText(/la espera no agrega interés/)).toBeVisible();
+  await calculate(page);
+  // Two periods at 2% over $10,000.
+  await expect(page.getByRole('status').getByText('$10,400.00 MXN')).toBeVisible();
 });
 
 test('signing out deletes the agreements of this browser', async ({ page }) => {

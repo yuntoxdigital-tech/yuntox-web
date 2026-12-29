@@ -15,15 +15,24 @@ interface EmptyAgreementsProps {
 }
 
 export function EmptyAgreements({ role, hasFilters, onClearFilters }: EmptyAgreementsProps) {
+  // An empty list always offers a new agreement, whatever left it empty.
+  const create = (
+    <ButtonLink href={ROUTES.newAgreement(role === 'guarantor' ? {} : { role })} icon={Plus}>
+      Nuevo acuerdo
+    </ButtonLink>
+  );
   if (hasFilters) {
     return (
       <EmptyState
         title="Ningún acuerdo coincide"
         description="Prueba con otra búsqueda o revisa todos los estados."
         action={
-          <Button variant="secondary" onClick={onClearFilters}>
-            Limpiar filtros
-          </Button>
+          <div className="flex flex-wrap justify-center gap-3">
+            <Button variant="secondary" onClick={onClearFilters}>
+              Limpiar filtros
+            </Button>
+            {create}
+          </div>
         }
       />
     );
@@ -33,18 +42,15 @@ export function EmptyAgreements({ role, hasFilters, onClearFilters }: EmptyAgree
       <EmptyState
         title="Aún no tienes acuerdos como aval"
         description="Aquí aparecerán los acuerdos en los que participes como aval."
+        action={create}
       />
     );
   }
   return (
     <EmptyState
       title={`Aún no tienes acuerdos como ${ROLE_LABELS[role].toLowerCase()}`}
-      description="Crea una propuesta y compártela cuando esté lista."
-      action={
-        <ButtonLink href={ROUTES.newAgreement({ role })} icon={Plus}>
-          Crear acuerdo
-        </ButtonLink>
-      }
+      description={`Crea una ${role === 'borrower' ? 'solicitud' : 'propuesta'} y compártela cuando esté lista.`}
+      action={create}
     />
   );
 }

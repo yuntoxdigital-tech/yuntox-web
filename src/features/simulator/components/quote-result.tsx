@@ -1,6 +1,6 @@
 'use client';
 
-import { Download } from 'lucide-react';
+import { FileDown } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { notify } from '@/shared/ui/notify';
 import { displayName, type LoanQuote } from '@/shared/domain/loan';
@@ -11,7 +11,14 @@ import { LoanConditions } from '@/shared/ui/loan-conditions';
 import { downloadSimulationPdf } from '../data/simulation-pdf';
 import { EmptyResult } from './empty-result';
 
-export function QuoteResult({ quote, children }: { quote: LoanQuote | null; children: ReactNode }) {
+interface QuoteResultProps {
+  quote: LoanQuote | null;
+  /** Where moving forward is the main action, exporting is not. */
+  isExportSecondary?: boolean | undefined;
+  children: ReactNode;
+}
+
+export function QuoteResult({ quote, isExportSecondary, children }: QuoteResultProps) {
   const [isExporting, setIsExporting] = useState(false);
   if (!quote) return <EmptyResult />;
 
@@ -28,7 +35,6 @@ export function QuoteResult({ quote, children }: { quote: LoanQuote | null; chil
 
   return (
     <div className="space-y-6">
-      {children}
       <Card title={displayName(quote.terms)}>
         <LoanConditions quote={quote} />
         <div className="mt-5">
@@ -36,18 +42,20 @@ export function QuoteResult({ quote, children }: { quote: LoanQuote | null; chil
         </div>
         <div className="mt-5 border-t border-line pt-5">
           <Button
-            variant="secondary"
-            icon={Download}
+            fullWidth
+            variant={isExportSecondary ? 'secondary' : 'primary'}
+            icon={FileDown}
             isLoading={isExporting}
             onClick={() => void exportPdf()}
           >
-            Descargar PDF
+            Exportar PDF
           </Button>
           <p className="mt-3 text-sm leading-relaxed text-muted">
             Es una simulación: no es contrato ni pagaré, y no tiene carácter vinculante.
           </p>
         </div>
       </Card>
+      {children}
     </div>
   );
 }

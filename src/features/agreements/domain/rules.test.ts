@@ -43,10 +43,12 @@ it('is late by date, without waiting for somebody to mark it', () => {
 
 it('describes events with a missing or unknown subject', () => {
   const at = '2026-12-23T18:00:00.000Z';
-  expect(describeEvent({ type: 'payFee', at, subject: 'spei' })).toBe('Servicio pagado: Transferencia SPEI');
-  expect(describeEvent({ type: 'payFee', at, subject: 'cash' })).toBe('Servicio pagado');
-  expect(describeEvent({ type: 'registerPayment', at })).toBe('Cuota registrada');
-  expect(describeEvent({ type: 'verifyEvidence', at, subject: 'toString' })).toBe('Revisado');
+  expect(describeEvent({ type: 'payFee', at, subject: 'spei' }, sample)).toBe(
+    'Servicio pagado: Transferencia SPEI',
+  );
+  expect(describeEvent({ type: 'payFee', at, subject: 'cash' }, sample)).toBe('Servicio pagado');
+  expect(describeEvent({ type: 'registerPayment', at }, sample)).toBe('Cuota registrada');
+  expect(describeEvent({ type: 'verifyEvidence', at, subject: 'toString' }, sample)).toBe('Revisado');
 });
 
 it('gives every document of an operational agreement as ready', () => {

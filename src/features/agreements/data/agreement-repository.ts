@@ -1,13 +1,14 @@
-import { IS_DEMO } from '@/shared/config/env';
-import { DEMO_ACCOUNT_COOKIE } from '@/shared/config/session';
-import { readBrowserCookie } from '@/shared/lib/browser-cookie';
+import { hasDemoIdentityConsent } from '@/shared/domain/consent';
+import { currentDemoAccount } from '@/shared/http/demo-account';
 import type { AgreementRepository } from '../domain/repository';
 import { createDemoAgreementRepository } from './demo-agreement-repository';
 import { httpAgreementRepository } from './http-agreement-repository';
 
-export const agreementRepository: AgreementRepository = IS_DEMO
-  ? createDemoAgreementRepository(
-      () => window.localStorage,
-      () => readBrowserCookie(DEMO_ACCOUNT_COOKIE),
-    )
-  : httpAgreementRepository;
+export const agreementRepository: AgreementRepository =
+  process.env.NEXT_PUBLIC_API_MODE !== 'http'
+    ? createDemoAgreementRepository(
+        () => window.localStorage,
+        currentDemoAccount,
+        () => hasDemoIdentityConsent(window.localStorage, currentDemoAccount()),
+      )
+    : httpAgreementRepository;

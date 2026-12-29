@@ -10,8 +10,9 @@ const basisPoints = z.number().int().nonnegative();
 
 const interestSchema = z.discriminatedUnion('method', [
   z.object({ method: z.literal('fixed'), amountCents: cents }),
-  z.object({ method: z.literal('simple'), monthlyRateBps: basisPoints }),
-  z.object({ method: z.literal('compound'), monthlyRateBps: basisPoints }),
+  /** The rate belongs to the payment period, and to the whole loan with a single payment. */
+  z.object({ method: z.literal('simple'), periodRateBps: basisPoints }),
+  z.object({ method: z.literal('compound'), periodRateBps: basisPoints }),
 ]);
 
 const lateFeeSchema = z.discriminatedUnion('kind', [
@@ -46,7 +47,7 @@ export const loanQuoteSchema = z.object({
   regularPaymentCents: cents,
   interestCents: cents,
   totalCents: cents,
-  /** For fixed interest this is a flat indicative equivalent over the principal, never a CAT/APR. */
+  /** Monthly equivalent. For fixed interest it is flat over the principal, never a CAT/APR. */
   monthlyRateBps: basisPoints,
 });
 

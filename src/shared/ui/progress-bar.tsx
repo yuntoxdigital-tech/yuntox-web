@@ -6,7 +6,12 @@ interface ProgressBarProps {
 
 export const ProgressBar = ({ label, value, max }: ProgressBarProps) => (
   <div>
-    <p className="mb-2 text-sm font-semibold text-muted">{label}</p>
+    <p className="mb-2 flex flex-wrap justify-between gap-x-3 text-sm font-semibold text-muted">
+      <span className="min-w-0 wrap-anywhere">{label}</span>
+      <span aria-hidden className="tabular-nums">
+        {Math.round((value / max) * 100)} %
+      </span>
+    </p>
     <div
       role="progressbar"
       aria-label={label}

@@ -9,6 +9,7 @@ interface ButtonProps extends Appearance, Omit<ComponentProps<'button'>, 'childr
 export function Button({
   variant,
   icon: Icon,
+  trailingIcon: TrailingIcon,
   fullWidth,
   isLoading = false,
   disabled,
@@ -26,6 +27,7 @@ export function Button({
     >
       {Icon ? <Icon aria-hidden className="size-4 shrink-0" /> : null}
       {children}
+      {TrailingIcon ? <TrailingIcon aria-hidden className="size-4 shrink-0" /> : null}
     </button>
   );
 }

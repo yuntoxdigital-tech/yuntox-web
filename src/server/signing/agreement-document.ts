@@ -1,6 +1,11 @@
 import 'server-only';
 import { describeConditions, displayName, type LoanQuote } from '@/shared/domain/loan';
-import type { SigningParty, SigningRequest } from '@/shared/domain/signing';
+import {
+  DOCUMENT_NAMES,
+  type SignableDocument,
+  type SigningParty,
+  type SigningRequest,
+} from '@/shared/domain/signing';
 import { formatMoney } from '@/shared/lib/money';
 import { createSchedulePdf } from '@/shared/lib/schedule-pdf';
 
@@ -21,12 +26,16 @@ function describeRoles({ creatorRole, signers }: SigningRequest): { role: string
   return signers.map(({ party, name }) => ({ role: roles[party], name }));
 }
 
-/** The PDF people sign, with the place reserved for each one in points. */
-export async function createAgreementDocument(request: SigningRequest, quote: LoanQuote) {
+/** A PDF people sign, with the place reserved for each one in points. */
+export async function createAgreementDocument(
+  request: SigningRequest,
+  quote: LoanQuote,
+  type: SignableDocument,
+) {
   const { folio } = request;
   const { pdf, signatureSpots } = await createSchedulePdf({
     banner: 'PRUEBA SIN VALIDEZ JURÍDICA',
-    title: 'Acuerdo de préstamo',
+    title: DOCUMENT_NAMES[type].label,
     details: [
       `Folio ${folio} · ${displayName(quote.terms)}`,
       describeRoles(request)

@@ -2,66 +2,33 @@
 
 import { Bell } from 'lucide-react';
 import Link from 'next/link';
-import { useAgreements } from '@/features/agreements/data/agreement-queries';
-import { describeEvent } from '@/features/agreements/domain/labels';
+import { useNotices } from '@/features/agreements/data/notice-queries';
+import { useHasAcceptedDocuments } from '@/features/legal/data/consent-queries';
 import { ROUTES } from '@/shared/config/routes';
-import { displayName } from '@/shared/domain/loan';
-import { businessDate, formatDate } from '@/shared/lib/dates';
-import { IconButton } from '@/shared/ui/icon-button';
 
-const PANEL_ID = 'notifications';
-const MAX_ITEMS = 6;
-
-const describeCount = (count: number): string => (count === 1 ? '1 aviso' : `${count} avisos`);
-const closePanel = () => document.getElementById(PANEL_ID)?.hidePopover();
-
+/** The bell: how many notices are unread, and the way to the notice center. */
 export function Notifications() {
-  const { data: agreements = [], isLoadingError } = useAgreements();
-  const items = agreements
-    .flatMap(({ folio, quote, events, isExample }) =>
-      isExample ? [] : events.map((event) => ({ folio, name: displayName(quote.terms), event })),
-    )
-    .sort((first, second) => second.event.at.localeCompare(first.event.at))
-    .slice(0, MAX_ITEMS);
+  const { data: notices = [] } = useNotices();
+  const hasAccepted = useHasAcceptedDocuments();
+  const count = hasAccepted ? notices.filter(({ isRead }) => !isRead).length : 0;
+  const label = count ? `Avisos: ${count} sin leer` : 'Avisos';
 
   return (
-    <>
-      <IconButton
-        icon={Bell}
-        label={items.length ? `Actividad reciente: ${describeCount(items.length)}` : 'Actividad reciente'}
-        popoverTarget={PANEL_ID}
-      >
-        {items.length ? <span className="absolute top-2.5 right-2.5 size-2 rounded-full bg-accent" /> : null}
-      </IconButton>
-      <div
-        id={PANEL_ID}
-        popover="auto"
-        className="fixed inset-auto top-16 right-4 m-0 max-h-[70dvh] w-[min(22rem,calc(100vw-2rem))] overflow-y-auto rounded-card border border-line bg-white p-5 shadow-raised"
-      >
-        <h2 className="font-extrabold">Actividad reciente</h2>
-        {items.length ? (
-          <ul className="mt-2 divide-y divide-line">
-            {items.map(({ folio, name, event }) => (
-              <li key={`${folio}-${event.at}-${event.type}`}>
-                <Link
-                  href={ROUTES.agreement(folio)}
-                  onClick={closePanel}
-                  className="block py-3 text-sm hover:text-primary"
-                >
-                  <span className="block font-semibold">{describeEvent(event)}</span>
-                  <span className="text-muted">
-                    {name} · {formatDate(businessDate(new Date(event.at)))}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="mt-2 text-sm text-muted">
-            {isLoadingError ? 'No pudimos cargar tus avisos.' : 'Aquí verás los avisos de tus acuerdos.'}
-          </p>
-        )}
-      </div>
-    </>
+    <Link
+      href={ROUTES.notifications}
+      aria-label={label}
+      title={label}
+      className="relative grid size-11 shrink-0 place-items-center rounded-control text-muted transition-colors hover:bg-field active:bg-violet"
+    >
+      <Bell aria-hidden className="size-5" />
+      {count ? (
+        <span
+          aria-hidden
+          className="absolute top-1 right-0.5 min-w-4 rounded-full bg-popular px-1 text-center text-[10px] leading-4 font-extrabold text-ink"
+        >
+          {count > 9 ? '9+' : count}
+        </span>
+      ) : null}
+    </Link>
   );
 }

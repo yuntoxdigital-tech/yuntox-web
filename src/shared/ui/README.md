@@ -30,7 +30,7 @@ useMutation({
 Outside a mutation, render it with its state:
 
 ```tsx
-<LoadingOverlay isOpen={isSubmitting} message="Enviando…" />
+<LoadingOverlay isOpen={isPending} message="Enviando…" />
 ```
 
 - It is a native modal dialog: it covers the whole screen, other dialogs included, and Escape does not close it.
@@ -44,11 +44,12 @@ notify('success', 'Cambios guardados.');
 notifyError(error, { 'some-code': 'Qué pasó y qué hacer ahora.' });
 ```
 
-| Tone      | Title                | Stays for | Meaning                                         |
-| --------- | -------------------- | --------- | ----------------------------------------------- |
-| `success` | Listo                | 5 s       | It worked                                       |
-| `warning` | Atención             | 8 s       | Nothing is broken, but there is something to do |
-| `error`   | No se pudo completar | 10 s      | It did not work                                 |
+| Tone      | Title                | Stays for | Meaning                                          |
+| --------- | -------------------- | --------- | ------------------------------------------------ |
+| `success` | Listo                | 5 s       | It worked                                        |
+| `neutral` | Listo                | 8 s       | It was closed, without it being a failure (grey) |
+| `warning` | Atención             | 8 s       | Nothing is broken, but there is something to do  |
+| `error`   | No se pudo completar | 10 s      | It did not work                                  |
 
 `notifyError` picks the tone from the kind of error: a timeout, too many attempts or a conflict are warnings. A session that
 ended is a warning too, stays until somebody closes it and offers the way back in.

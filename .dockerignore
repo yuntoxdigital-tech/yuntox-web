@@ -1,0 +1,13 @@
+# Only what the build needs. Secrets and local notes must never reach an image.
+.*
+!.env.example
+node_modules
+docs
+e2e
+coverage
+test-results
+playwright-report
+*.pdf
+*.zip
+*.pem
+*.key

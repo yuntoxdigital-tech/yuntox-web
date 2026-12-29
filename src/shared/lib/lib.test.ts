@@ -1,3 +1,4 @@
+import { businessInstant } from './dates';
 import { describe, expect, it } from 'vitest';
 import { addMonths, ageOn, businessDate, isIsoDate, monthsBetween } from './dates';
 import { formatMoney, parseMoney, toAmountInput } from './money';
@@ -65,4 +66,9 @@ it('prints only what the PDF fonts can draw', () => {
   expect(toPrintableText('Préstamo de Muñoz · N.º 1')).toBe('Préstamo de Muñoz · N.º 1');
   expect(toPrintableText('Novák 🚗 北')).toBe('Novák ? ?');
   expect(toPrintableText('Dvořák')).toBe('Dvorák');
+});
+
+it('reads the wall time of Mexico City whatever the zone of the server, also across days', () => {
+  expect(businessInstant('2026-12-29 10:11:53')).toBe('2026-12-29T16:11:53.000Z');
+  expect(businessInstant('2026-12-31 23:30:00')).toBe('2027-01-01T05:30:00.000Z');
 });

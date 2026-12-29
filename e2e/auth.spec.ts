@@ -74,9 +74,7 @@ test('creates an account and completes the profile', async ({ page }) => {
   await code.fill('842915');
   await page.getByRole('button', { name: 'Verificar' }).click();
   await expect(page.getByRole('link', { name: 'Completar mi perfil' })).toBeVisible();
-  await page.goto('/agreements/any/formalize');
-  await expect(page.getByText('Completa tu perfil para formalizar')).toBeVisible();
-  await page.getByRole('main').getByRole('link', { name: 'Completar mi perfil' }).click();
+  await page.getByRole('link', { name: 'Completar mi perfil' }).click();
 
   await page.getByRole('button', { name: 'Guardar perfil' }).click();
   await expect(page.getByText('Campo obligatorio.').first()).toBeVisible();
@@ -97,7 +95,9 @@ test('creates an account and completes the profile', async ({ page }) => {
     await field.fill(value);
   }
   await page.getByLabel('Estado', { exact: true }).selectOption('Michoacán');
-  await page.getByLabel(/Acepto las condiciones/).check();
+  await page.getByLabel(/Autorizo expresamente/).check();
+  // The documents were accepted when the account was created: the profile does not ask again.
+  await expect(page.getByLabel(/Acepto las condiciones/)).toHaveCount(0);
   await page.getByRole('button', { name: 'Guardar perfil' }).click();
   await expect(page.getByText('Completo', { exact: true })).toBeVisible();
 });

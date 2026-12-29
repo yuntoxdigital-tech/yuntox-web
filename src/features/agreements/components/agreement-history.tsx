@@ -1,44 +1,67 @@
-import { describePayments, displayName } from '@/shared/domain/loan';
 import { businessDate, formatDate } from '@/shared/lib/dates';
-import { formatMoney } from '@/shared/lib/money';
 import { Card } from '@/shared/ui/card';
-import { describeEvent } from '../domain/labels';
+import { actorLabel, describeEvent, partyLabel, visibleEvents } from '../domain/labels';
+import { counterpartName } from '../domain/rules';
+import { viewOf } from '../domain/stage';
 import type { Agreement } from '../domain/types';
+import { VersionEntry } from './version-entry';
 
 const dayOf = (instant: string): string => formatDate(businessDate(new Date(instant)));
 
-export const AgreementHistory = ({
-  agreement: { events, revisions, version, createdAt },
-}: {
-  agreement: Agreement;
-}) => (
-  <Card title="Historial" description={`Versión actual: ${version}.`}>
-    {revisions.length ? (
+interface Entry {
+  key: string;
+  title: string;
+  /** Who did it and when. */
+  detail: string;
+}
+
+/** Every change with who made it and its date, the latest first. */
+function logOf(agreement: Agreement): Entry[] {
+  const { createdAt, closingReason } = agreement;
+  const events = visibleEvents(agreement).map((event, index) => ({
+    key: `${event.at}-${index}`,
+    title: describeEvent(event, agreement),
+    detail: `${actorLabel(event, agreement)} · ${dayOf(event.at)}`,
+  }));
+  // Nobody acted when it ran out of time, so no event says it.
+  const expired =
+    closingReason === 'expired'
+      ? [{ key: 'expired', title: viewOf(agreement, businessDate()).line, detail: 'YUNTOX' }]
+      : [];
+  const created = {
+    key: 'created',
+    title: 'Acuerdo creado',
+    detail: `${partyLabel('creator', agreement)} · ${dayOf(createdAt)}`,
+  };
+  return [...expired, ...events.toReversed(), created];
+}
+
+export function AgreementHistory({ agreement }: { agreement: Agreement }) {
+  const { revisions, version, createdAt } = agreement;
+  // A version dates from when the one before it was replaced.
+  const dateOf = (index: number) => dayOf(revisions[index - 1]?.replacedAt ?? createdAt);
+  // Who was invited reads the other person, not the name that was written for them.
+  const named = ({ counterpartyName }: Pick<Agreement, 'counterpartyName'>) => ({
+    counterpartyName: counterpartName({ ...agreement, counterpartyName }),
+  });
+  return (
+    <Card title="Historial" description={`Versión actual: ${version}.`}>
       <ul className="mb-5 space-y-3">
-        {revisions.map(({ version: previous, quote, counterpartyName, replacedAt }) => (
-          <li key={previous} className="rounded-control bg-field p-4 text-sm">
-            <p className="font-semibold">
-              Versión {previous} · sustituida el {dayOf(replacedAt)}
-            </p>
-            <p className="mt-1 wrap-anywhere text-muted">
-              {displayName(quote.terms)} · {counterpartyName} · {formatMoney(quote.terms.principalCents)} ·{' '}
-              {describePayments(quote.terms)} · total {formatMoney(quote.totalCents)}
-            </p>
+        <VersionEntry {...agreement} {...named(agreement)} date={dateOf(revisions.length)} />
+        {revisions
+          .map((revision, index) => (
+            <VersionEntry key={revision.version} {...revision} {...named(revision)} date={dateOf(index)} />
+          ))
+          .toReversed()}
+      </ul>
+      <ol className="space-y-4 border-l-2 border-violet pl-[min(1.25rem,4vw)] text-sm">
+        {logOf(agreement).map(({ key, title, detail }) => (
+          <li key={key}>
+            <p className="font-semibold">{title}</p>
+            <p className="wrap-anywhere text-muted">{detail}</p>
           </li>
         ))}
-      </ul>
-    ) : null}
-    <ol className="space-y-4 border-l-2 border-violet pl-5 text-sm">
-      {events.toReversed().map((event, index) => (
-        <li key={`${event.at}-${events.length - index}`}>
-          <p className="font-semibold">{describeEvent(event)}</p>
-          <p className="text-muted">{dayOf(event.at)}</p>
-        </li>
-      ))}
-      <li>
-        <p className="font-semibold">Acuerdo creado</p>
-        <p className="text-muted">{dayOf(createdAt)}</p>
-      </li>
-    </ol>
-  </Card>
-);
+      </ol>
+    </Card>
+  );
+}

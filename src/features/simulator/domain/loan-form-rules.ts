@@ -32,10 +32,10 @@ export const NUMERIC_RULES: readonly NumericRule[] = [
     appliesTo: ({ method }) => method === 'fixed',
   },
   {
-    field: 'monthlyRate',
+    field: 'rate',
     parse: parseRate,
-    range: LOAN_LIMITS.monthlyRateBps,
-    message: RATE_MESSAGE,
+    range: LOAN_LIMITS.periodRateBps,
+    message: 'Escribe un porcentaje, con punto decimal.',
     appliesTo: ({ method }) => method !== 'fixed',
   },
   {

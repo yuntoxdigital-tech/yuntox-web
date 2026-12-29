@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { readAccount } from '@/server/session';
+import { DraftOwner } from '@/shared/ui/draft-owner';
 import { PublicShell } from '../_shell/public-shell';
 import { WorkspaceShell } from '../_shell/workspace-shell';
 import { Providers } from '../providers';
@@ -9,6 +10,7 @@ export default async function SimulatorLayout({ children }: { children: ReactNod
   const phone = await readAccount();
   return (
     <Providers>
+      <DraftOwner account={phone ?? null} />
       {phone ? (
         <WorkspaceShell phone={phone}>{children}</WorkspaceShell>
       ) : (

@@ -1,11 +1,11 @@
 'use client';
 
 import { notify } from '@/shared/ui/notify';
-import type { SessionSigner } from '@/shared/domain/signing';
-import { Badge } from '@/shared/ui/badge';
+import { DOCUMENT_NAMES, type SessionPerson, type SigningParty } from '@/shared/domain/signing';
 import { Button } from '@/shared/ui/button';
-import { ExternalTextLink } from '@/shared/ui/external-text-link';
 import { notifyError } from '@/shared/ui/notify-error';
+import { PersonRow } from '@/shared/ui/person-row';
+import { SignatureBadge } from '@/shared/ui/signature-badge';
 import { useInviteSigner } from '../data/signing-queries';
 import { SIGNING_MESSAGES } from './signing-messages';
 
@@ -15,8 +15,27 @@ const INVITATION_MESSAGES = {
   'signing-timeout': 'No sabemos si el correo salió. Confirma con la persona antes de enviarlo otra vez.',
 };
 
-export function SignerItem({ reference, signer }: { reference: string; signer: SessionSigner }) {
-  const { party, name, signUrl, hasSigned } = signer;
+/** What the agreement knows of a person that signs. */
+export interface SignerDetail {
+  party: SigningParty;
+  role: string;
+  /** When the signature was recorded, already written for the screen. */
+  signedAt?: string | undefined;
+}
+
+interface SignerItemProps {
+  reference: string;
+  person: SessionPerson;
+  /** Signed some of the documents and not all of them. */
+  isPartial: boolean;
+  detail: SignerDetail | undefined;
+  isOwn: boolean;
+  /** Who prepared the signing can have DIGID email the others. */
+  canInvite: boolean;
+}
+
+export function SignerItem({ reference, person, isPartial, detail, isOwn, canInvite }: SignerItemProps) {
+  const { party, name, hasSigned, missing } = person;
   const invite = useInviteSigner(reference);
   const sendInvitation = () =>
     invite.mutate(party, {
@@ -25,20 +44,27 @@ export function SignerItem({ reference, signer }: { reference: string; signer: S
     });
 
   return (
-    <li className="flex flex-wrap items-center justify-between gap-3 py-3">
-      <p className="min-w-0 font-semibold">{name}</p>
-      {hasSigned ? (
-        <Badge tone="success">Firmado</Badge>
-      ) : (
-        <div className="flex flex-wrap items-center gap-3">
-          <ExternalTextLink href={signUrl}>
-            Firmar<span className="sr-only"> como {name} (abre DIGID en otra pestaña)</span>
-          </ExternalTextLink>
-          <Button variant="secondary" isLoading={invite.isPending} onClick={sendInvitation}>
-            Enviar por correo
-          </Button>
-        </div>
-      )}
-    </li>
+    <PersonRow
+      name={name}
+      role={detail?.role ?? ''}
+      isOwn={isOwn}
+      note={
+        isPartial ? (
+          <span className="block text-sm text-muted">
+            Falta: {missing.map((type) => DOCUMENT_NAMES[type].label).join(', ')}
+          </span>
+        ) : null
+      }
+    >
+      <SignatureBadge
+        state={hasSigned ? 'signed' : 'pending'}
+        at={hasSigned ? detail?.signedAt : undefined}
+      />
+      {!hasSigned && !isOwn && canInvite ? (
+        <Button variant="secondary" isLoading={invite.isPending} onClick={sendInvitation}>
+          Enviar por correo
+        </Button>
+      ) : null}
+    </PersonRow>
   );
 }

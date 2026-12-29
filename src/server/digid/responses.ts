@@ -31,7 +31,7 @@ export const savedSignatoryResponseSchema = z.object({
 
 const createdDocumentSchema = z.object({
   IdDocumento: z.number(),
-  /** Opens without credentials: never send it to a browser. */
+  /** Kept on the server. */
   UrlDocumento: unused(z.string()),
 });
 

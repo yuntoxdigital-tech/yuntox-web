@@ -1,9 +1,14 @@
-import { DEMO_ACCOUNT_COOKIE } from '@/shared/config/session';
 import { AppError } from '@/shared/http/app-error';
-import { readBrowserCookie } from '@/shared/lib/browser-cookie';
+import { currentDemoAccount } from '@/shared/http/demo-account';
 
-const keyOf = (folio: string): string =>
-  `yuntox.signing.v2.${readBrowserCookie(DEMO_ACCOUNT_COOKIE)}.${folio}`;
+/**
+ * By folio, which is never reused: the other accounts of the demo read the same document, and each screen shows
+ * only its own link. The account is still checked, so a screen of another one reads and writes nothing.
+ */
+const keyOf = (folio: string): string => {
+  currentDemoAccount();
+  return `yuntox.signing.v4.${folio}`;
+};
 
 function guard<Value>(operation: () => Value): Value {
   try {
@@ -15,8 +20,16 @@ function guard<Value>(operation: () => Value): Value {
 
 /** Remembers in this browser which document belongs to each agreement. The YUNTOX API will do it later. */
 export const referenceStore = {
-  read: (folio: string): string | null => guard(() => localStorage.getItem(keyOf(folio))),
-  save: (folio: string, reference: string): void =>
-    guard(() => localStorage.setItem(keyOf(folio), reference)),
-  remove: (folio: string): void => guard(() => localStorage.removeItem(keyOf(folio))),
+  read: (folio: string): string | null => {
+    const key = keyOf(folio);
+    return guard(() => localStorage.getItem(key));
+  },
+  save: (folio: string, reference: string): void => {
+    const key = keyOf(folio);
+    guard(() => localStorage.setItem(key, reference));
+  },
+  remove: (folio: string): void => {
+    const key = keyOf(folio);
+    guard(() => localStorage.removeItem(key));
+  },
 };

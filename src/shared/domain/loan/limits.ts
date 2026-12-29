@@ -5,6 +5,9 @@ export const LOAN_LIMITS = {
   principalCents: { min: 20_000, max: 30_000_000 },
   fixedInterestCents: { min: 0, max: 9_999_999 },
   dailyLateFeeCents: { min: 0, max: 9_999 },
+  /** The ordinary rate is open: this only keeps the amounts from overflowing. */
+  periodRateBps: { min: 0, max: 999_999 },
+  /** The late fee written as a percentage (0 % to 36 %). */
   monthlyRateBps: { min: 0, max: 3_600 },
   installmentCount: { min: 1, max: 999 },
   customDays: { min: 1, max: 365 },

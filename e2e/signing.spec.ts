@@ -1,156 +1,166 @@
-import { createServer, type Server } from 'node:http';
-import { expect, test, type Page } from '@playwright/test';
+import type { Server } from 'node:http';
+import { expect, test } from '@playwright/test';
+import { press, readDocuments, expectAccessible, expectNoHorizontalScroll, fillSigners } from './support';
+import { digid, startDigid } from './fake-digid';
+import { documentCases } from './signing-cases';
+import { deadlineCases } from './signing-deadline-cases';
+import { flowCases } from './signing-flow-cases';
+import { CONTRACT, openSignatures, prepare, signatures, signatureUrl, signLink } from './signing-support';
 import {
-  acceptAsCounterparty,
-  createDraft,
-  expectAccessible,
-  expectNoHorizontalScroll,
-  fillSigners,
-  seedExamples,
-  share,
-  signIn,
-} from './support';
+  acceptGuarantee,
+  completeProfile,
+  deliverProof,
+  inviteGuarantor,
+  reachSignature,
+} from './guarantor-support';
+import { openAs, OTHER, OWNER, THIRD } from './two-accounts';
 
-const DIGID_PORT = 4598;
 const ORIGIN = 'http://localhost:4517';
-const FOLIO = 'YTX-DEMO-00004';
-const SIGNED = 3;
-const WAITING = 1;
 
-let digid: Server;
-let names: string[] = [];
-let signedCount = 0;
-let isDown = false;
-let isCancelled = false;
-let invitations: unknown[] = [];
-
-function documentStatus(): string {
-  if (isCancelled) return 'Cancelado';
-  return signedCount >= names.length ? 'Completado' : 'En proceso de firma';
-}
-
-function answer(path: string, body: string): unknown {
-  if (path.endsWith('save_signatory'))
-    return { Data: { id: names.push((JSON.parse(body) as { Name: string }).Name) } };
-  if (path.endsWith('create_doc')) return { IdDocumento: 7 };
-  if (path.endsWith('request_sign')) invitations.push(JSON.parse(body));
-  if (!path.endsWith('info_document')) return { success: true };
-  return {
-    document: { id: 7, status: documentStatus() },
-    signatories: names.map((name, index) => ({
-      id: index + 1,
-      name,
-      url_sign: `http://localhost:${DIGID_PORT}/firma/${index + 1}`,
-      status: index < signedCount ? SIGNED : WAITING,
-    })),
-  };
-}
+let server: Server;
 
 test.describe.configure({ mode: 'serial' });
 test.beforeAll(async () => {
-  digid = createServer(async (request, response) => {
-    let body = '';
-    for await (const chunk of request) body += chunk;
-    const path = (request.url ?? '').split('?')[0] ?? '';
-    if (path.includes('/signature/download/')) {
-      response.writeHead(200, { 'Content-Type': 'application/zip' }).end('PK');
-      return;
-    }
-    response.writeHead(isDown ? 500 : 200, { 'Content-Type': 'application/json' });
-    response.end(JSON.stringify(isDown ? {} : answer(path, body)));
-  });
-  await new Promise<void>((resolve) => digid.listen(DIGID_PORT, resolve));
+  server = await startDigid();
 });
-test.afterAll(() => digid.close());
-test.beforeEach(() => {
-  names = [];
-  signedCount = 0;
-  isDown = false;
-  isCancelled = false;
-  invitations = [];
-});
+test.afterAll(() => server.close());
+test.beforeEach(() => digid.reset());
 
-/** Presses every button with that name. Fails when there is none, so no step is skipped in silence. */
-async function pressAll(page: Page, name: string): Promise<void> {
-  const buttons = page.getByRole('button', { name, exact: true });
-  await buttons.first().waitFor();
-  for (let left = await buttons.count(); left > 0; left -= 1) {
-    await buttons.first().click();
-    await expect(buttons).toHaveCount(left - 1);
-  }
-}
+documentCases();
+deadlineCases();
+flowCases();
 
-/** The accepted example, with its evidence validated and the service paid. */
-async function openSignatures(page: Page): Promise<void> {
-  await signIn(page);
-  await page.goto('/agreements');
-  await seedExamples(page);
-  await page.goto(`/agreements/${FOLIO}/formalize`);
-  for (const step of ['Marcar como recibido', 'Marcar como revisado', 'Continuar sin cobro'])
-    await pressAll(page, step);
-}
-
-test('people sign with DIGID and the agreement records it', async ({ page }) => {
-  await openSignatures(page);
-  await page.getByRole('button', { name: 'Preparar firma con DIGID' }).click();
-  await expect(page.getByText('Escribe un correo válido.').first()).toBeVisible();
-  await fillSigners(page);
-  await page.getByRole('button', { name: 'Preparar firma con DIGID' }).click();
-
-  const link = page.getByRole('link', { name: /Firmar como Persona A/ });
-  await expect(link).toHaveAttribute('href', `http://localhost:${DIGID_PORT}/firma/1`);
-  await page.getByRole('button', { name: 'Enviar por correo' }).first().click();
-  await expect(page.getByText('DIGID aceptó la solicitud de correo para Persona A.')).toBeVisible();
-  expect(invitations).toEqual([expect.objectContaining({ IdDocument: 7, IdSign: 1, email: true })]);
-  await expectAccessible(page);
-  await page.setViewportSize({ width: 320, height: 700 });
-  await expectNoHorizontalScroll(page);
-
-  await page.reload();
-  await expect(link).toBeVisible();
-  signedCount = names.length;
-  await expect(page.getByText('Todas las personas firmaron.')).toBeVisible({ timeout: 8_000 });
-  const download = page.waitForEvent('download');
-  await page.getByRole('button', { name: 'Descargar documento firmado' }).click();
-  expect((await download).suggestedFilename()).toBe(`YUNTOX-${FOLIO}-firmado.zip`);
-  await page.getByRole('button', { name: 'Completar formalización' }).click();
-  await expect(page.getByRole('button', { name: 'Confirmar entrega del dinero' })).toBeVisible();
-});
-
-test('the guarantor signs the same document', async ({ page }) => {
-  await signIn(page);
-  await createDraft(page);
-  await page.getByLabel('Aval solidario').check();
-  await share(page);
-  await acceptAsCounterparty(page);
-  for (const step of [
-    'Marcar como recibido',
-    'Marcar como revisado',
-    'Continuar sin cobro',
-    'Marcar como invitado',
-    'Registrar aceptación',
-  ])
-    await pressAll(page, step);
+test('the guarantor signs the single document, and each one sees only its own link', async ({ page }) => {
+  const folio = await reachSignature(page);
   await expect(page.getByText('Usa solo datos ficticios')).toBeVisible();
   await fillSigners(page);
   await page.getByRole('button', { name: 'Preparar firma con DIGID' }).click();
-  await expect(page.getByRole('dialog', { name: 'Creando el documento en DIGID…' })).toBeVisible();
-  await expect(page.getByText('DIGID creó el documento. Ya se puede firmar.')).toBeVisible();
+  await expect(page.getByRole('dialog', { name: 'Preparando la firma en DIGID…' })).toBeVisible();
+  await expect(page.getByText('DIGID preparó la firma. Ya se puede firmar.')).toBeVisible();
   // The toast waits for the loader, and the focus goes to the step instead of getting lost.
   await expect(page.locator('dialog[open]')).toHaveCount(0);
   await expect(page.getByRole('heading', { name: '3. Firmas' })).toBeFocused();
-  await expect(page.getByRole('link', { name: /Firmar como Persona/ })).toHaveCount(3);
-  signedCount = 1;
+  await readDocuments(page);
+  const links = page.getByRole('link', { name: /Firmar documento ?: .*como Persona/ });
+  await expect(links).toHaveCount(1);
+  await expect(links).toHaveAttribute('href', signatureUrl(7, 1));
+  expect(digid.documents).toHaveLength(1);
+  await expect(page.getByRole('button', { name: 'Enviar por correo' })).toHaveCount(2);
+
+  await openAs(page, THIRD, `/agreements/${folio}/formalize`);
+  // The guarantor also marks its own box.
+  await readDocuments(page);
+  await expect(links).toHaveCount(0);
+  await page.getByLabel(/certifico la autenticidad de mi firma/).check();
+  await expect(links).toHaveCount(1);
+  await expect(links).toHaveAttribute('href', signatureUrl(7, 3));
+  await expect(page.getByRole('button', { name: 'Enviar por correo' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Cancelar esta firma' })).toHaveCount(0);
+
+  await openAs(page, OWNER, `/agreements/${folio}/formalize`);
+  digid.signedCount = 1;
   await expect(page.getByText('DIGID confirmó la firma de Persona A.')).toBeVisible({ timeout: 8_000 });
-  signedCount = names.length;
+  digid.signedCount = digid.names.length;
   await expect(page.getByText('Todas las personas firmaron.')).toBeVisible({ timeout: 8_000 });
   await expect(page.getByRole('button', { name: 'Completar formalización' })).toBeEnabled();
+});
+
+test('a cancelled signature stops counting, and the three sign the new document', async ({ page }) => {
+  const folio = await reachSignature(page);
+  await prepare(page);
+  digid.signedCount = 1;
+  await expect(page.getByText('DIGID confirmó la firma de Persona A.')).toBeVisible({ timeout: 8_000 });
+
+  digid.isCancelled = true;
+  await page.reload();
+  await expect(page.getByText('La firma se canceló y sus enlaces ya no funcionan.')).toBeVisible();
+  await press(page, 'Preparar la firma de nuevo');
+  digid.isCancelled = false;
+  digid.signedCount = 0;
+  digid.names = [];
+  digid.documents = [];
+  await prepare(page);
+  await expect(signatures(page, 'Pendiente')).toHaveCount(3);
+  await expect(signatures(page, 'Firmado')).toHaveCount(0);
+  await page.goto(`/agreements/${folio}`);
+  await expect(
+    page.getByText('El documento anterior dejó de valer y sus firmas ya no cuentan'),
+  ).toBeVisible();
+});
+
+test('the signed document is one for the three, and who borrowed confirms the money', async ({ page }) => {
+  const folio = await reachSignature(page);
+  await prepare(page);
+  digid.signedCount = digid.names.length;
+  await expect(page.getByText('Todas las personas firmaron.')).toBeVisible({ timeout: 8_000 });
+  await press(page, 'Completar formalización');
+  await expect(page.getByRole('heading', { name: 'Contrato firmado' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Descargar/ })).toHaveCount(1);
+
+  await openAs(page, OTHER, `/agreements/${folio}`);
+  await page.getByRole('button', { name: 'Confirmar que recibí el dinero' }).click();
+  await expect(page.getByText('Entrega registrada.')).toBeVisible();
+  await page.goto('/notifications');
+  await expect(page.getByText('Proceso concluido')).toBeVisible();
+  await openAs(page, OWNER, '/notifications');
+  await expect(page.getByText('Entrega del dinero confirmada')).toBeVisible();
+  await openAs(page, THIRD, `/agreements/${folio}`);
+  await expect(page.getByRole('heading', { name: 'Contrato firmado' })).toBeVisible();
+});
+
+test('the guarantor is told about its signature and goes back to its tab', async ({ page }) => {
+  const folio = await reachSignature(page);
+  await prepare(page);
+  await openAs(page, THIRD, `/agreements/${folio}/formalize`);
+  await expect(page.getByRole('heading', { name: 'Estado de intervinientes' })).toBeVisible();
+  await expect(signatures(page, 'Pendiente')).toHaveCount(3);
+  await expectAccessible(page);
+  digid.signedCount = digid.names.length;
+  await expect(page.getByText('Acuerdo firmado con éxito')).toBeVisible({ timeout: 8_000 });
+  await expect(page).toHaveURL(/\/agreements\?role=guarantor$/);
+});
+
+test('a guarantor who signed and withdrew its authorization delivers again and it goes on', async ({
+  page,
+}) => {
+  const folio = await reachSignature(page);
+  await prepare(page);
+  digid.signedCount = digid.names.length;
+  await expect(page.getByText('Todas las personas firmaron.')).toBeVisible({ timeout: 8_000 });
+  await openAs(page, THIRD, `/agreements/${folio}/documents`);
+  await page.goto('/profile');
+  await press(page, 'Retirar mi autorización');
+  await press(page, 'Retirar y borrar mis datos');
+  await expect(page.getByRole('checkbox', { name: /Autorizo expresamente/ })).toBeVisible();
+  await openAs(page, OWNER, `/agreements/${folio}/formalize`);
+  await expect(page.getByRole('button', { name: 'Completar formalización' })).toHaveCount(0);
+
+  // Only the session changes: seeding the consents again would give back the withdrawn one.
+  await page.context().addCookies([{ name: 'yuntox_demo_account', value: THIRD, url: ORIGIN }]);
+  await page.goto(`/agreements/${folio}/guarantor`);
+  await completeProfile(page);
+  await deliverProof(page);
+  await openAs(page, OWNER, `/agreements/${folio}/formalize`);
+  await press(page, 'Completar formalización');
+  await expect(page.getByRole('heading', { name: 'Contrato firmado' })).toBeVisible();
+});
+
+test('a guarantor who already had an account goes on with it', async ({ page }) => {
+  const { folio, invitation } = await inviteGuarantor(page);
+  await openAs(page, THIRD, invitation);
+  await acceptGuarantee(page);
+  await page.getByRole('link', { name: 'Completar mis datos' }).click();
+  await completeProfile(page);
+  await deliverProof(page);
+  await openAs(page, OWNER, `/agreements/${folio}/formalize`);
+  await prepare(page);
+  await expect(signatures(page, 'Pendiente')).toHaveCount(3);
 });
 
 test('a DIGID failure is explained and keeps what was typed', async ({ page }) => {
   await openSignatures(page);
   await fillSigners(page);
-  isDown = true;
+  digid.isDown = true;
   await page.getByRole('button', { name: 'Preparar firma con DIGID' }).click();
   await expect(
     page.getByText('El servicio de DIGID no está disponible. Inténtalo de nuevo en unos minutos.'),
@@ -160,19 +170,19 @@ test('a DIGID failure is explained and keeps what was typed', async ({ page }) =
   await failure.getByRole('button', { name: 'Cerrar aviso' }).click();
   await expect(failure).toHaveCount(0);
 
-  isDown = false;
+  digid.isDown = false;
   await page.getByRole('button', { name: 'Preparar firma con DIGID' }).click();
   await page.getByRole('button', { name: 'Cancelar esta firma' }).click();
-  isDown = true;
+  digid.isDown = true;
   await page.getByRole('button', { name: 'Sí, cancelar' }).click();
   // The toast must not stay behind the dialog, where nobody could close it.
   await failure.getByRole('button', { name: 'Cerrar aviso' }).click();
   await expect(failure).toHaveCount(0);
 
-  isDown = false;
+  digid.isDown = false;
   await page.getByRole('button', { name: 'Cancelar esta firma' }).click();
   await page.getByRole('button', { name: 'Sí, cancelar' }).click();
-  await expect(page.getByText('DIGID confirmó la cancelación del documento.')).toBeVisible();
+  await expect(page.getByText('DIGID confirmó la cancelación de la firma.')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Preparar firma con DIGID' })).toBeVisible();
 });
 
@@ -202,20 +212,21 @@ test('a document that ends elsewhere is explained before preparing another', asy
   await openSignatures(page);
   await fillSigners(page);
   await page.getByRole('button', { name: 'Preparar firma con DIGID' }).click();
-  await expect(page.getByRole('link', { name: /Firmar como Persona A/ })).toBeVisible();
+  await readDocuments(page);
+  await expect(signLink(page, CONTRACT, 'Persona A')).toBeVisible();
 
-  isDown = true;
+  digid.isDown = true;
   await expect(page.getByText('No pudimos actualizar el avance.')).toBeVisible({ timeout: 15_000 });
   await page.reload();
   await expect(page.getByRole('button', { name: 'Reintentar' })).toBeVisible({
     timeout: 15_000,
   });
 
-  isDown = false;
-  isCancelled = true;
+  digid.isDown = false;
+  digid.isCancelled = true;
   await page.reload();
-  await expect(page.getByText('El documento se canceló y sus enlaces ya no funcionan.')).toBeVisible();
-  await page.getByRole('button', { name: 'Preparar otro documento' }).click();
+  await expect(page.getByText('La firma se canceló y sus enlaces ya no funcionan.')).toBeVisible();
+  await page.getByRole('button', { name: 'Preparar la firma de nuevo' }).click();
   await expect(page.getByRole('button', { name: 'Preparar firma con DIGID' })).toBeVisible();
 });
 
@@ -231,6 +242,11 @@ test('the signing routes reject forged requests and guessed documents', async ({
   expect(await published.json()).toMatchObject({ type: 'invalid-signing-request' });
   const invalid = await request.post('/api/signing', { headers: { origin: ORIGIN }, data: { folio: 'x' } });
   expect(invalid.status()).toBe(422);
+  const foreignDelete = await request.delete('/api/signing/7-1-2.guess?agreement=ended', {
+    headers: { origin: 'https://evil.example' },
+  });
+  expect(foreignDelete.status()).toBe(403);
   expect((await request.get('/api/signing/7-1-2.guess')).status()).toBe(404);
-  expect((await request.get('/api/signing/7-1-2.guess/package')).status()).toBe(404);
+  expect((await request.get('/api/signing/7-1-2.guess/package?document=loanContract')).status()).toBe(404);
+  expect((await request.get('/api/signing/7-1-2.guess/package?document=other')).status()).toBe(422);
 });

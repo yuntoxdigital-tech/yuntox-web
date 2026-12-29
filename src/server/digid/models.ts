@@ -40,6 +40,8 @@ export interface DocumentSignatory {
   /** Personal and secret: whoever opens it can sign. */
   signUrl: string;
   hasSigned: boolean;
+  /** Missing when DIGID gives no date that can be read. */
+  signedAt?: string;
 }
 
 export interface SigningDocument {

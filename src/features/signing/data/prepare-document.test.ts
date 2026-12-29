@@ -10,7 +10,7 @@ vi.mock('./signing-client', () => ({ signingClient: { read: vi.fn(), prepare: vi
 
 const FOLIO = 'YTX-1';
 const request = { folio: FOLIO } as SigningRequest;
-const session = (reference: string): SigningSession => ({ reference, status: 'pending', signers: [] });
+const session = (reference: string): SigningSession => ({ reference, status: 'pending', documents: [] });
 
 beforeEach(() => {
   vi.resetAllMocks();

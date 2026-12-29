@@ -1,33 +1,30 @@
 'use client';
 
-import { useState, type ComponentProps } from 'react';
-import { Dialog } from './dialog';
+import type { ComponentProps } from 'react';
+import { ROUTES } from '@/shared/config/routes';
 import { Checkbox } from './checkbox';
-import { TextButton } from './text-button';
+import { STYLE } from './link-style';
 
-const DOCUMENTS = ['Términos y Condiciones', 'Aviso de Privacidad'] as const;
+const DOCUMENTS = [
+  { href: ROUTES.terms, title: 'Términos y condiciones' },
+  { href: ROUTES.privacy, title: 'Aviso de privacidad' },
+] as const;
 
 type LegalConsentProps = Omit<ComponentProps<typeof Checkbox>, 'description'>;
 
-/** Placeholder texts: connect the versioned legal documents before the public release. */
+/** The documents open in another tab, so what was typed here stays. */
 export function LegalConsent(props: LegalConsentProps) {
-  const [openDocument, setOpenDocument] = useState<string | null>(null);
   return (
     <div className="rounded-control bg-field px-4 py-2">
       <Checkbox {...props} />
       <p className="flex flex-wrap gap-x-4">
-        {DOCUMENTS.map((title) => (
-          <TextButton key={title} onClick={() => setOpenDocument(title)}>
+        {DOCUMENTS.map(({ href, title }) => (
+          <a key={href} href={href} target="_blank" rel="noopener" className={STYLE}>
             {title}
-          </TextButton>
+            <span className="sr-only"> (se abre en otra pestaña)</span>
+          </a>
         ))}
       </p>
-      <Dialog isOpen={openDocument !== null} title={openDocument ?? ''} onClose={() => setOpenDocument(null)}>
-        <p className="text-sm leading-relaxed text-muted">
-          Documento pendiente de integración. Esta versión de prueba no constituye aceptación legal ni
-          recopila datos reales.
-        </p>
-      </Dialog>
     </div>
   );
 }

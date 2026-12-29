@@ -20,6 +20,9 @@ export const httpAuthGateway: AuthGateway = {
   async verifyRegistration({ id, phone }, code) {
     await authRequest('register-verify', { body: { id, phone, code }, schema: nothing });
   },
+  async registerConfirmed(credentials, proof) {
+    await authRequest('register-guarantor', { body: { ...credentials, proof }, schema: nothing });
+  },
   startRecovery: (phone) => requestChallenge('recovery-start', phone, {}),
   verifyRecovery: ({ id, phone }, code) =>
     authRequest('recovery-verify', { body: { id, phone, code }, schema: grantSchema }),

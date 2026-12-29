@@ -22,6 +22,17 @@ export const isIsoDate = (text: string): boolean =>
 export const businessDate = (instant: Date = new Date()): IsoDate =>
   instant.toLocaleDateString('en-CA', { timeZone: BUSINESS_TIME_ZONE });
 
+/** Midnight in Mexico City, which has no daylight saving, as an instant. */
+export const startOfDay = (date: IsoDate): string => `${date}T06:00:00.000Z`;
+
+/** A "YYYY-MM-DD HH:MM:SS" wall time of Mexico City as an instant, or nothing if it is not one. */
+export function businessInstant(moment: string): string | undefined {
+  const [, date = '', time = ''] = /^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2})$/.exec(moment) ?? [];
+  if (!isIsoDate(date)) return undefined;
+  const instant = new Date(`${date}T${time}-06:00`);
+  return Number.isNaN(instant.getTime()) ? undefined : instant.toISOString();
+}
+
 export const addDays = (date: IsoDate, days: number): IsoDate => toIsoDate(toTime(date) + days * DAY_IN_MS);
 
 export const daysBetween = (start: IsoDate, end: IsoDate): number =>
@@ -49,6 +60,21 @@ export function monthsBetween(start: IsoDate, end: IsoDate): number {
 export const formatDate = (date: IsoDate): string => dayFormatter.format(toTime(date));
 
 export const formatMonth = (date: IsoDate): string => monthFormatter.format(toTime(date));
+
+const MOMENT = new Intl.DateTimeFormat('es-MX', {
+  day: 'numeric',
+  month: 'short',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+  timeZone: BUSINESS_TIME_ZONE,
+});
+
+/** "18 mar, 10:42 hrs", in Mexico City. */
+export function formatMoment(instant: string): string {
+  const part = Object.fromEntries(MOMENT.formatToParts(new Date(instant)).map((p) => [p.type, p.value]));
+  return `${part.day} ${part.month?.replace('.', '')}, ${part.hour}:${part.minute} hrs`;
+}
 
 export function ageOn(birthDate: IsoDate, today: IsoDate): number {
   const years = Number(today.slice(0, 4)) - Number(birthDate.slice(0, 4));

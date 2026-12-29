@@ -26,7 +26,7 @@ export function CancelSigningButton({ reference, folio }: { reference: string; f
           cancel.mutate(reference, { onError: (error) => notifyError(error, SIGNING_MESSAGES) })
         }
       >
-        <p className="text-muted">Los enlaces dejarán de funcionar. Podrás preparar un documento nuevo.</p>
+        <p className="text-muted">Los enlaces dejarán de funcionar. Podrás preparar la firma de nuevo.</p>
       </ConfirmDialog>
     </>
   );

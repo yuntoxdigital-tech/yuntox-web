@@ -23,7 +23,7 @@ export function Notice({ tone = 'info', title, children }: NoticeProps) {
     <div
       role={tone === 'error' ? 'alert' : undefined}
       className={classNames(
-        'flex flex-wrap gap-x-3 gap-y-2 rounded-control p-4 text-sm leading-relaxed',
+        'flex flex-wrap gap-x-3 gap-y-2 rounded-control p-[min(1rem,4vw)] text-sm leading-relaxed',
         className,
       )}
     >

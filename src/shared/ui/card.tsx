@@ -1,5 +1,15 @@
+import type { LucideIcon } from 'lucide-react';
 import { useId, type ReactNode, type Ref } from 'react';
 import { classNames } from '@/shared/lib/class-names';
+
+/** The text says the same as the color and the icon. */
+const TONES = {
+  plain: { card: 'border-line bg-white', icon: 'bg-field text-primary' },
+  field: { card: 'border-violet bg-field', icon: 'bg-white text-primary' },
+  accent: { card: 'border-popular bg-accent-soft', icon: 'bg-white text-accent-strong' },
+} as const;
+
+export type CardTone = keyof typeof TONES;
 
 interface CardProps {
   title?: string;
@@ -7,29 +17,51 @@ interface CardProps {
   titleRef?: Ref<HTMLHeadingElement>;
   description?: ReactNode;
   action?: ReactNode;
+  icon?: LucideIcon;
+  tone?: CardTone;
   children?: ReactNode;
 }
 
-export function Card({ title, titleRef, description, action, children }: CardProps) {
+export function Card({
+  title,
+  titleRef,
+  description,
+  action,
+  icon: Icon,
+  tone = 'plain',
+  children,
+}: CardProps) {
   const titleId = useId();
   return (
     <section
       aria-labelledby={title ? titleId : undefined}
-      className={'rounded-card border border-line bg-white p-5 shadow-card sm:p-6'}
+      className={classNames('rounded-card border p-[min(1.25rem,6vw)] shadow-card sm:p-6', TONES[tone].card)}
     >
       {title ? (
         <header
           className={classNames(
-            'mb-4 flex flex-wrap justify-between gap-3',
-            description ? 'items-start' : 'items-center',
+            // Without content below, no room is left for it.
+            'mb-4 flex flex-wrap justify-between gap-3 last:mb-0',
+            description || Icon ? 'items-start' : 'items-center',
           )}
         >
-          <div className="min-w-0">
+          {Icon ? (
+            <span
+              className={classNames(
+                'grid size-10 shrink-0 place-items-center rounded-control',
+                TONES[tone].icon,
+              )}
+            >
+              <Icon aria-hidden className="size-5" />
+            </span>
+          ) : null}
+          <div className={classNames('min-w-0', Icon && 'flex-1 basis-40')}>
             <h2
               id={titleId}
               ref={titleRef}
               tabIndex={titleRef ? -1 : undefined}
-              className="text-lg font-extrabold tracking-tight text-navy"
+              // The size gives way before a long word is cut, as in the page titles.
+              className="text-[min(1.125rem,9vw)] font-extrabold tracking-tight text-navy"
             >
               {title}
             </h2>

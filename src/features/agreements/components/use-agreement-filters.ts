@@ -3,7 +3,7 @@
 import { usePathname, useSearchParams } from 'next/navigation';
 import { startTransition, useOptimistic } from 'react';
 import { businessDate } from '@/shared/lib/dates';
-import { currentStatus } from '../domain/rules';
+import { currentStatus, listedStatus } from '../domain/rules';
 import { matchesSearch } from '../domain/search';
 import {
   AGREEMENT_ROLES,
@@ -26,7 +26,9 @@ export function useAgreementFilters(agreements: readonly Agreement[]) {
   const [query, setQuery] = useOptimistic(useSearchParams().toString());
   const searchParams = new URLSearchParams(query);
   const role: AgreementRole = oneOf(AGREEMENT_ROLES, searchParams.get('role')) ?? 'lender';
-  const status: StatusFilter = oneOf(AGREEMENT_STATUSES, searchParams.get('status')) ?? 'all';
+  const requested = oneOf(AGREEMENT_STATUSES, searchParams.get('status'));
+  // Addresses kept from before may name a status that now shares a filter.
+  const status: StatusFilter = requested ? listedStatus(requested) : 'all';
   const search = searchParams.get('q') ?? '';
 
   const replaceQuery = (next: URLSearchParams) =>
@@ -56,7 +58,9 @@ export function useAgreementFilters(agreements: readonly Agreement[]) {
   );
   const today = businessDate();
   const withStatus = (filter: StatusFilter) =>
-    filter === 'all' ? inScope : inScope.filter((agreement) => currentStatus(agreement, today) === filter);
+    filter === 'all'
+      ? inScope
+      : inScope.filter((agreement) => listedStatus(currentStatus(agreement, today)) === filter);
 
   return {
     role,

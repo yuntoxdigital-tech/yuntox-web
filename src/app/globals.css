@@ -25,6 +25,17 @@
   --color-success: #12704a;
   --color-success-soft: #e8f6ef;
   --color-info: #075ba7;
+  --color-info-soft: #e8f1fb;
+  /* Protection meter. The third level is success. */
+  --color-meter-low: #f2b705;
+  --color-meter-medium: #7bd3a3;
+  /* Calculator cards: border, selected fill and screen background. */
+  --color-popular: #ff7444;
+  --color-popular-soft: #ffdbd0;
+  --color-popular-tint: #fff6f1;
+  --color-financial: #2101b1;
+  --color-financial-soft: #f2f3ff;
+  --color-financial-tint: #faf8ff;
 
   --animate-appear: appear 150ms ease-out 150ms both;
   @keyframes appear {
@@ -78,6 +89,13 @@
     -webkit-text-size-adjust: 100%;
   }
 
+  /* The bar fixed at the bottom of the small layout must not cover what gets the focus. */
+  @media (width < 64rem) {
+    html:has([data-bottom-bar]) {
+      scroll-padding-bottom: 5rem;
+    }
+  }
+
   body {
     @apply bg-white font-sans wrap-break-word text-ink antialiased;
   }
@@ -108,6 +126,14 @@
     cursor: not-allowed;
   }
 
+  main:has([data-calculator='popular']:checked) {
+    background-color: var(--color-popular-tint);
+  }
+
+  main:has([data-calculator='financial']:checked) {
+    background-color: var(--color-financial-tint);
+  }
+
   dialog::backdrop {
     background: rgb(16 11 104 / 0.45);
   }
@@ -127,4 +153,14 @@
       transition-duration: 0.01ms !important;
     }
   }
+}
+
+/* In the private layout the page is narrower than the screen, so the tint covers the whole column behind it.
+   Unlayered, to win over the background utility of that container. */
+.bg-canvas:has([data-calculator='popular']:checked) {
+  background-color: var(--color-popular-tint);
+}
+
+.bg-canvas:has([data-calculator='financial']:checked) {
+  background-color: var(--color-financial-tint);
 }

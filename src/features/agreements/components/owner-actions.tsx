@@ -1,70 +1,92 @@
 'use client';
 
-import { FilePlus, Pencil, ShieldCheck } from 'lucide-react';
+import { Pencil } from 'lucide-react';
 import { useState } from 'react';
-import { IS_DEMO } from '@/shared/config/env';
 import { ROUTES } from '@/shared/config/routes';
 import { Button } from '@/shared/ui/button';
 import { ButtonLink } from '@/shared/ui/button-link';
 import { ConfirmDialog } from '@/shared/ui/confirm-dialog';
-import { canCancel, canEditTerms, isClosed } from '../domain/rules';
+import { TextButton } from '@/shared/ui/text-button';
+import { resendMemory } from '../data/resend-memory';
+import { nounOf } from '../domain/noun';
+import { canCancel, canEditTerms, canShare, formalizationPendingOn } from '../domain/rules';
+import type { StageAction } from '../domain/stage';
 import type { Agreement } from '../domain/types';
+import { DisbursementStep } from './disbursement-step';
+import { FormalizationStep } from './formalization-step';
+import { NewProposalActions, type NewProposalProps } from './new-proposal-actions';
+import { ResendPendingNotice } from './resend-pending-notice';
 import { ShareDialog } from './share-dialog';
 import { useAgreementAction } from './use-agreement-action';
 
 type OpenDialog = 'share' | 'cancel' | null;
 
-export interface NextStepCardProps {
+export interface NextStepCardProps extends NewProposalProps {
   agreement: Agreement;
-  /** Starts a new proposal with the same conditions. */
-  onReuseTerms: () => void;
 }
 
-export function OwnerActions({ agreement, onReuseTerms }: NextStepCardProps) {
+export function OwnerActions({
+  agreement,
+  mainAction,
+  ...proposal
+}: NextStepCardProps & { mainAction: StageAction }) {
   const [openDialog, setOpenDialog] = useState<OpenDialog>(null);
   const action = useAgreementAction(agreement);
-  const { folio, status } = agreement;
+  const { folio } = agreement;
   const close = () => setOpenDialog(null);
+  const isShareable = canShare(agreement);
 
   return (
     <div className="space-y-3">
-      {status === 'draft' ? (
+      <ResendPendingNotice agreement={agreement} />
+      {mainAction === 'respond' ? (
+        <ButtonLink href={ROUTES.counterparty(folio)} fullWidth>
+          Revisar y responder
+        </ButtonLink>
+      ) : null}
+      {mainAction === 'review' ? (
         <ButtonLink href={ROUTES.review(folio)} fullWidth>
           Revisar y compartir
         </ButtonLink>
       ) : null}
-      {/* The steps are simulated until payment and signature providers are connected. */}
-      {IS_DEMO && status === 'accepted' ? (
-        <ButtonLink href={ROUTES.formalize(folio)} variant="accent" icon={ShieldCheck} fullWidth>
-          Continuar a formalización
-        </ButtonLink>
+      {mainAction === 'formalize' || formalizationPendingOn(agreement) ? (
+        <FormalizationStep agreement={agreement} />
+      ) : null}
+      {mainAction === 'confirmDisbursement' ? (
+        <DisbursementStep agreement={agreement} action={action} />
       ) : null}
       {canEditTerms(agreement) ? (
-        <ButtonLink href={ROUTES.edit(folio)} variant="secondary" icon={Pencil} fullWidth>
-          Modificar condiciones
+        <ButtonLink
+          href={ROUTES.edit(folio)}
+          variant={mainAction === 'modify' ? 'primary' : 'secondary'}
+          icon={Pencil}
+          fullWidth
+        >
+          Modificar acuerdo
         </ButtonLink>
       ) : null}
-      {status === 'sent' ? (
+      {mainAction === 'share' && isShareable ? (
         <Button variant="secondary" fullWidth onClick={() => setOpenDialog('share')}>
-          Compartir de nuevo
+          Reenviar acuerdo
         </Button>
       ) : null}
-      {isClosed(agreement) ? (
-        <Button variant="secondary" icon={FilePlus} fullWidth onClick={onReuseTerms}>
-          Crear propuesta con estos datos
-        </Button>
-      ) : null}
+      {mainAction === 'newProposal' ? <NewProposalActions {...proposal} /> : null}
       {canCancel(agreement) ? (
-        <Button variant="danger" fullWidth onClick={() => setOpenDialog('cancel')}>
-          Cancelar acuerdo
-        </Button>
+        <p className="text-center">
+          <TextButton isDestructive onClick={() => setOpenDialog('cancel')}>
+            Cancelar acuerdo
+          </TextButton>
+        </p>
       ) : null}
       <ShareDialog
         agreement={agreement}
         action={action}
         isOpen={openDialog === 'share'}
         onClose={close}
-        onShared={close}
+        onShared={() => {
+          resendMemory.forget(agreement);
+          close();
+        }}
       />
       <ConfirmDialog
         isOpen={openDialog === 'cancel'}
@@ -76,8 +98,8 @@ export function OwnerActions({ agreement, onReuseTerms }: NextStepCardProps) {
         onConfirm={() => action.run({ type: 'cancel' }, { success: 'Acuerdo cancelado.', onDone: close })}
       >
         <p className="text-sm leading-relaxed text-muted">
-          La propuesta dejará de estar disponible y no se puede reactivar. El registro se conserva para
-          consulta y no se genera ningún cobro.
+          La {nounOf(agreement)} dejará de estar disponible y no se puede reactivar. El registro se conserva
+          para consulta y no se genera ningún cobro.
         </p>
       </ConfirmDialog>
     </div>

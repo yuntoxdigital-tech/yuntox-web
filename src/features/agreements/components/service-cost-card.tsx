@@ -1,5 +1,5 @@
 import { Card } from '@/shared/ui/card';
-import type { SafeguardId } from '../domain/safeguards';
+import { isReinforced, type SafeguardId } from '../domain/safeguards';
 import { FeeBreakdown } from './fee-breakdown';
 
 interface ServiceCostCardProps {
@@ -11,8 +11,9 @@ interface ServiceCostCardProps {
 export const ServiceCostCard = ({
   description = 'Se paga solo si ambas partes deciden formalizar.',
   ...fee
-}: ServiceCostCardProps) => (
-  <Card title="Costo del servicio" description={description}>
-    <FeeBreakdown {...fee} />
-  </Card>
-);
+}: ServiceCostCardProps) =>
+  isReinforced(fee.safeguards) ? (
+    <Card title="Costo del servicio" description={description}>
+      <FeeBreakdown {...fee} />
+    </Card>
+  ) : null;

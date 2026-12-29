@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { createDigidClient } from './client';
 
 const fetchMock = vi.fn<typeof fetch>();
-const client = createDigidClient({ baseUrl: 'https://digid.test', clientId: 7, token: 'secret-token' });
+const client = createDigidClient({ baseUrl: 'https://digid.example', clientId: 7, token: 'secret-token' });
 const reply = (body: unknown, status = 200) =>
   fetchMock.mockResolvedValueOnce(Response.json(body, { status }));
 
@@ -28,7 +28,7 @@ it('registers people who share a name as different people', async () => {
 });
 
 it('reads who has signed', async () => {
-  const person = { attempt_kyc: 0, url_sign: 'https://digid.test/firma_autografa/x' };
+  const person = { attempt_kyc: 0, url_sign: 'https://digid.example/firma_autografa/x' };
   reply({
     document: { id: 5, status: 'En proceso de firma' },
     signatories: [

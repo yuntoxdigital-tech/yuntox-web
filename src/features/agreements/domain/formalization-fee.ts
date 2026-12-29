@@ -8,11 +8,11 @@ export interface FormalizationFee {
 const DOCUMENT_CENTS = 9_900;
 
 /**
- * Price list from the architecture document, section 9 (Dec 1, 2026). It replaces the "$99 + 1%" formula.
+ * Each limit belongs to its tier.
  * Values are literal: recomputing the VAT of the last tier gives one cent less than the published amount.
  */
 const FEE_TIERS = [
-  { upToCents: 500_000, signatureCents: 5_000, vatCents: 2_384, totalCents: 17_284 },
+  { upToCents: 500_000, signatureCents: 4_669, vatCents: 2_331, totalCents: 16_900 },
   { upToCents: 1_000_000, signatureCents: 7_255, vatCents: 2_745, totalCents: 19_900 },
   { upToCents: 2_500_000, signatureCents: 20_186, vatCents: 4_814, totalCents: 34_900 },
   { upToCents: 5_000_000, signatureCents: 41_738, vatCents: 8_262, totalCents: 59_900 },

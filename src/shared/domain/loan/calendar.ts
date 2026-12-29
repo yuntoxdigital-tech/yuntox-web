@@ -6,8 +6,9 @@ type Schedule = Pick<
   'frequency' | 'customDays' | 'installmentCount' | 'startDate' | 'firstPaymentDate'
 >;
 
-/** Reference month used to turn days into a share of a monthly rate. */
+/** Reference month of the late fee equivalence. */
 export const DAYS_PER_MONTH = 30;
+const DAYS_PER_YEAR = 365;
 
 const fixedDays = (frequency: PaymentFrequency, customDays: number): number | null => {
   switch (frequency) {
@@ -48,21 +49,22 @@ export const paymentDate = (schedule: Schedule, index: number): IsoDate =>
 export const termInMonths = (schedule: Schedule): number =>
   monthsBetween(schedule.startDate, paymentDate(schedule, effectiveCount(schedule) - 1));
 
-/** Length of one period in months, used to prorate a monthly rate. */
-export function monthsPerPeriod(schedule: Schedule): number {
-  if (schedule.frequency === 'single') return monthsBetween(schedule.startDate, schedule.firstPaymentDate);
-  const days = fixedDays(schedule.frequency, schedule.customDays);
-  return days === null ? 1 : days / DAYS_PER_MONTH;
+/** How many periods of the written rate fit in a year. A single payment is one period of its own length. */
+function periodsPerYear({ frequency, customDays, startDate, firstPaymentDate }: Schedule): number {
+  switch (frequency) {
+    case 'weekly':
+      return 52;
+    case 'every15Days':
+      return 24;
+    case 'monthly':
+      return 12;
+    case 'custom':
+      return DAYS_PER_YEAR / customDays;
+    case 'single':
+      return DAYS_PER_YEAR / daysBetween(startDate, firstPaymentDate);
+  }
 }
 
-/** Real length in months from the start to the first payment, which people can choose freely. */
-export function firstPeriodInMonths({
-  frequency,
-  customDays,
-  startDate,
-  firstPaymentDate,
-}: Schedule): number {
-  return fixedDays(frequency, customDays) === null
-    ? monthsBetween(startDate, firstPaymentDate)
-    : daysBetween(startDate, firstPaymentDate) / DAYS_PER_MONTH;
-}
+/** A period rate as a monthly one: its yearly equivalent divided by 12. */
+export const monthlyEquivalentBps = (schedule: Schedule, periodRateBps: number): number =>
+  (periodRateBps * periodsPerYear(schedule)) / 12;
