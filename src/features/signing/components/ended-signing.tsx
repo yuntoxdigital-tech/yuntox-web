@@ -8,14 +8,24 @@ import { useForgetSigning } from '../data/signing-queries';
 import { SIGNING_MESSAGES } from './signing-messages';
 
 /** Explains why a prepared document disappeared, before offering a new one. */
-export function EndedSigning({ folio, error }: { folio: string; error: unknown }) {
+export function EndedSigning({
+  folio,
+  error,
+  canRestart,
+}: {
+  folio: string;
+  error: unknown;
+  canRestart: boolean;
+}) {
   const forget = useForgetSigning(folio);
   return (
     <div className="space-y-4">
       <Notice tone="warning">{describeError(error, SIGNING_MESSAGES)}</Notice>
-      <Button onClick={() => forget.mutate(undefined, { onError: (failure) => notifyError(failure) })}>
-        Preparar otro documento
-      </Button>
+      {canRestart ? (
+        <Button onClick={() => forget.mutate(undefined, { onError: (failure) => notifyError(failure) })}>
+          Preparar otro documento
+        </Button>
+      ) : null}
     </div>
   );
 }

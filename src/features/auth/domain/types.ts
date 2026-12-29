@@ -20,6 +20,8 @@ export interface AuthGateway {
   resendRegistration(challenge: CodeChallenge): Promise<CodeChallenge>;
   /** Signs the new account in when the code is correct. */
   verifyRegistration(challenge: CodeChallenge, code: string): Promise<void>;
+  /** For a phone already confirmed on an invitation: the account is created without another code. */
+  registerConfirmed(credentials: Credentials, proof: string): Promise<void>;
   /** Answers the same way whether or not the account exists. */
   startRecovery(phone: string): Promise<CodeChallenge>;
   verifyRecovery(challenge: CodeChallenge, code: string): Promise<RecoveryGrant>;

@@ -10,6 +10,8 @@ interface Example {
   principalCents: number;
   monthsAgo: number;
   history: AgreementCommand[];
+  /** As an agreement saved while lateness could be marked by hand. */
+  isMarkedLate?: true;
   role?: AgreementRole;
 }
 
@@ -19,10 +21,7 @@ const INSTALLMENTS = 12;
 const ACCEPTED: AgreementCommand[] = [{ type: 'send' }, { type: 'accept' }];
 const FORMALIZED: AgreementCommand[] = [
   ...ACCEPTED,
-  { type: 'submitEvidence', safeguard: 'officialId' },
-  { type: 'verifyEvidence', safeguard: 'officialId' },
   { type: 'submitEvidence', safeguard: 'proofOfAddress' },
-  { type: 'verifyEvidence', safeguard: 'proofOfAddress' },
   { type: 'payFee', method: 'spei' },
   { type: 'sign', party: 'creator' },
   { type: 'sign', party: 'counterparty' },
@@ -50,7 +49,8 @@ const EXAMPLES: Example[] = [
     counterpartyName: 'Carlos Mendoza',
     principalCents: 1_000_000,
     monthsAgo: 4,
-    history: [...activeWith(2), { type: 'markLate' }],
+    history: activeWith(2),
+    isMarkedLate: true,
   },
   {
     name: 'Gastos médicos imprevistos',
@@ -63,7 +63,8 @@ const EXAMPLES: Example[] = [
     name: 'Herramientas de carpintería',
     counterpartyName: 'Roberto Gómez',
     principalCents: 1_250_000,
-    monthsAgo: 1,
+    // Recent, so the days to pay for the service are still running.
+    monthsAgo: 0,
     history: ACCEPTED,
   },
   {
@@ -137,6 +138,7 @@ export function buildExampleAgreements(now: Date): Agreement[] {
       if (!result.ok) throw new Error(`Invalid example step: ${command.type}`);
       return result.value;
     }, draft);
-    return { ...agreement, role, isExample: true };
+    const status = example.isMarkedLate ? 'late' : agreement.status;
+    return { ...agreement, status, role, isExample: true, isInitiator: role !== 'guarantor' };
   });
 }

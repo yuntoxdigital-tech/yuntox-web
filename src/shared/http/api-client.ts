@@ -1,4 +1,6 @@
 import { z } from 'zod';
+import { ACCOUNT_HEADER, openedAccount } from '../lib/opened-account';
+import { SESSION_LOST } from '@/shared/lib/session-lost';
 import { AppError, type AppErrorKind } from './app-error';
 import { bufferResponse } from './buffer-response';
 
@@ -59,7 +61,11 @@ async function toAppError(response: Response): Promise<AppError> {
 async function renewTokens(): Promise<boolean> {
   const response = await send('/api/auth/refresh', { method: 'POST' });
   if (response.ok) return true;
-  if (response.status === 401) return false;
+  if (response.status === 401) {
+    // There is nobody listening outside a browser.
+    globalThis.dispatchEvent?.(new Event(SESSION_LOST));
+    return false;
+  }
   throw await toAppError(response);
 }
 
@@ -76,12 +82,15 @@ async function request<Schema extends z.ZodType>(
   { method = 'GET', body, schema, signal, idempotencyKey, timeoutMs }: RequestOptions<Schema>,
   canRefresh: boolean,
 ): Promise<z.infer<Schema>> {
+  // In a header, never in the address: the server compares it with the session.
+  const account = openedAccount();
   const init: RequestInit = {
     method,
     headers: {
       Accept: 'application/json',
       ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
       ...(idempotencyKey ? { 'Idempotency-Key': idempotencyKey } : {}),
+      ...(account ? { [ACCOUNT_HEADER]: account } : {}),
     },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   };
@@ -109,6 +118,10 @@ export const authRequest = <Schema extends z.ZodType>(action: string, options: R
 /** Calls an operation that this server resolves by itself. */
 export const serverRequest = <Schema extends z.ZodType>(path: string, options: RequestOptions<Schema>) =>
   request(`/api${path}`, options, false);
+
+/** Like `serverRequest`, for an operation of this server that uses the session when there is one. */
+export const sessionRequest = <Schema extends z.ZodType>(path: string, options: RequestOptions<Schema>) =>
+  request(`/api${path}`, options, true);
 
 export async function serverFile(path: string, timeoutMs?: number): Promise<Blob> {
   const response = await send(`/api${path}`, {}, { timeoutMs });

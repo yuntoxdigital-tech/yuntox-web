@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 import {
   createDraft,
   fillLoan,
@@ -15,6 +15,7 @@ const PRIVATE_PAGES = [
   '/documents',
   '/agreements?role=lender',
   '/agreements/new',
+  '/notifications',
   '/agreements/YTX-DEMO-00001',
   '/agreements/YTX-DEMO-00004/formalize',
   '/agreements/YTX-DEMO-00005/counterparty',
@@ -46,6 +47,17 @@ for (const width of WIDTHS) {
   });
 }
 
+/** Pixels of the typed value that do not fit inside the field. */
+const hiddenText = (field: Locator) =>
+  field.evaluate((input: HTMLInputElement) => {
+    const style = getComputedStyle(input);
+    const context = document.createElement('canvas').getContext('2d');
+    if (context) context.font = `${style.fontSize} ${style.fontFamily}`;
+    const taken = ['paddingLeft', 'paddingRight', 'borderLeftWidth', 'borderRightWidth'] as const;
+    const room = taken.reduce((width, side) => width - parseFloat(style[side]), input.offsetWidth);
+    return Math.max(0, Math.ceil((context?.measureText(input.value).width ?? 0) - room));
+  });
+
 const LONG_NAME = 'Remodelación'.repeat(6);
 
 for (const { width, rootSize } of [
@@ -69,14 +81,17 @@ for (const { width, rootSize } of [
     await checkFit();
     await page.goto('/agreements/new');
     await page.getByLabel('Nombre del acuerdo (opcional)').fill(LONG_NAME);
-    await page.getByLabel('Financiera: tasa mensual').check();
+    await page.getByLabel('Calculadora financiera').check();
     await fillLoan(page, { 'Monto del préstamo': '300000' });
-    await page.getByRole('button', { name: 'Calcular' }).click();
-    await page.getByLabel('Nombre de quien recibirá el préstamo').fill(LONG_NAME);
     await checkFit();
-    await page.getByRole('button', { name: 'Continuar a respaldos' }).click();
-    await page.getByRole('button', { name: 'Continuar a la revisión' }).click();
-    await page.getByRole('heading', { name: 'Revisa tu propuesta' }).waitFor();
+    for (const label of ['Monto del préstamo', '¿Cuántos pagos?', '% de interés mensual'])
+      expect(await hiddenText(page.getByLabel(label, { exact: true })), label).toBe(0);
+    await page.getByRole('button', { name: 'Calcular' }).click();
+    await page.getByLabel('Nombre del receptor del préstamo').fill(LONG_NAME);
+    await checkFit();
+    await page.getByRole('button', { name: 'Continuar al paso 2' }).click();
+    await page.getByRole('button', { name: 'Continuar al paso 3' }).click();
+    await page.getByRole('heading', { name: 'Vista preliminar de la propuesta' }).waitFor();
     await checkFit();
     await page.getByRole('button', { name: 'Compartir propuesta' }).click();
     await expectNoHorizontalScroll(page);
@@ -100,28 +115,11 @@ test('a badly encoded address shows the not found page', async ({ page }) => {
   await expect(page.getByText('No encontramos esta página')).toBeVisible();
 });
 
-test('the activity panel closes after following a notice', async ({ page }) => {
-  await signIn(page);
-  await page.goto('/agreements/new');
-  await fillLoan(page);
-  await page.getByRole('button', { name: 'Calcular' }).click();
-  await page.getByLabel('Nombre de quien recibirá el préstamo').fill('Daniela');
-  await page.getByRole('button', { name: 'Continuar a respaldos' }).click();
-  await page.getByRole('button', { name: 'Continuar a la revisión' }).click();
-  await page.getByRole('heading', { name: 'Revisa tu propuesta' }).waitFor();
-  await page.goto('/home');
-  await page.getByRole('button', { name: 'Actividad reciente: 1 aviso' }).click();
-  const panel = page.locator('#notifications');
-  await panel.getByRole('link').click();
-  await expect(page).toHaveURL(/\/agreements\/YTX-[\w-]+$/);
-  await expect(panel).toBeHidden();
-});
-
 test('copying the message answers inside the dialog', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await signIn(page);
   await createDraft(page);
-  await page.getByRole('button', { name: 'Continuar a la revisión' }).click();
+  await page.getByRole('button', { name: 'Continuar al paso 3' }).click();
   await page.getByRole('button', { name: 'Compartir propuesta' }).click();
   const dialog = page.getByRole('dialog', { name: 'Comparte tu propuesta' });
   await dialog.getByRole('button', { name: 'Copiar mensaje' }).click();

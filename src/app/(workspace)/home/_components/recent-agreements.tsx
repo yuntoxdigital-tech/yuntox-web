@@ -21,7 +21,7 @@ export const RecentAgreements = () => (
             </ButtonLink>
           }
         >
-          <ul className="-mx-5 -mb-5 divide-y divide-line sm:-mx-6 sm:-mb-6">
+          <ul className="-mx-[min(1.25rem,6vw)] -mb-[min(1.25rem,6vw)] divide-y divide-line sm:-mx-6 sm:-mb-6">
             {agreements.slice(0, RECENT_COUNT).map((agreement) => (
               <AgreementListItem key={agreement.folio} agreement={agreement} />
             ))}

@@ -10,8 +10,7 @@ export interface SignedDocument {
 export class InvalidReferenceError extends Error {}
 
 /**
- * Document numbers are consecutive and lead to personal signing links, so the browser gets them signed: nobody
- * can ask for a document by guessing its number.
+ * The browser gets the numbers signed, so it can only ask for the documents this server handed to it.
  */
 export function createReferenceCodec(secret: string) {
   const signatureOf = (payload: string): Buffer =>

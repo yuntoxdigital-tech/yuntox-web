@@ -6,11 +6,14 @@ import { notify } from '@/shared/ui/notify';
 import { Button } from '@/shared/ui/button';
 import { downloadAgreementPdf, type AgreementDocument } from '../data/agreement-pdf';
 import { signableDocuments } from '../domain/rules';
+import { hasSignedDocument } from '../domain/signing-reading';
 import { SAFEGUARDS } from '../domain/safeguards';
 import type { Agreement } from '../domain/types';
 
-function availableDocuments(agreement: Agreement): AgreementDocument[] {
-  const documents = signableDocuments(agreement).map((id) => ({ id, title: SAFEGUARDS[id].label }));
+export function availableDocuments(agreement: Agreement): AgreementDocument[] {
+  // A signed document has its own card: a draft next to it would be taken for it.
+  const drafts = hasSignedDocument(agreement) ? [] : signableDocuments(agreement);
+  const documents = drafts.map((id) => ({ id, title: SAFEGUARDS[id].label }));
   return agreement.status === 'settled'
     ? [...documents, { id: 'settlement', title: 'Constancia de liquidación' }]
     : documents;

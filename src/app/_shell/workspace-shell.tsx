@@ -1,6 +1,6 @@
 'use client';
 
-import { Calculator, FileText, FolderOpen, House, UserRound } from 'lucide-react';
+import { Calculator, FileText, Handshake, House, UserRound } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { SignOutButton } from '@/features/auth/components/sign-out-button';
 import { IS_DEMO } from '@/shared/config/env';
@@ -12,7 +12,7 @@ import { type Destination, NavigationLink } from './navigation-link';
 
 const DESTINATIONS: readonly Destination[] = [
   { href: ROUTES.home, label: 'Inicio', icon: House },
-  { href: ROUTES.agreements, label: 'Acuerdos', icon: FolderOpen },
+  { href: ROUTES.agreements, label: 'Acuerdos', icon: Handshake },
   { href: ROUTES.simulator, label: 'Simulador', icon: Calculator },
   { href: ROUTES.documents, label: 'Documentos', icon: FileText },
   { href: ROUTES.profile, label: 'Perfil', icon: UserRound },
@@ -57,6 +57,7 @@ export function WorkspaceShell({ phone, children }: { phone: string; children: R
       </div>
 
       <nav
+        data-bottom-bar
         aria-label="Principal"
         className="@container fixed inset-x-0 bottom-0 z-20 border-t border-line bg-white pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] lg:hidden"
       >

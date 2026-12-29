@@ -7,6 +7,7 @@ import { PageHeader } from '@/shared/ui/page-header';
 import { QueryState } from '@/shared/ui/query-state';
 import { useAgreements } from '../data/agreement-queries';
 import { AgreementBrowser } from './agreement-browser';
+import { OutdatedAgreementsNotice } from './outdated-agreements-notice';
 
 export function AgreementList() {
   const query = useAgreements();
@@ -14,14 +15,20 @@ export function AgreementList() {
     <>
       <PageHeader
         title="Mis acuerdos"
-        description="Revisa tus cuentas de forma clara y organizada."
         action={
           <ButtonLink href={ROUTES.newAgreement()} icon={Plus}>
-            Crear acuerdo
+            Nuevo acuerdo
           </ButtonLink>
         }
       />
-      <QueryState query={query}>{(agreements) => <AgreementBrowser agreements={agreements} />}</QueryState>
+      <QueryState query={query}>
+        {(agreements) => (
+          <div className="space-y-6">
+            <OutdatedAgreementsNotice />
+            <AgreementBrowser agreements={agreements} />
+          </div>
+        )}
+      </QueryState>
     </>
   );
 }

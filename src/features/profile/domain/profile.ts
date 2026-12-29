@@ -58,7 +58,6 @@ export const profileDraftSchema = z.object({
   postalCode: z.string().trim(),
   city: z.string().trim(),
   state: z.string(),
-  accepted: z.boolean(),
 });
 
 export const completeProfileSchema = profileDraftSchema.extend({
@@ -82,8 +81,22 @@ export const completeProfileSchema = profileDraftSchema.extend({
     .regex(/^\d{5}$/, 'Son 5 dígitos.'),
   city: required,
   state: z.string().refine((state) => MEXICAN_STATES.some((name) => name === state), 'Elige un estado.'),
-  accepted: z.boolean().refine(Boolean, 'Acepta las condiciones para continuar.'),
 });
+
+/** Positions 5 to 10 of the RFC and the CURP of a person are its birth date, as YYMMDD. */
+const carriesBirthDate = (identifier: string, birthDate: string) =>
+  identifier.slice(4, 10) === birthDate.slice(2).replaceAll('-', '');
+
+/** What a guarantor writes agrees with its birth date. Names are compared by the identity provider. */
+export const guarantorProfileSchema = completeProfileSchema
+  .refine(({ curp, birthDate }) => carriesBirthDate(curp, birthDate), {
+    path: ['curp'],
+    message: 'La CURP no coincide con tu fecha de nacimiento.',
+  })
+  .refine(({ rfc, birthDate }) => carriesBirthDate(rfc, birthDate), {
+    path: ['rfc'],
+    message: 'El RFC no coincide con tu fecha de nacimiento.',
+  });
 
 export const profileSchema = profileDraftSchema.extend({ isComplete: z.boolean() });
 
@@ -103,7 +116,6 @@ export const EMPTY_PROFILE: ProfileDraft = {
   postalCode: '',
   city: '',
   state: '',
-  accepted: false,
 };
 
 export interface ProfileRepository {
@@ -111,6 +123,19 @@ export interface ProfileRepository {
   load(signal?: AbortSignal): Promise<Profile | null>;
   save(profile: Profile): Promise<Profile>;
 }
+
+/** What the express consent covers is deleted when it is withdrawn; the name and the email stay. */
+export const withoutIdentityData = <Draft extends ProfileDraft>(profile: Draft): Draft => ({
+  ...profile,
+  birthDate: '',
+  rfc: '',
+  curp: '',
+  street: '',
+  neighborhood: '',
+  postalCode: '',
+  city: '',
+  state: '',
+});
 
 export const firstNameOf = (profile: Profile | null | undefined): string =>
   profile?.firstNames.split(/\s+/)[0] ?? '';

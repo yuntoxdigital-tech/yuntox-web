@@ -2,24 +2,16 @@
 
 import { Send } from 'lucide-react';
 import { IS_DEMO } from '@/shared/config/env';
-import { displayName } from '@/shared/domain/loan';
-import { formatMoney } from '@/shared/lib/money';
+import { businessDate } from '@/shared/lib/dates';
 import { Button } from '@/shared/ui/button';
 import { Dialog } from '@/shared/ui/dialog';
-import { Notice } from '@/shared/ui/notice';
+import { useShareLink } from '../data/share-link-queries';
+import { nounOf, titled } from '../domain/noun';
+import { isFirstPaymentPast } from '../domain/rules';
 import type { Agreement } from '../domain/types';
-import { CopyMessageButton } from './copy-message-button';
+import { ShareBody } from './share-body';
+import { useSharer } from './sharer-context';
 import type { AgreementAction } from './use-agreement-action';
-
-function invitationText({ role, counterpartyName, quote }: Agreement): string {
-  const amount = `${formatMoney(quote.terms.principalCents)} MXN`;
-  const purpose = displayName(quote.terms);
-  const opening =
-    role === 'borrower'
-      ? `Quisiera solicitarte un préstamo de ${amount} (${purpose}).`
-      : `Te comparto la propuesta "${purpose}" por ${amount}.`;
-  return `¡Hola, ${counterpartyName}! ${opening} Revisa las condiciones y dime si necesitas algún ajuste.`;
-}
 
 interface ShareDialogProps {
   agreement: Agreement;
@@ -27,40 +19,44 @@ interface ShareDialogProps {
   isOpen: boolean;
   onClose: () => void;
   onShared: () => void;
+  notice?: string;
 }
 
-export function ShareDialog({ agreement, action, isOpen, onClose, onShared }: ShareDialogProps) {
+export function ShareDialog({ agreement, action, isOpen, onClose, onShared, notice }: ShareDialogProps) {
+  const noun = nounOf(agreement);
   const share = () => {
     if (agreement.status !== 'draft') return onShared();
     action.run(
       { type: 'send' },
-      { success: IS_DEMO ? 'Propuesta marcada como enviada.' : 'Propuesta enviada.', onDone: onShared },
+      { success: `${titled(noun)} ${IS_DEMO ? 'marcada como enviada' : 'enviada'}.`, onDone: onShared },
     );
   };
 
+  // Also reached from a draft or a proposal saved earlier, whose date passed meanwhile.
+  const isLate = isFirstPaymentPast(agreement.quote, businessDate());
+  const sharer = useSharer();
+  const link = useShareLink(agreement, isOpen && sharer.isReady && !isLate, sharer.name);
+  // The demo sends nothing by itself: without a link there is nothing to have sent.
+  const canSend = sharer.isReady && !isLate && (!IS_DEMO || link.data !== undefined);
+
   return (
-    <Dialog
-      isOpen={isOpen}
-      title="Comparte tu propuesta"
-      onClose={onClose}
-      footer={
-        <>
-          {IS_DEMO ? <CopyMessageButton message={invitationText(agreement)} /> : null}
-          <Button icon={Send} isLoading={action.isBusy} onClick={share}>
-            {IS_DEMO ? 'Marcar como enviada' : 'Enviar propuesta'}
+    <Dialog isOpen={isOpen} title={`Comparte tu ${noun}`} onClose={onClose}>
+      {notice ? <p className="mb-4 font-semibold">{notice}</p> : null}
+      <ShareBody agreement={agreement} isLate={isLate} sharer={sharer} link={link} />
+      {/* After the channels, and scrolling with them: a fixed footer would take the room they need. */}
+      {/* With the API an already sent one has nothing left to mark: sharing the link is all there is. */}
+      {sharer.isReady && (IS_DEMO || agreement.status === 'draft') ? (
+        <div className="mt-4 flex justify-end">
+          <Button
+            variant={IS_DEMO ? 'secondary' : 'primary'}
+            icon={Send}
+            disabled={!canSend}
+            isLoading={action.isBusy}
+            onClick={share}
+          >
+            {IS_DEMO ? 'Marcar como enviada' : `Enviar ${noun}`}
           </Button>
-        </>
-      }
-    >
-      <p className="mb-2 text-sm font-semibold text-muted">Mensaje para {agreement.counterpartyName}</p>
-      <p className="mb-4 rounded-control bg-success-soft p-4 text-sm leading-relaxed break-words whitespace-pre-line">
-        {invitationText(agreement)}
-      </p>
-      {IS_DEMO ? (
-        <Notice>
-          YUNTOX todavía no envía mensajes. Copia este, envíalo por el medio que prefieras y márcalo como
-          enviado.
-        </Notice>
+        </div>
       ) : null}
     </Dialog>
   );

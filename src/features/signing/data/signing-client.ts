@@ -22,8 +22,8 @@ export const signingClient = {
       schema: signingSessionSchema,
       timeoutMs: PREPARE_TIMEOUT_MS,
     }),
-  read: (reference: string, signal?: AbortSignal): Promise<SigningSession> =>
-    serverRequest(pathOf(reference), {
+  read: (reference: string, party: SigningParty, signal?: AbortSignal): Promise<SigningSession> =>
+    serverRequest(`${pathOf(reference)}?party=${party}`, {
       schema: signingSessionSchema,
       timeoutMs: OPERATION_TIMEOUT_MS,
       ...(signal ? { signal } : {}),

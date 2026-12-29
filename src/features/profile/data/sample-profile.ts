@@ -14,5 +14,4 @@ export const SAMPLE_PROFILE: ProfileDraft = {
   postalCode: '00000',
   city: 'Morelia',
   state: 'Michoacán',
-  accepted: false,
 };

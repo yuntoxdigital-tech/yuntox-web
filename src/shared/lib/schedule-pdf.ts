@@ -1,4 +1,5 @@
-import type { Installment, LoanQuote } from '../domain/loan';
+import { installmentTotals } from '../domain/loan/engine';
+import type { Installment, LoanQuote } from '../domain/loan/types';
 import { formatDate } from './dates';
 import { formatMoney } from './money';
 import { toPrintableText } from './printable-text';
@@ -27,6 +28,22 @@ const toRow = ({ number, date, paymentCents, balanceCents, split }: Installment)
   formatMoney(balanceCents),
 ];
 
+/** Column titles and the last row, with the sum of every column that has one. */
+export function scheduleColumns({ terms, installments }: LoanQuote) {
+  const hasSplit = terms.interest.method !== 'fixed';
+  const { paymentCents, split } = installmentTotals(installments);
+  return {
+    head: ['N.º', 'Fecha', 'Pago', ...(hasSplit ? ['Interés', 'Capital', 'Saldo'] : ['Restante'])],
+    totals: [
+      '',
+      'Totales',
+      formatMoney(paymentCents),
+      ...(split ? [formatMoney(split.interestCents), formatMoney(split.principalCents)] : []),
+      '',
+    ],
+  };
+}
+
 /** Works in the browser and on the server. The library is loaded only when it is needed. */
 export async function createSchedulePdf({
   banner,
@@ -40,7 +57,6 @@ export async function createSchedulePdf({
   const pdf = new jsPDF();
   const textWidth = pdf.internal.pageSize.getWidth() - MARGIN * 2;
   const pageHeight = pdf.internal.pageSize.getHeight();
-  const hasSplit = quote.terms.interest.method !== 'fixed';
 
   pdf.setTextColor(NAVY).setFont('helvetica', 'bold').setFontSize(20);
   const titleLines = pdf.splitTextToSize(toPrintableText(title), textWidth) as string[];
@@ -52,11 +68,15 @@ export async function createSchedulePdf({
   pdf.text(detailLines, MARGIN, detailsTop, { lineHeightFactor: 1.5 });
 
   let tableBottom = 0;
+  const { head, totals } = scheduleColumns(quote);
   autoTable(pdf, {
     startY: detailsTop + detailLines.length * 5.4 + 4,
     margin: { top: 24, bottom: 20, left: MARGIN, right: MARGIN },
-    head: [['N.º', 'Fecha', 'Pago', ...(hasSplit ? ['Interés', 'Capital'] : []), 'Restante']],
+    head: [head],
     body: quote.installments.map(toRow),
+    foot: [totals],
+    showFoot: 'lastPage',
+    footStyles: { fillColor: FIELD, textColor: INK, fontStyle: 'bold' },
     theme: 'striped',
     styles: { fontSize: 9, textColor: INK },
     headStyles: { fillColor: NAVY, textColor: '#ffffff' },

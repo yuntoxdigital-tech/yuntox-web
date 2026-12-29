@@ -1,23 +1,52 @@
 import { z } from 'zod';
-import { isLoanDate, isWithin, LOAN_ISSUE_MESSAGES, PAYMENT_FREQUENCIES } from '@/shared/domain/loan';
+import {
+  isLoanDate,
+  isWithin,
+  LOAN_ISSUE_MESSAGES,
+  LOAN_LIMITS,
+  monthlyEquivalentBps,
+  PAYMENT_FREQUENCIES,
+} from '@/shared/domain/loan';
+import { parseRate } from '@/shared/lib/rate';
 import { NUMERIC_RULES } from './loan-form-rules';
-import { toTerms } from './loan-form-values';
+import { parseInteger, toTerms, type LoanFormValues } from './loan-form-values';
 
 const text = z.string();
 
-export const loanFormSchema = z
-  .object({
+/** Only the shape, which also describes a half-filled form. */
+export const loanFormShape = z.object({
+  name: text,
+  principal: text,
+  method: z.enum(['fixed', 'simple', 'compound']),
+  fixedInterest: text,
+  rate: text,
+  lateFeeKind: z.enum(['daily', 'monthlyRate']),
+  dailyLateFee: text,
+  lateFeeRate: text,
+  frequency: z.enum(PAYMENT_FREQUENCIES),
+  customDays: text,
+  installmentCount: text,
+  startDate: text,
+  firstPaymentDate: text,
+});
+
+/** Unrounded monthly equivalent of the written rate. Null until the rate and its period are known. */
+export function monthlyRateOf(values: LoanFormValues): number | null {
+  const { method, frequency, startDate, firstPaymentDate } = values;
+  const rate = parseRate(values.rate);
+  const customDays = parseInteger(values.customDays) ?? 0;
+  if (method === 'fixed' || rate === null) return null;
+  if (frequency === 'custom' && !isWithin(customDays, LOAN_LIMITS.customDays)) return null;
+  // Only the period of a single payment depends on the dates.
+  const hasPeriod = isLoanDate(startDate) && isLoanDate(firstPaymentDate) && firstPaymentDate > startDate;
+  if (frequency === 'single' && !hasPeriod) return null;
+  const schedule = { frequency, customDays, installmentCount: 1, startDate, firstPaymentDate };
+  return monthlyEquivalentBps(schedule, rate);
+}
+
+export const loanFormSchema = loanFormShape
+  .extend({
     name: text.max(80, 'Usa hasta 80 caracteres.'),
-    principal: text,
-    method: z.enum(['fixed', 'simple', 'compound']),
-    fixedInterest: text,
-    monthlyRate: text,
-    lateFeeKind: z.enum(['daily', 'monthlyRate']),
-    dailyLateFee: text,
-    lateFeeRate: text,
-    frequency: z.enum(PAYMENT_FREQUENCIES),
-    customDays: text,
-    installmentCount: text,
     startDate: text.refine(isLoanDate, LOAN_ISSUE_MESSAGES.datesOutOfRange),
     firstPaymentDate: text.refine(isLoanDate, LOAN_ISSUE_MESSAGES.datesOutOfRange),
   })

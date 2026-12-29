@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CONSENT_REQUIRED } from '@/shared/config/messages';
 import { isPhone, toNationalPhone } from '@/shared/lib/phone';
 import { isStrongPassword } from './password';
 
@@ -10,7 +11,7 @@ export const signInSchema = z.object({ phone, password: z.string().min(1, 'Ingre
 export const registrationSchema = z.object({
   phone,
   password: newPassword,
-  accepted: z.boolean().refine(Boolean, 'Acepta las condiciones para continuar.'),
+  accepted: z.boolean().refine(Boolean, CONSENT_REQUIRED),
 });
 
 export const recoverySchema = z.object({ phone });

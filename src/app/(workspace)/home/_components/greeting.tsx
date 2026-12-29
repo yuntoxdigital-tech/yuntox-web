@@ -30,7 +30,7 @@ export function Greeting() {
   return (
     <>
       <header>
-        <h1 className="text-2xl font-extrabold tracking-tight text-navy sm:text-3xl">
+        <h1 className="text-[min(1.5rem,11vw)] font-extrabold tracking-tight text-navy sm:text-3xl">
           {firstName ? `Hola, ${firstName}` : 'Hola'}
         </h1>
         <p className="mt-2 text-muted">{agreements ? summarize(agreements) : missingSummary}</p>

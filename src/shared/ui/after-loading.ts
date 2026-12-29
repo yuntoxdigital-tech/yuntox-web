@@ -9,3 +9,11 @@ export function afterLoading(action: () => void): void {
   if (loader) loader.addEventListener('close', action, { once: true });
   else action();
 }
+
+/**
+ * Moves the focus where it is now expected. A frame later, once the loader or the dialog that was open is gone
+ * and what replaces the pressed control is on the page.
+ */
+export function focusWhenFree(find: () => HTMLElement | null | undefined): void {
+  afterLoading(() => requestAnimationFrame(() => find()?.focus()));
+}

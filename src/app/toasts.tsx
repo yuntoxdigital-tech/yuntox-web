@@ -1,6 +1,6 @@
 'use client';
 
-import { CircleAlert, CircleCheck, TriangleAlert, X } from 'lucide-react';
+import { Ban, CircleAlert, CircleCheck, TriangleAlert, X } from 'lucide-react';
 import { useEffect } from 'react';
 import { Toaster } from 'sonner';
 import { notify } from '@/shared/ui/notify';
@@ -10,8 +10,8 @@ const ICON = 'size-5';
 
 export function Toasts() {
   useEffect(() => {
-    const message = takePendingToast();
-    if (message) notify('success', message);
+    const pending = takePendingToast();
+    if (pending) notify(pending[1], pending[0]);
   }, []);
   return (
     <Toaster
@@ -23,12 +23,14 @@ export function Toasts() {
         success: <CircleCheck aria-hidden className={ICON} />,
         warning: <TriangleAlert aria-hidden className={ICON} />,
         error: <CircleAlert aria-hidden className={ICON} />,
+        info: <Ban aria-hidden className={ICON} />,
         close: <X aria-hidden className="size-4" />,
       }}
       toastOptions={{
         unstyled: true,
         closeButtonAriaLabel: 'Cerrar aviso',
-        // Icon, gaps and button in pixels: with large text, the room is for the message.
+        // Icon, gaps and button in pixels, and the message goes under the icon when large text leaves it a
+        // narrow column: the room is for the words.
         classNames: {
           toast:
             'flex w-full flex-wrap items-start gap-x-[12px] rounded-card border border-line bg-white p-4 pr-[56px] font-sans shadow-raised',
@@ -36,7 +38,8 @@ export function Toasts() {
           success: '[&_[data-icon]]:bg-success-soft [&_[data-icon]]:text-success',
           warning: '[&_[data-icon]]:bg-accent-soft [&_[data-icon]]:text-accent-strong',
           error: '[&_[data-icon]]:bg-danger-soft [&_[data-icon]]:text-danger',
-          content: 'min-w-0 flex-1 wrap-break-word',
+          info: '[&_[data-icon]]:bg-field [&_[data-icon]]:text-muted',
+          content: 'min-w-0 flex-1 basis-[12rem] wrap-break-word',
           title: 'text-sm font-bold text-navy',
           description: 'mt-0.5 text-sm leading-relaxed text-muted',
           // On its own line, so the message keeps its width on small screens and with large text.

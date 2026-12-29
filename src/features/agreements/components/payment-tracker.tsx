@@ -8,8 +8,10 @@ import { Card } from '@/shared/ui/card';
 import { ConfirmDialog } from '@/shared/ui/confirm-dialog';
 import { Notice } from '@/shared/ui/notice';
 import { ProgressBar } from '@/shared/ui/progress-bar';
-import { canOperate, isNextInstallmentOverdue, isRunning, nextInstallment } from '../domain/rules';
+import { canRegisterPayment, isNextInstallmentOverdue, isRunning, nextInstallment } from '../domain/rules';
+import { viewOf } from '../domain/stage';
 import type { Agreement } from '../domain/types';
+import { DisbursementStep } from './disbursement-step';
 import { useAgreementAction } from './use-agreement-action';
 
 export function PaymentTracker({ agreement }: { agreement: Agreement }) {
@@ -22,7 +24,7 @@ export function PaymentTracker({ agreement }: { agreement: Agreement }) {
   const next = nextInstallment(agreement);
   const isOverdue = isNextInstallmentOverdue(agreement, businessDate());
   const total = quote.installments.length;
-  const canAct = canOperate(agreement);
+  const canAct = canRegisterPayment(agreement);
 
   return (
     <Card title="Seguimiento de pagos" description="Es un registro: YUNTOX no transfiere el dinero.">
@@ -36,14 +38,10 @@ export function PaymentTracker({ agreement }: { agreement: Agreement }) {
           <Notice tone="error">Hay una cuota con atraso. No se han agregado penalizaciones.</Notice>
         ) : null}
         {status === 'settled' ? <Notice tone="success">El préstamo está liquidado.</Notice> : null}
-        {status === 'formalized' && canAct ? (
-          <Button
-            isLoading={action.isPending}
-            onClick={() => action.run({ type: 'confirmDisbursement' }, { success: 'Entrega registrada.' })}
-          >
-            Confirmar entrega del dinero
-          </Button>
-        ) : null}
+        {/* The borrower's own confirmation is the button of the main card. */}
+        {viewOf(agreement, businessDate()).action === 'confirmDisbursement' ? null : (
+          <DisbursementStep agreement={agreement} action={action} />
+        )}
         {next && isRunning(agreement) ? (
           <div className="space-y-4">
             <p>
@@ -77,15 +75,6 @@ export function PaymentTracker({ agreement }: { agreement: Agreement }) {
                     se puede deshacer.
                   </p>
                 </ConfirmDialog>
-                {!isOverdue ? (
-                  <Button
-                    variant="secondary"
-                    isLoading={action.isRunning('markLate')}
-                    onClick={() => action.run({ type: 'markLate' })}
-                  >
-                    Marcar con atraso
-                  </Button>
-                ) : null}
               </div>
             ) : null}
           </div>

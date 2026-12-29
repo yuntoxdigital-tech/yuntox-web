@@ -2,8 +2,7 @@ import 'server-only';
 import { createHash } from 'node:crypto';
 
 /**
- * DIGID identifies people by name alone: for a repeated name it returns the first person and ignores the new
- * email. The suffix makes each name and email pair unique, and always the same for the same person. DIGID removes parentheses.
+ * The suffix makes each name and email pair unique, and always the same for the same person.
  */
 export function toSignatoryName(name: string, email: string): string {
   const digest = createHash('sha256').update(email.trim().toLowerCase()).digest('hex');

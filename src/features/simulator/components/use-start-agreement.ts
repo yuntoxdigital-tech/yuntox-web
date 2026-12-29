@@ -9,13 +9,17 @@ import { saveLoanDraft } from '../data/loan-draft';
 /** Opens a new agreement that starts with these conditions. */
 export function useStartAgreement() {
   const router = useRouter();
-  return (terms: LoanTerms, role: 'lender' | 'borrower') => {
+  return (
+    terms: LoanTerms,
+    role: 'lender' | 'borrower',
+    source: 'simulation' | 'previous' = 'simulation',
+  ) => {
     try {
       saveLoanDraft(terms);
     } catch (error) {
       notifyError(error);
       return;
     }
-    router.push(ROUTES.newAgreement({ role, source: 'simulation' }));
+    router.push(ROUTES.newAgreement({ role, source }));
   };
 }

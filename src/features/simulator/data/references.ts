@@ -5,80 +5,101 @@ interface Reference {
   readonly title: string;
   readonly summary: string;
   readonly url: string;
+  readonly checkedOn: string;
 }
 
-interface ReferenceCollection {
+export interface MarketReference extends Omit<Reference, 'url'> {
+  /** Only an official source is linked. */
+  readonly url?: string;
+  /** Yearly figure as the source publishes it. */
+  readonly rate: string;
+  readonly compare?: { readonly label: string; readonly url: string };
+}
+
+interface ReferenceCollection<Item> {
   readonly title: string;
   readonly introduction: string;
-  readonly closing: string;
-  readonly items: readonly Reference[];
+  /** Legal notices, always visible. */
+  readonly notices: readonly string[];
+  readonly items: readonly Item[];
 }
 
-export const REFERENCES_CHECKED_ON = '2026-12-18';
-
 /** Static content. */
-export const REFERENCES: Readonly<Record<ReferenceTopic, ReferenceCollection>> = {
+export const REFERENCES: {
+  readonly legal: ReferenceCollection<Reference>;
+  readonly market: ReferenceCollection<MarketReference>;
+} = {
   legal: {
     title: 'Referencias legales',
-    introduction: 'Conoce las fuentes legales sobre intereses pactados y cargos por atraso.',
-    closing:
-      'Información de consulta, no asesoría legal. Si tienes dudas sobre tu acuerdo, consulta a un abogado.',
+    introduction:
+      'Antes de acordar intereses y cargos por atraso, conoce lo que dicen la ley y la Suprema Corte sobre los intereses excesivos (usura).',
+    notices: [
+      'Esta información es solo de consulta y no es asesoría legal. Si tienes dudas sobre los intereses de tu acuerdo, consulta a un abogado.',
+      'YUNTOX no presta dinero ni es una entidad financiera.',
+    ],
     items: [
       {
-        source: 'Cámara de Diputados · LGTOC',
-        title: 'Artículo 174',
-        summary:
-          'Establece cómo se determina el interés moratorio en los pagarés cuando existe un pacto y cuando no lo hay.',
+        source: 'Ley General de Títulos y Operaciones de Crédito',
+        title: 'Artículo 174, LGTOC',
+        summary: 'Cómo se calculan los intereses moratorios de un pagaré, se hayan pactado o no.',
         url: 'https://www.diputados.gob.mx/LeyesBiblio/pdf/LGTOC.pdf',
+        checkedOn: '2026-12-18',
       },
       {
-        source: 'Suprema Corte de Justicia de la Nación',
-        title: 'Intereses ordinarios y moratorios',
-        summary:
-          'La prohibición de usura alcanza ambos tipos de intereses pactados en un pagaré. Jurisprudencia 1a./J. 54/2016.',
-        url: 'https://bj.scjn.gob.mx/documento/tesis/2013076',
+        source: 'SCJN',
+        title: 'Prohibición de usura también en intereses moratorios',
+        summary: 'La prohibición de cobrar intereses excesivos aplica también a los cargos por atraso.',
+        url: 'https://www.internet2.scjn.gob.mx/red2/comunicados/comunicado.asp?id=5924',
+        checkedOn: '2026-12-29',
       },
       {
-        source: 'Semanario Judicial de la Federación',
-        title: 'Evaluación de intereses excesivos',
-        summary:
-          'Los tribunales consideran las circunstancias del caso al examinar si los intereses son excesivos. Registro 2008693.',
+        source: 'SCJN',
+        title: 'Parámetros para evaluar intereses excesivos',
+        summary: 'Criterios que usan los jueces para decidir si un interés es usurario.',
         url: 'https://sjf2.scjn.gob.mx/detalle/tesis/2008693',
+        checkedOn: '2026-12-18',
       },
     ],
   },
   market: {
     title: 'Referencias del mercado',
     introduction:
-      'Usan metodologías distintas: no son directamente comparables con la equivalencia del simulador ni con el CAT.',
-    closing: 'Son únicamente referencias. Las condiciones de tu acuerdo se definen entre las partes.',
+      'Estas fuentes usan metodologías distintas: no son directamente comparables con la equivalencia del simulador ni con el CAT.',
+    notices: [
+      'Estas cifras son solo de referencia. Las condiciones de tu acuerdo se definen entre las partes.',
+    ],
     items: [
       {
         source: 'Banco de México · ene–feb 2026',
         title: 'Tarjetas de crédito',
+        rate: '22.82% y 51.34%',
         summary:
-          'Tasa efectiva promedio ponderada: 22.82% para todos los clientes; 51.34% para clientes no totaleros sin promociones. Son grupos distintos, no un rango de ofertas.',
+          'Tasa efectiva promedio ponderada: todos los clientes y clientes no totaleros sin promociones. Son grupos distintos, no un rango de ofertas.',
         url: 'https://www.banxico.org.mx/SieInternet/consultarDirectorioInternetAction.do?accion=consultarCuadro&idCuadro=CF840&locale=es',
+        compare: { label: 'Compara en CONDUSEF', url: 'https://tarjetas.condusef.gob.mx/comparativo.php' },
+        checkedOn: '2026-12-18',
       },
       {
         source: 'Banco de México · mar 2025–feb 2026',
-        title: 'Créditos personales',
+        title: 'Préstamos personales',
+        rate: '41.0%',
         summary:
-          'Tasa promedio ponderada: 41.0%. Los percentiles 5 y 95 del saldo se ubicaron en 22.5% y 64.5%; no son límites de precio.',
+          'Promedio ponderado. Los percentiles 5 y 95 del saldo se ubicaron en 22.5% y 64.5%; no son límites de precio.',
         url: 'https://www.banxico.org.mx/publicaciones-y-prensa/rib-creditos-personales/%7B37673162-E08E-A3AA-39F3-1A68702AF683%7D.pdf',
+        checkedOn: '2026-12-18',
       },
       {
         source: 'Prestadero',
-        title: 'Financiamiento entre personas',
+        title: 'Entre personas (plataformas)',
+        rate: '10.9%–30.9%',
         summary:
-          'Ejemplo de una plataforma: 10.9%–30.9% anual anunciado, sujeto a evaluación. No es un rango general del mercado ni una recomendación.',
-        url: 'https://prestadero.com/calculadora-credito',
-      },
-      {
-        source: 'CONDUSEF',
-        title: 'Compara créditos y costos',
-        summary: 'Consulta tasas, comisiones, CAT y total a pagar en el simulador oficial.',
-        url: 'https://phpapps.condusef.gob.mx/condusef_personalnomina/index.php',
+          'Anunciado por una plataforma, sujeto a evaluación. No es un rango general del mercado ni una recomendación.',
+        // The figure is the platform's, so it is offered to compare, not as its source.
+        compare: {
+          label: 'Consultar Banxico',
+          url: 'https://www.banxico.org.mx/publicaciones-y-prensa/rib-creditos-personales/%7B37673162-E08E-A3AA-39F3-1A68702AF683%7D.pdf',
+        },
+        checkedOn: '2026-12-18',
       },
     ],
   },

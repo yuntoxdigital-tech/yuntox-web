@@ -17,7 +17,10 @@ export default async function SimulatorPage({ searchParams }: PageProps<'/simula
         title="Simulador de préstamo"
         description="Calcula cuánto, cuándo y cómo se pagaría. Gratis y sin registro."
       />
-      <Simulator today={businessDate()} initialType={type === 'financial' ? 'financial' : 'popular'} />
+      <Simulator
+        today={businessDate()}
+        requestedType={type === 'financial' || type === 'popular' ? type : undefined}
+      />
     </>
   );
 }

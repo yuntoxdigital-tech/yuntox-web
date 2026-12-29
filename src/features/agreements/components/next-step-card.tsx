@@ -1,22 +1,57 @@
 'use client';
 
+import {
+  Ban,
+  CircleCheck,
+  CircleDot,
+  Clock,
+  PencilLine,
+  ShieldCheck,
+  TriangleAlert,
+  type LucideIcon,
+} from 'lucide-react';
+import { ROUTES } from '@/shared/config/routes';
 import { businessDate } from '@/shared/lib/dates';
-import { Card } from '@/shared/ui/card';
-import { STATUS_COPY } from '../domain/labels';
-import { canOperate, currentStatus } from '../domain/rules';
+import { Card, type CardTone } from '@/shared/ui/card';
+import { TextLink } from '@/shared/ui/text-link';
+import { nounOf } from '../domain/noun';
+import { canOperate, isAwaitingCorrection } from '../domain/rules';
+import { resultOf, viewOf, type Stage } from '../domain/stage';
+import { GuarantorNextStep } from './guarantor-next-step';
 import { type NextStepCardProps, OwnerActions } from './owner-actions';
 
-export const NextStepCard = ({ agreement, onReuseTerms }: NextStepCardProps) => {
-  const { summary, guidance } = STATUS_COPY[currentStatus(agreement, businessDate())];
+const STAGES: Record<Stage, [CardTone, LucideIcon]> = {
+  created: ['accent', Clock],
+  accepted: ['field', CircleCheck],
+  formalized: ['field', ShieldCheck],
+  active: ['field', CircleDot],
+  late: ['accent', TriangleAlert],
+  settled: ['field', CircleCheck],
+  cancelled: ['plain', Ban],
+};
+
+export const NextStepCard = (props: NextStepCardProps) => {
+  const { agreement } = props;
+  const today = businessDate();
+  const { stage, line, guidance, action } = viewOf(agreement, today);
+  const { adjustmentComment } = agreement;
+  const needsCorrection = isAwaitingCorrection(agreement);
+  const [tone, icon] = needsCorrection ? (['accent', PencilLine] as const) : STAGES[stage];
   return (
-    <Card title={summary} description={guidance}>
+    <Card title={line} description={guidance} tone={tone} icon={icon}>
+      {needsCorrection && adjustmentComment ? (
+        <p className="mb-4 rounded-control bg-white p-3 text-sm wrap-anywhere">«{adjustmentComment}»</p>
+      ) : null}
       {canOperate(agreement) ? (
-        <OwnerActions agreement={agreement} onReuseTerms={onReuseTerms} />
+        <OwnerActions {...props} mainAction={action} />
       ) : (
-        <p className="text-sm text-muted">
-          Participas como aval: puedes consultar el acuerdo, no modificarlo.
-        </p>
+        <GuarantorNextStep agreement={agreement} />
       )}
+      {resultOf(agreement, today) ? (
+        <p className="mt-3 text-center">
+          <TextLink href={ROUTES.result(agreement.folio)}>Ver resultado de la {nounOf(agreement)}</TextLink>
+        </p>
+      ) : null}
     </Card>
   );
 };

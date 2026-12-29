@@ -1,5 +1,4 @@
 import { expect, it } from 'vitest';
-import { suggestFirstPayment } from './calendar';
 import { calculateQuote } from './engine';
 import { PAYMENT_FREQUENCIES, type Installment, type LoanInterest, type LoanTerms } from './types';
 
@@ -13,8 +12,8 @@ const pick = <Item>(items: readonly Item[]): Item => items[between(0, items.leng
 const randomInterest = (): LoanInterest =>
   pick<() => LoanInterest>([
     () => ({ method: 'fixed', amountCents: between(0, 9_999_999) }),
-    () => ({ method: 'simple', monthlyRateBps: between(0, 3_600) }),
-    () => ({ method: 'compound', monthlyRateBps: between(0, 3_600) }),
+    () => ({ method: 'simple', periodRateBps: between(0, 3_600) }),
+    () => ({ method: 'compound', periodRateBps: between(0, 3_600) }),
   ])();
 
 const randomTerms = (): LoanTerms => ({
@@ -60,13 +59,12 @@ it('never loses a cent, whatever the terms', () => {
   expect(accepted).toBeGreaterThan(SAMPLES / 4);
 });
 
-it('charges every payment alike when the first date is the regular one', () => {
+it('charges every payment alike, however long the first wait is', () => {
   for (let sample = 0; sample < SAMPLES; sample += 1) {
     const terms = { ...randomTerms(), installmentCount: 3 };
-    const firstPaymentDate = suggestFirstPayment(terms.startDate, terms.frequency, terms.customDays);
-    const result = calculateQuote({ ...terms, firstPaymentDate });
+    const result = calculateQuote(terms);
     if (!result.ok) continue;
     const { installments, regularPaymentCents } = result.value;
-    if (installments[0]?.paymentCents !== regularPaymentCents) expect({ terms, firstPaymentDate }).toBeNull();
+    if (installments[0]?.paymentCents !== regularPaymentCents) expect(terms).toBeNull();
   }
 });

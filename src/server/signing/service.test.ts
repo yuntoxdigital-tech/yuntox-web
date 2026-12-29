@@ -70,12 +70,21 @@ afterEach(() => vi.unstubAllGlobals());
 
 const bodyOf = (path: string) => calls.find((call) => call.path.endsWith(path))?.body;
 
+it('gives only the signing link of the person who asks', async () => {
+  const { reference } = await service.prepare(request, quote.value, waiting);
+  const linksFor = async (party?: 'creator' | 'counterparty') =>
+    (await service.read(reference, party)).signers.map(({ signUrl }) => signUrl);
+  expect(await linksFor('counterparty')).toEqual([undefined, 'https://digid.test/firma/12']);
+  expect(await linksFor()).toEqual([undefined, undefined]);
+});
+
 it('prepares a document with a separate place for each person', async () => {
   const session = await service.prepare(request, quote.value, waiting);
   expect(session.status).toBe('pending');
   expect(session.signers).toEqual([
     { party: 'creator', name: 'Ana López', signUrl: 'https://digid.test/firma/11', hasSigned: false },
-    { party: 'counterparty', name: 'Luis Pérez', signUrl: 'https://digid.test/firma/12', hasSigned: true },
+    // Who prepares gets its own link and nobody else's.
+    { party: 'counterparty', name: 'Luis Pérez', hasSigned: true },
   ]);
 
   const form = bodyOf('create_doc') as FormData;

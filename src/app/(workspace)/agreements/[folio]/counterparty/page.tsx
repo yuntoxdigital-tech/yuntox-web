@@ -1,12 +1,9 @@
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
-import { IS_DEMO } from '@/shared/config/env';
 import { CounterpartyScreen } from '../../_components/counterparty-screen';
 
-export const metadata: Metadata = { title: 'Vista de la contraparte' };
+export const metadata: Metadata = { title: 'Responder' };
 
-/** Demo only: in production the other person answers from their own account. */
+/** Where the other party answers a later version, from its own list. */
 export default async function CounterpartyPage({ params }: PageProps<'/agreements/[folio]/counterparty'>) {
-  if (!IS_DEMO) notFound();
   return <CounterpartyScreen folio={(await params).folio} />;
 }

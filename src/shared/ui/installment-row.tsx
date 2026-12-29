@@ -5,33 +5,42 @@ import type { Installment } from '@/shared/domain/loan';
 import { classNames } from '@/shared/lib/class-names';
 import { formatDate } from '@/shared/lib/dates';
 import { formatMoney } from '@/shared/lib/money';
-import { secondaryAmounts, WIDE_ONLY } from './installment-amounts';
+import { CELL, type columnsFor, LEADING, secondaryAmounts, TIGHT_ONLY } from './installment-amounts';
 
 interface RowProps {
   installment: Installment;
   status: ReactNode;
+  columns: ReturnType<typeof columnsFor>;
 }
 
-export const Row = ({ installment, status }: RowProps) => (
+export const Row = ({ installment, status, columns }: RowProps) => (
   <tr className="align-top">
-    <td className="px-2 py-3 tabular-nums @sm:px-3">{installment.number}</td>
-    <td className="px-2 py-3 @sm:px-3 @xl:whitespace-nowrap">
+    <td className={classNames(LEADING, 'tabular-nums')}>{installment.number}</td>
+    <td className={classNames(LEADING, '@xl:whitespace-nowrap')}>
       {formatDate(installment.date)}
-      {status ? <div className="mt-1.5 @xl:hidden">{status}</div> : null}
+      {status ? <div className={classNames('mt-1.5', columns.narrow)}>{status}</div> : null}
     </td>
-    <td className="px-2 py-3 text-right tabular-nums @sm:px-3">
+    <td className={classNames(CELL, 'text-right tabular-nums')}>
+      <span className={classNames(TIGHT_ONLY, 'text-xs text-muted')}>
+        {installment.number} · {formatDate(installment.date)}
+      </span>
       <span className="font-semibold">{formatMoney(installment.paymentCents)}</span>
-      {secondaryAmounts(installment).map(({ label, cents }) => (
-        <span key={label} className="mt-0.5 block text-xs text-muted @xl:hidden">
+      {secondaryAmounts(installment).map(({ label, cents, className }) => (
+        <span
+          key={label}
+          className={classNames('mt-0.5 block text-xs', columns.narrow, className ?? 'text-muted')}
+        >
           {label} {formatMoney(cents)}
         </span>
       ))}
+      {/* The date cell of a very narrow table is hidden, so its status comes here. */}
+      {status ? <div className={classNames(TIGHT_ONLY, 'mt-1.5')}>{status}</div> : null}
     </td>
-    {secondaryAmounts(installment).map(({ label, cents }) => (
-      <td key={label} className={classNames(WIDE_ONLY, 'px-2 py-3 text-right tabular-nums @sm:px-3')}>
+    {secondaryAmounts(installment).map(({ label, cents, className }) => (
+      <td key={label} className={classNames(columns.wide, CELL, 'text-right tabular-nums', className)}>
         {formatMoney(cents)}
       </td>
     ))}
-    {status ? <td className={classNames(WIDE_ONLY, 'px-2 py-3 @sm:px-3')}>{status}</td> : null}
+    {status ? <td className={classNames(columns.wide, CELL)}>{status}</td> : null}
   </tr>
 );

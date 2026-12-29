@@ -50,9 +50,11 @@ export function PrepareSigningForm({
       {expectedSigners.map(({ party, label }, index) => (
         <SignerFields key={party} form={form} index={index} label={label} />
       ))}
-      <Button type="submit" icon={FileSignature} disabled={!isEnabled} isLoading={prepare.isPending}>
-        Preparar firma con DIGID
-      </Button>
+      <div className="flex flex-col sm:items-start">
+        <Button type="submit" icon={FileSignature} disabled={!isEnabled} isLoading={prepare.isPending}>
+          Preparar firma con DIGID
+        </Button>
+      </div>
       <p className="text-sm text-muted">
         {isEnabled
           ? 'Crea un documento de prueba en DIGID. Nadie recibe un correo hasta que tú lo envíes.'

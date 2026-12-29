@@ -57,7 +57,8 @@ export const signingSessionSchema = z.object({
     z.object({
       party: partySchema,
       name: z.string(),
-      signUrl: z.url({ protocol: /^https?$/ }),
+      /** Only for the person who asks. */
+      signUrl: z.url({ protocol: /^https?$/ }).optional(),
       hasSigned: z.boolean(),
     }),
   ),

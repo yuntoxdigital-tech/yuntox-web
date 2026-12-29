@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loanFormSchema } from './loan-form-schema';
+import { loanFormSchema, monthlyRateOf } from './loan-form-schema';
 import {
   defaultFormValues,
   toFormValues,
@@ -12,7 +12,7 @@ const filled = (type: CalculatorType): LoanFormValues => ({
   ...defaultFormValues(type, TODAY),
   principal: '10000',
   fixedInterest: '1500',
-  monthlyRate: '2',
+  rate: '2',
   dailyLateFee: '10',
   installmentCount: '12',
 });
@@ -38,14 +38,41 @@ describe('loan form', () => {
   });
 
   it('checks only the fields in use', () => {
-    expect(errorsFor({ monthlyRate: 'x', lateFeeRate: 'x', customDays: '' })).toEqual([]);
+    expect(errorsFor({ rate: 'x', lateFeeRate: 'x', customDays: '' })).toEqual([]);
     expect(errorsFor({ frequency: 'single', installmentCount: '' })).toEqual([]);
     expect(errorsFor({ frequency: 'custom', customDays: '' })).toEqual(['customDays']);
-    expect(errorsFor({ method: 'simple', monthlyRate: '37' })).toEqual(['monthlyRate']);
+    expect(errorsFor({ method: 'simple', rate: 'x' })).toEqual(['rate']);
+  });
+
+  it('keeps the yearly equivalence exact', () => {
+    const yearly = (changes: Partial<LoanFormValues>) =>
+      ((monthlyRateOf({ ...filled('financial'), rate: '1', ...changes }) ?? 0) * 12) / 100;
+    expect(yearly({ frequency: 'weekly' }).toFixed(2)).toBe('52.00');
+    expect(yearly({ frequency: 'custom', customDays: '10' }).toFixed(2)).toBe('36.50');
+    expect(yearly({ frequency: 'custom', customDays: '7' }).toFixed(2)).toBe('52.14');
+  });
+
+  it('has an equivalence as soon as the rate and the frequency are usable', () => {
+    const empty = {
+      ...defaultFormValues('financial', TODAY),
+      rate: '2',
+      startDate: '',
+      firstPaymentDate: '',
+    };
+    expect(monthlyRateOf(empty)).toBe(200);
+    expect(monthlyRateOf({ ...empty, frequency: 'custom' })).toBeNull();
+    expect(monthlyRateOf({ ...empty, frequency: 'single' })).toBeNull();
+  });
+
+  it('puts no cap on the ordinary rate and only refuses what would overflow', () => {
+    const elevenDays = { method: 'simple', frequency: 'custom', customDays: '11' } as const;
+    expect(errorsFor({ ...elevenDays, rate: '13.03' })).toEqual([]);
+    expect(errorsFor({ method: 'simple', rate: '9999.99' })).toEqual([]);
+    expect(errorsFor({ method: 'simple', rate: '10000' })).toEqual(['rate']);
   });
 
   it('rejects decimal commas and unreasonable years', () => {
-    expect(errorsFor({ method: 'simple', monthlyRate: '2,5' })).toEqual(['monthlyRate']);
+    expect(errorsFor({ method: 'simple', rate: '2,5' })).toEqual(['rate']);
     expect(errorsFor({ startDate: '9999-06-01', firstPaymentDate: '9999-07-01' })).toEqual([
       'startDate',
       'firstPaymentDate',

@@ -1,13 +1,10 @@
 import { beforeEach, expect, it } from 'vitest';
-import { createDemoAgreementRepository } from './demo-agreement-repository';
+import { changed, createDemoAgreementRepository, hasOutdatedAgreements } from './demo-agreement-repository';
 import type { NewAgreement } from '../domain/types';
 import { buildExampleAgreements } from './example-agreements';
+import { memoryStorage } from './memory-storage';
 
-const values = new Map<string, string>();
-const storage = {
-  getItem: (key: string) => values.get(key) ?? null,
-  setItem: (key: string, value: string) => void values.set(key, value),
-};
+let storage = memoryStorage();
 let account = 'a';
 const repository = createDemoAgreementRepository(
   () => storage,
@@ -18,7 +15,7 @@ if (!quote) throw new Error('Missing example');
 const input: NewAgreement = { role: 'lender', counterpartyName: 'Daniela', quote, safeguards: [] };
 
 beforeEach(() => {
-  values.clear();
+  storage = memoryStorage();
   account = 'a';
 });
 
@@ -53,10 +50,48 @@ it('rejects an impossible command and anything decided over outdated data', asyn
   }
 });
 
+it('reads an accepted trust agreement saved earlier as active, and leaves the others as they were', async () => {
+  const trust = await repository.create(input, 'trust');
+  const signed = await repository.create({ ...input, safeguards: ['promissoryNote'] }, 'signed');
+  const saved = [trust, signed].map((agreement) => ({ ...agreement, status: 'accepted' }));
+  storage.setItem('yuntox.agreements.v5.a', JSON.stringify(saved));
+  await expect(repository.get(trust.folio)).resolves.toMatchObject({ status: 'active' });
+  await expect(repository.get(signed.folio)).resolves.toMatchObject({ status: 'accepted' });
+});
+
 it('never overwrites unreadable data', async () => {
-  const key = 'yuntox.agreements.v4.a';
-  values.set(key, '{broken');
+  const key = 'yuntox.agreements.v5.a';
+  storage.setItem(key, '{broken');
   await expect(repository.list()).rejects.toMatchObject({ kind: 'storage' });
   await expect(repository.create(input, 'k')).rejects.toMatchObject({ kind: 'storage' });
-  expect(values.get(key)).toBe('{broken');
+  expect(storage.getItem(key)).toBe('{broken');
+});
+
+it('leaves agreements of the previous version untouched, says so and does not reuse their folios', async () => {
+  const year = new Date().getFullYear();
+  const legacy = JSON.stringify([{ folio: `YTX-${year}-00490` }]);
+  storage.setItem('yuntox.agreements.v4.a', legacy);
+  await expect(repository.list()).resolves.toEqual([]);
+  expect(hasOutdatedAgreements(storage, 'a')).toBe(true);
+  expect(hasOutdatedAgreements(storage, 'b')).toBe(false);
+  const created = await repository.create(input, 'k');
+  expect(created.folio.slice(-5)).toBe('00491');
+  expect(storage.getItem('yuntox.agreements.v4.a')).toBe(legacy);
+});
+
+it('reads what was saved before knowing who started as started by the person', async () => {
+  const created = await repository.create(input, 'k');
+  const key = storage.key(0) ?? '';
+  const old: Record<string, unknown> = { ...created };
+  delete old.isInitiator;
+  storage.setItem(key, JSON.stringify([old]));
+  await expect(repository.get(created.folio)).resolves.toMatchObject({ isInitiator: true });
+});
+
+it('says that the installment was already registered, as in another tab, and not that the conditions changed', async () => {
+  const seen = await repository.create(input, 'k');
+  const elsewhere = { ...seen, progress: { ...seen.progress, paidInstallments: 1 } };
+  expect(() => changed(elsewhere, seen, { type: 'registerPayment', installmentNumber: 1 })).toThrow(
+    'installment-registered',
+  );
 });

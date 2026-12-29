@@ -11,7 +11,7 @@ const request = signingRequestSchema.parse({
   terms: {
     name: 'Prueba',
     principalCents: 1_000_000,
-    interest: { method: 'simple', monthlyRateBps: 200 },
+    interest: { method: 'simple', periodRateBps: 200 },
     lateFee: { kind: 'daily', amountCents: 1_000 },
     frequency: 'monthly',
     customDays: 15,

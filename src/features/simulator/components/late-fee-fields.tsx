@@ -5,6 +5,7 @@ import { formatRate } from '@/shared/lib/rate';
 import { ChoiceGroup } from '@/shared/ui/choice-group';
 import { TextField } from '@/shared/ui/text-field';
 import type { LoanFormValues } from '../domain/loan-form-values';
+import { useIsModified } from './modified-fields';
 import { ReferenceButton } from './reference-button';
 import type { LiveEstimate } from '../domain/live-estimate';
 
@@ -15,6 +16,9 @@ export function LateFeeFields({ estimate }: { estimate: LiveEstimate | null }) {
   const { errors } = formState;
   const kind = useWatch<LoanFormValues, 'lateFeeKind'>({ name: 'lateFeeKind' });
   const reference = estimate?.lateFeeBps;
+  const isKindModified = useIsModified('lateFeeKind');
+  const isDailyModified = useIsModified('dailyLateFee');
+  const isRateModified = useIsModified('lateFeeRate');
 
   return (
     <div className="space-y-4">
@@ -22,6 +26,7 @@ export function LateFeeFields({ estimate }: { estimate: LiveEstimate | null }) {
         legend="Cargo por atraso"
         options={{ daily: 'Pesos por día', monthlyRate: '% mensual' }}
         {...register('lateFeeKind')}
+        isModified={isKindModified}
       />
       {kind === 'daily' ? (
         <TextField
@@ -31,6 +36,7 @@ export function LateFeeFields({ estimate }: { estimate: LiveEstimate | null }) {
           suffix="MXN"
           inputMode="decimal"
           {...register('dailyLateFee')}
+          isModified={isDailyModified}
           error={errors.dailyLateFee?.message}
           hint={
             reference ? `≈ ${formatRate(reference)} del préstamo en 30 días. ${NOT_INCLUDED}` : NOT_INCLUDED
@@ -43,6 +49,7 @@ export function LateFeeFields({ estimate }: { estimate: LiveEstimate | null }) {
           suffix="%"
           inputMode="decimal"
           {...register('lateFeeRate')}
+          isModified={isRateModified}
           error={errors.lateFeeRate?.message}
           hint={`Sobre el saldo vencido. ${NOT_INCLUDED}`}
         />

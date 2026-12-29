@@ -9,7 +9,8 @@ export interface LoanFormValues {
   principal: string;
   method: LoanTerms['interest']['method'];
   fixedInterest: string;
-  monthlyRate: string;
+  /** Rate of one payment period, or of the whole loan with a single payment. */
+  rate: string;
   lateFeeKind: LoanTerms['lateFee']['kind'];
   dailyLateFee: string;
   lateFeeRate: string;
@@ -34,7 +35,7 @@ export function toTerms(values: LoanFormValues): LoanTerms {
     interest:
       method === 'fixed'
         ? { method, amountCents: parseMoney(values.fixedInterest) ?? 0 }
-        : { method, monthlyRateBps: parseRate(values.monthlyRate) ?? 0 },
+        : { method, periodRateBps: parseRate(values.rate) ?? 0 },
     lateFee:
       lateFeeKind === 'daily'
         ? { kind: lateFeeKind, amountCents: parseMoney(values.dailyLateFee) ?? 0 }
@@ -56,7 +57,7 @@ export const defaultFormValues = (type: CalculatorType, today: IsoDate): LoanFor
   principal: '',
   method: type === 'popular' ? 'fixed' : 'simple',
   fixedInterest: '',
-  monthlyRate: '',
+  rate: '',
   lateFeeKind: 'daily',
   dailyLateFee: '',
   lateFeeRate: '',
@@ -76,7 +77,7 @@ export function toFormValues(terms: LoanTerms): LoanFormValues {
     method: interest.method,
     ...(interest.method === 'fixed'
       ? { fixedInterest: toAmountInput(interest.amountCents) }
-      : { monthlyRate: toRateInput(interest.monthlyRateBps) }),
+      : { rate: toRateInput(interest.periodRateBps) }),
     lateFeeKind: lateFee.kind,
     ...(lateFee.kind === 'daily'
       ? { dailyLateFee: toAmountInput(lateFee.amountCents) }

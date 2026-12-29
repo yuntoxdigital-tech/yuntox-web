@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { daysBetween } from '@/shared/lib/dates';
-import { calculateQuote } from './engine';
+import { calculateQuote, installmentTotals } from './engine';
 import type { LoanQuote, LoanTerms } from './types';
 
 const terms = (overrides: Partial<LoanTerms> = {}): LoanTerms => ({
@@ -88,13 +88,13 @@ describe('fixed interest', () => {
 
 describe('rate interest', () => {
   it('charges simple interest over the initial principal', () => {
-    const result = quote({ interest: { method: 'simple', monthlyRateBps: 200 } });
+    const result = quote({ interest: { method: 'simple', periodRateBps: 200 } });
     expect(result.interestCents).toBe(240_000);
     expect(result.installments.every(({ split }) => split?.interestCents === 20_000)).toBe(true);
   });
 
   it('charges compound interest over the outstanding balance', () => {
-    const result = quote({ interest: { method: 'compound', monthlyRateBps: 200 } });
+    const result = quote({ interest: { method: 'compound', periodRateBps: 200 } });
     expect(result.regularPaymentCents).toBe(94_560);
     expect(result.installments[0]?.split).toEqual({ interestCents: 20_000, principalCents: 74_560 });
     expect(result.installments.at(-1)?.balanceCents).toBe(0);
@@ -102,99 +102,108 @@ describe('rate interest', () => {
   });
 
   it('rejects the schedules the prototype resolved with zero or balloon payments', () => {
-    const compound = (monthlyRateBps: number) => ({ method: 'compound', monthlyRateBps }) as const;
+    const compound = (periodRateBps: number) => ({ method: 'compound', periodRateBps }) as const;
     expect(issue({ interest: compound(1_000), installmentCount: 200 })).toBe('loanNeverAmortizes');
     expect(issue({ interest: compound(300), installmentCount: 360 })).toBe('loanNeverAmortizes');
     expect(issue({ interest: compound(1_000), installmentCount: 117 })).toBe('loanNeverAmortizes');
   });
 
   it('accepts high rates while the last payment stays close to the others', () => {
-    const result = quote({ interest: { method: 'compound', monthlyRateBps: 3_600 } });
+    const result = quote({ interest: { method: 'compound', periodRateBps: 3_600 } });
     expect(result.installments.at(-1)?.paymentCents).toBeCloseTo(result.regularPaymentCents, -3);
   });
 });
 
-describe('time between the start and the first payment', () => {
-  const simple = { method: 'simple', monthlyRateBps: 200 } as const;
-  const compound = { method: 'compound', monthlyRateBps: 200 } as const;
+describe('rate of the chosen period', () => {
+  const simple = (periodRateBps: number) => ({ method: 'simple', periodRateBps }) as const;
 
-  // $10,000 at 2% a month: $200 a month, $6.67 a day.
+  // Official cases: $10,000 at 1.33% in 12 monthly payments.
   it.each([
-    ['weekly', 4, '2026-11-22', 4 * 4_667],
-    ['every15Days', 2, '2026-11-30', 20_000],
-    ['custom', 3, '2026-11-25', 3 * 6_667],
-    ['monthly', 3, '2026-12-15', 60_000],
-    ['single', 1, '2027-05-15', 120_000],
-  ] as const)(
-    'charges %s periods by their length',
-    (frequency, installmentCount, firstPaymentDate, expected) => {
-      const result = quote({
-        interest: simple,
-        frequency,
-        customDays: 10,
-        installmentCount,
-        firstPaymentDate,
-      });
-      expect(result.interestCents).toBe(expected);
-      if (installmentCount > 1) expect(result.installments[0]?.paymentCents).toBe(result.regularPaymentCents);
-    },
-  );
+    ['simple', 96_633, 96_637, 1_159_600],
+    ['compound', 90_712, 90_711, 1_088_543],
+  ] as const)('matches the official %s case', (method, regular, last, total) => {
+    const result = quote({ interest: { method, periodRateBps: 133 } });
+    expect(result.regularPaymentCents).toBe(regular);
+    expect(result.installments.at(-1)?.paymentCents).toBe(last);
+    expect(result.totalCents).toBe(total);
+    expect(result.monthlyRateBps).toBe(133);
+  });
 
-  it('never adjusts the first payment when its date is the regular one', () => {
-    const { installments, regularPaymentCents } = quote({
-      principalCents: 330_000,
-      interest: { method: 'simple', monthlyRateBps: 225 },
-      frequency: 'weekly',
-      installmentCount: 15,
-      firstPaymentDate: '2026-11-22',
+  it.each(['simple', 'compound'] as const)('splits the capital without a rate (%s)', (method) => {
+    const result = quote({ interest: { method, periodRateBps: 0 } });
+    expect(result.regularPaymentCents).toBe(83_333);
+    expect(result.installments.at(-1)?.paymentCents).toBe(83_337);
+    expect(result.totalCents).toBe(1_000_000);
+  });
+
+  // 1% of $10,000 on each of 12 payments, whatever the frequency.
+  it.each([
+    ['weekly', 433],
+    ['every15Days', 200],
+    ['monthly', 100],
+    ['custom', 304],
+  ] as const)('charges the %s rate every period', (frequency, monthlyEquivalent) => {
+    const result = quote({
+      interest: simple(100),
+      frequency,
+      customDays: 10,
+      firstPaymentDate: '2026-12-15',
     });
-    expect(installments[0]?.paymentCents).toBe(regularPaymentCents);
+    expect(result.interestCents).toBe(120_000);
+    expect(result.monthlyRateBps).toBe(monthlyEquivalent);
   });
 
-  it('charges one monthly payment like a single payment on the same date', () => {
-    const dates = { interest: simple, installmentCount: 1, firstPaymentDate: '2027-05-15' };
-    const monthly = quote({ ...dates, frequency: 'monthly' });
-    expect(monthly.interestCents).toBe(120_000);
-    expect(monthly.totalCents).toBe(quote({ ...dates, frequency: 'single' }).totalCents);
-    expect(monthly.regularPaymentCents).toBe(monthly.totalCents);
+  it('reads the rate of a single payment as the total one', () => {
+    const result = quote({ interest: simple(2_400), frequency: 'single', firstPaymentDate: '2027-11-15' });
+    expect(result.interestCents).toBe(240_000);
+    expect(result.monthlyRateBps).toBe(200);
   });
 
-  it.each([simple, compound])('adds a longer wait to the first payment only ($method)', (interest) => {
+  it.each(['simple', 'compound'] as const)('adds no interest for a longer first wait (%s)', (method) => {
+    const interest = { method, periodRateBps: 200 };
     const regular = quote({ interest });
     const late = quote({ interest, firstPaymentDate: '2027-01-15' });
-    expect(late.interestCents).toBe(regular.interestCents + 20_000);
-    expect(late.regularPaymentCents).toBe(regular.regularPaymentCents);
-    expect(late.installments[0]?.paymentCents).toBe(regular.regularPaymentCents + 20_000);
-    expect(late.installments.slice(1).map(({ paymentCents }) => paymentCents)).toEqual(
-      regular.installments.slice(1).map(({ paymentCents }) => paymentCents),
+    expect(late.interestCents).toBe(regular.interestCents);
+    expect(late.installments.map(({ paymentCents }) => paymentCents)).toEqual(
+      regular.installments.map(({ paymentCents }) => paymentCents),
     );
-    expect(sumPayments(late)).toBe(late.totalCents);
   });
 
-  it('charges less when the first payment comes early', () => {
-    const early = quote({
-      interest: simple,
-      frequency: 'custom',
-      customDays: 30,
-      firstPaymentDate: '2026-11-30',
-    });
-    expect(early.installments[0]?.split?.interestCents).toBe(10_000);
-  });
-
-  it('counts a shorter month as a whole month', () => {
-    const dates = { startDate: '2027-01-31', firstPaymentDate: '2027-02-28' };
-    expect(quote({ interest: simple, ...dates }).interestCents).toBe(240_000);
+  // The rate is an open field. What stays is a technical limit against overflow.
+  it('puts no cap on the ordinary rate, however high its monthly equivalent', () => {
+    expect(issue({ interest: simple(831), frequency: 'weekly' })).toBeNull();
+    expect(issue({ interest: simple(1_303), frequency: 'custom', customDays: 11 })).toBeNull();
+    expect(issue({ interest: simple(999_999) })).toBeNull();
+    expect(issue({ interest: simple(1_000_000) })).toBe('interestOutOfRange');
   });
 
   it('accepts long schedules whose rounded parts would repay the capital too soon', () => {
-    const terms = { principalCents: 200_000, installmentCount: 999, firstPaymentDate: '2026-11-22' };
     const result = quote({
-      ...terms,
+      principalCents: 200_000,
+      installmentCount: 999,
+      firstPaymentDate: '2026-11-22',
       frequency: 'weekly',
-      interest: { method: 'simple', monthlyRateBps: 50 },
+      interest: simple(50),
     });
     expect(sumPayments(result)).toBe(result.totalCents);
     expect(result.installments.at(-1)?.balanceCents).toBe(0);
+  });
+});
+
+describe('totals row', () => {
+  it.each([
+    { method: 'fixed', amountCents: 150_000 },
+    { method: 'simple', periodRateBps: 133 },
+    { method: 'compound', periodRateBps: 133 },
+  ] as const)('adds up the rows ($method)', (interest) => {
+    const result = quote({ interest });
+    expect(installmentTotals(result.installments)).toEqual({
+      paymentCents: result.totalCents,
+      split:
+        interest.method === 'fixed'
+          ? null
+          : { interestCents: result.interestCents, principalCents: 1_000_000 },
+    });
   });
 });
 
@@ -203,7 +212,7 @@ describe('validation', () => {
     ['principalOutOfRange', { principalCents: 19_999 }],
     ['principalOutOfRange', { principalCents: 30_000_001 }],
     ['interestOutOfRange', { interest: { method: 'fixed', amountCents: 10_000_000 } }],
-    ['interestOutOfRange', { interest: { method: 'simple', monthlyRateBps: 3_601 } }],
+    ['interestOutOfRange', { interest: { method: 'simple', periodRateBps: 1_000_000 } }],
     ['lateFeeOutOfRange', { lateFee: { kind: 'daily', amountCents: 10_000 } }],
     ['customDaysOutOfRange', { frequency: 'custom', customDays: 0 }],
     ['installmentCountOutOfRange', { installmentCount: 1_000 }],

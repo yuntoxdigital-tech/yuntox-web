@@ -1,4 +1,6 @@
 import 'server-only';
+import { isIP } from 'node:net';
+import { headers as incomingHeaders } from 'next/headers';
 import { bufferResponse } from '@/shared/http/buffer-response';
 import { problem } from './problem';
 import { secureUrlSchema } from './secure-url';
@@ -16,12 +18,26 @@ interface UpstreamRequest {
   idempotencyKey?: string | null;
 }
 
+/**
+ * The API sees every request coming from this server, so it could not limit attempts by person. The address is
+ * taken only from the header named in CLIENT_IP_HEADER, which the proxy in front must overwrite.
+ */
+async function clientAddress(): Promise<string | null> {
+  const name = process.env.CLIENT_IP_HEADER;
+  if (!name) return null;
+  const value = (await incomingHeaders()).get(name)?.trim() ?? '';
+  // A list means that something appended to what the browser sent: nothing in it can be trusted.
+  return isIP(value) ? value : null;
+}
+
 export async function callUpstream(path: string, options: UpstreamRequest): Promise<Response> {
   const baseUrl = secureUrlSchema.parse(process.env.API_BASE_URL);
   const headers = new Headers({ Accept: 'application/json' });
   if (options.body) headers.set('Content-Type', 'application/json');
   if (options.accessToken) headers.set('Authorization', `Bearer ${options.accessToken}`);
   if (options.idempotencyKey) headers.set('Idempotency-Key', options.idempotencyKey);
+  const address = await clientAddress();
+  if (address) headers.set('X-Forwarded-For', address);
 
   try {
     const response = await fetch(`${baseUrl.replace(/\/$/, '')}${path}`, {
@@ -32,8 +48,10 @@ export async function callUpstream(path: string, options: UpstreamRequest): Prom
       cache: 'no-store',
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
-    if (response.status >= 500) logFailure(options.method, path, String(response.status));
-    return await bufferResponse(response);
+    if (response.status < 500) return await bufferResponse(response);
+    // What the API says when it breaks is for its logs: it never reaches the browser.
+    logFailure(options.method, path, String(response.status));
+    return problem(response.status, 'upstream-unavailable');
   } catch (error) {
     const timedOut = error instanceof DOMException && error.name === 'TimeoutError';
     logFailure(options.method, path, error instanceof Error ? error.name : 'unknown');

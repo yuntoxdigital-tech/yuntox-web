@@ -22,9 +22,10 @@ export function createSigningService(config: DigidConfig) {
   const digid = createDigidClient(config);
   const references = createReferenceCodec(config.token);
 
-  async function read(reference: string, client = digid): Promise<SigningSession> {
+  /** Without a viewer no signing link leaves the server. */
+  async function read(reference: string, viewer?: SigningParty, client = digid): Promise<SigningSession> {
     const { documentId, signatoryIds } = references.decode(reference);
-    return toSigningSession(reference, signatoryIds, await client.getDocument(documentId));
+    return toSigningSession(reference, signatoryIds, await client.getDocument(documentId), viewer);
   }
 
   /** If it fails, the number in the log may be the only way to find a document that stays open. */
@@ -45,13 +46,13 @@ export function createSigningService(config: DigidConfig) {
     async prepare(request: SigningRequest, quote: LoanQuote, signal: AbortSignal): Promise<SigningSession> {
       const limited = createDigidClient(config, AbortSignal.timeout(PREPARE_LIMIT_MS));
       const { file, spots } = await createAgreementDocument(request, quote);
-      // One at a time: simultaneous registrations make DIGID's database fail with a deadlock.
+      // One at a time, in order.
       const signatoryIds: number[] = [];
       for (const signer of request.signers) signatoryIds.push(await limited.createSignatory(signer));
       const documentId = await limited.createDocument({
         name: `YUNTOX-PRUEBA-${request.folio}`,
         pdf: file,
-        // Test documents can be opened by anyone, so no identification is requested.
+        // Test documents ask for no identification.
         requiresId: false,
       });
       try {
@@ -66,7 +67,8 @@ export function createSigningService(config: DigidConfig) {
           isCertified: false,
           notify: false,
         });
-        const session = await read(references.encode({ documentId, signatoryIds }), limited);
+        // Who prepares is the first signer.
+        const session = await read(references.encode({ documentId, signatoryIds }), 'creator', limited);
         if (signal.aborted) throw new DigidError('unavailable', 'the browser left');
         return session;
       } catch (error) {

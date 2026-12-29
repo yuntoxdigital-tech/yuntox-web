@@ -1,4 +1,5 @@
 import { Calculator, FileText, HandCoins, HandHelping } from 'lucide-react';
+import { OutdatedAgreementsNotice } from '@/features/agreements/components/outdated-agreements-notice';
 import { ROUTES } from '@/shared/config/routes';
 import { ActionCard } from '@/shared/ui/action-card';
 import { BrowserOnly } from '@/shared/ui/browser-only';
@@ -12,6 +13,9 @@ export const Dashboard = () => (
       <Greeting />
     </BrowserOnly>
     <QuickAgreement />
+    <BrowserOnly>
+      <OutdatedAgreementsNotice />
+    </BrowserOnly>
     <section>
       <h2 className="mb-4 text-lg font-extrabold text-navy">¿Qué quieres hacer hoy?</h2>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -24,7 +28,7 @@ export const Dashboard = () => (
         <ActionCard
           href={ROUTES.newAgreement({ role: 'borrower' })}
           icon={HandHelping}
-          title="Pedir prestado"
+          title="Pedir dinero"
           description="Prepara tu solicitud y compártela."
         />
         <ActionCard
