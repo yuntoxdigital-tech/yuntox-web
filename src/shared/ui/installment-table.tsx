@@ -45,7 +45,7 @@ export function InstallmentTable({
       >
         <table
           className={classNames(
-            'w-full text-sm @min-[26rem]:text-xs @xl:text-sm',
+            'w-full text-sm wrap-break-word @min-[26rem]:text-xs @xl:text-sm',
             !first?.split && !hasStatus && '@min-[17.5rem]:text-xs',
           )}
         >

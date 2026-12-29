@@ -11,10 +11,11 @@ export const columnsFor = (hasStatus: boolean, hasSplit: boolean) => {
     : { wide: 'hidden @min-[17.5rem]:table-cell', narrow: '@min-[17.5rem]:hidden' };
 };
 
-export const CELL = 'px-1.5 py-3 @xl:px-2.5';
+/** Six columns leave no room to spare from 26rem, and the same font is a few pixels wider on some systems. */
+export const CELL = 'px-1.5 py-3 @min-[26rem]:px-1 @xl:px-2.5';
 
 /** Below this width, as with very large text, number and date move into the amount cell. */
-export const LEADING = 'px-1.5 py-3 @max-[16rem]:hidden @xl:px-2.5';
+export const LEADING = 'px-1.5 py-3 @max-[16rem]:hidden @min-[26rem]:px-1 @xl:px-2.5';
 export const TIGHT_ONLY = 'hidden @max-[16rem]:block';
 
 interface Amount {

@@ -76,6 +76,19 @@ test('does not break words in the cards and the dialog with large text at 360px'
   expect(await brokenWords(page.getByRole('dialog').locator('h2'))).toEqual([]);
 });
 
+for (const width of [360, 1024]) {
+  test(`does not break the words of the choices at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await signIn(page);
+    await page.goto('/simulator?type=financial');
+    expect(await brokenWords(page.getByRole('group', { name: 'Elige tipo de interés' }))).toEqual([]);
+    await page.goto('/agreements');
+    expect(await brokenWords(page.getByRole('main').locator('label', { hasText: 'Prestamista' }))).toEqual(
+      [],
+    );
+  });
+}
+
 test('shows the equivalence at once and exact', async ({ page }) => {
   await page.goto('/simulator?type=financial');
   await page.getByLabel('Semanal').check();
