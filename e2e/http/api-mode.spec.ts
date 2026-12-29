@@ -230,6 +230,8 @@ test('answers a link through the API, with the version that was read', async ({ 
   const proposal = invitation();
   api.proposal = proposal;
   await logIn(page);
+  // Leaving before the session is saved would cancel the sign in.
+  await expect(page.getByText('0 acuerdos activos')).toBeVisible();
   await page.goto(`/i/${'A'.repeat(22)}`);
   await page.getByLabel('Tu nombre').fill('Persona Invitada');
   await press(page, 'Rechazar');
