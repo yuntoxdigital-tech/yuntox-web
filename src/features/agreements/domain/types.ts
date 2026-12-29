@@ -54,6 +54,8 @@ const eventSchema = z.object({
   type: z.string(),
   at: timestamp,
   subject: orAbsent(z.string()),
+  /** When a signature was made, if the signing provider said it. */
+  signedAt: orAbsent(timestamp),
   /** The state before and after the change and the version it left. Older records have none. */
   from: orAbsent(z.enum(AGREEMENT_STATUSES)).catch(undefined),
   to: orAbsent(z.enum(AGREEMENT_STATUSES)).catch(undefined),

@@ -2,6 +2,7 @@ import { SIGNING_PARTIES, type SigningParty } from '@/shared/domain/signing';
 import { businessDate, formatDate, type IsoDate } from '@/shared/lib/dates';
 import { formatMoney } from '@/shared/lib/money';
 import { creatorRole } from './noun';
+import { participants } from './party-names';
 import * as rules from './rules';
 import { isReinforced } from './safeguards';
 import { stageView, type Situation, type StageView } from './stage-table';
@@ -75,11 +76,9 @@ function signingSituation(agreement: Agreement): Situation {
 
 export function situationOf(agreement: Agreement, today: IsoDate): Situation {
   if (rules.isExpired(agreement, today)) return 'expired';
-  if (rules.isPaymentExpired(agreement, today)) return 'unpaid';
+  if (rules.isFormalizationExpired(agreement, today)) return 'unpaid';
   const status = rules.currentStatus(agreement, today);
   if (status === 'accepted') return acceptedSituation(agreement, today);
-  // A trust request that nobody confirmed receiving yet (see isAwaitingReceipt).
-  if (rules.isAwaitingReceipt(agreement)) return 'receipt';
   if (status === 'adjustmentsRequested') return 'adjustments';
   if (status === 'cancelled') return agreement.closingReason ?? status;
   return status;
@@ -89,6 +88,19 @@ export function situationOf(agreement: Agreement, today: IsoDate): Situation {
 const closedOn = (agreement: Agreement, today: IsoDate): IsoDate =>
   businessDate(new Date(rules.withExpiry(agreement, today).updatedAt));
 
+/** Who still has to sign, by name. */
+function missingSigners(agreement: Agreement): string {
+  const pending = rules
+    .requiredSignatures(agreement)
+    .filter((party) => !agreement.progress.signatures.includes(party));
+  const names = participants(agreement)
+    .filter(({ party }) => pending.includes(party))
+    .map(({ name, isOwn }) => (isOwn ? 'tú' : name));
+  if (names.length === 0) return '';
+  const list = new Intl.ListFormat('es-MX').format(names);
+  return `${names.length === 1 ? 'Falta' : 'Faltan'}: ${list}`;
+}
+
 /** The row of the table that applies to a saved agreement, with its dates and amounts. */
 export function viewOf(agreement: Agreement, today: IsoDate): StageView {
   const next = rules.nextInstallment(agreement);
@@ -97,6 +109,7 @@ export function viewOf(agreement: Agreement, today: IsoDate): StageView {
     date: formatDate(closedOn(agreement, today)),
     isMarkedOnly: !rules.isNextInstallmentOverdue(agreement, today),
     isExpiredInvitation: rules.isInvitationExpired(agreement, today),
+    missing: missingSigners(agreement),
     ...(next
       ? {
           installment: `la cuota ${next.number} de ${total}: ${formatMoney(next.paymentCents)}, el ${formatDate(next.date)}`,

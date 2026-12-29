@@ -1,101 +1,52 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { calculateQuote, type LoanTerms } from '@/shared/domain/loan';
-import type { SigningRequest } from '@/shared/domain/signing';
-import { createAgreementDocument } from './agreement-document';
-import { createSigningService } from './service';
-import { SigningStartedError } from './signing-started-error';
+import {
+  bodiesOf,
+  cancelled,
+  change,
+  fake,
+  orphan,
+  prepare,
+  quote,
+  request,
+  service,
+  silence,
+  startFakeDigid,
+  waiting,
+} from './service.fixtures';
 
-const terms: LoanTerms = {
-  name: 'Préstamo',
-  principalCents: 1_000_000,
-  interest: { method: 'fixed', amountCents: 150_000 },
-  lateFee: { kind: 'daily', amountCents: 1_000 },
-  frequency: 'monthly',
-  customDays: 15,
-  installmentCount: 12,
-  startDate: '2026-12-23',
-  firstPaymentDate: '2027-01-23',
-};
-const request: SigningRequest = {
-  folio: 'YTX-2026-00477',
-  creatorRole: 'borrower',
-  terms,
-  signers: [
-    { party: 'creator', name: 'Ana López', email: 'ana@example.com' },
-    { party: 'counterparty', name: 'Luis Pérez', email: 'luis@example.com' },
-  ],
-};
-const quote = calculateQuote(terms);
-if (!quote.ok) throw new Error(quote.error);
-
-const service = createSigningService({ baseUrl: 'https://digid.test', clientId: 1, token: 'secret' });
-const waiting = new AbortController().signal;
-let calls: { path: string; body: unknown }[] = [];
-let failingPath = '';
-let documentStatus = 'En proceso de firma';
-
-const signatory = (id: number, name: string, status: number) => ({
-  id,
-  name,
-  status,
-  url_sign: `https://digid.test/firma/${id}`,
+beforeEach(startFakeDigid);
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
-beforeEach(() => {
-  calls = [];
-  failingPath = '';
-  documentStatus = 'En proceso de firma';
-  let nextSignatory = 10;
-  vi.stubGlobal('fetch', async (url: URL, init: RequestInit) => {
-    const body = init.body instanceof FormData ? init.body : JSON.parse(String(init.body ?? 'null'));
-    calls.push({ path: url.pathname, body });
-    if (url.pathname === failingPath) return Response.json({ message: 'no' }, { status: 400 });
-    if (url.pathname.endsWith('save_signatory')) {
-      nextSignatory += 1;
-      return Response.json({ Data: { id: nextSignatory } });
-    }
-    if (url.pathname.endsWith('create_doc')) return Response.json({ IdDocumento: 99 });
-    if (!url.pathname.endsWith('info_document')) return Response.json({ success: true });
-    return Response.json({
-      document: { id: 99, status: documentStatus },
-      // In another order, as nothing guarantees DIGID keeps ours.
-      signatories: [
-        signatory(12, 'Luis Pérez 0a1b2c3d - Sin RFC', 3),
-        signatory(11, 'Ana López 4e5f6a7b', 1),
-      ],
-    });
-  });
-});
-afterEach(() => vi.unstubAllGlobals());
-
-const bodyOf = (path: string) => calls.find((call) => call.path.endsWith(path))?.body;
-
-it('gives only the signing link of the person who asks', async () => {
-  const { reference } = await service.prepare(request, quote.value, waiting);
-  const linksFor = async (party?: 'creator' | 'counterparty') =>
-    (await service.read(reference, party)).signers.map(({ signUrl }) => signUrl);
-  expect(await linksFor('counterparty')).toEqual([undefined, 'https://digid.test/firma/12']);
-  expect(await linksFor()).toEqual([undefined, undefined]);
-});
-
-it('prepares a document with a separate place for each person', async () => {
-  const session = await service.prepare(request, quote.value, waiting);
+it('creates one document per type, registering each person once', async () => {
+  const session = await service.prepare(request, quote, waiting);
   expect(session.status).toBe('pending');
-  expect(session.signers).toEqual([
-    { party: 'creator', name: 'Ana López', signUrl: 'https://digid.test/firma/11', hasSigned: false },
+  expect(session.documents.map(({ type, status }) => [type, status])).toEqual([
+    ['loanContract', 'pending'],
+    ['promissoryNote', 'pending'],
+  ]);
+  expect(session.documents[0]?.signers).toEqual([
+    { party: 'creator', name: 'Ana López', signUrl: 'https://digid.example/firma/11', hasSigned: false },
     // Who prepares gets its own link and nobody else's.
-    { party: 'counterparty', name: 'Luis Pérez', hasSigned: true },
+    { party: 'counterparty', name: 'Luis Pérez', hasSigned: false },
+  ]);
+  expect(bodiesOf('save_signatory')).toHaveLength(2);
+  expect(bodiesOf('add_assigned_doc')).toMatchObject([{ IdDocument: 99 }, { IdDocument: 100 }]);
+  const files = bodiesOf('create_doc').map((form) => (form as FormData).get('FileDoc') as File);
+  expect(files.map(({ name }) => name)).toEqual([
+    'YUNTOX-PRUEBA-YTX-2026-00477-contrato.pdf',
+    'YUNTOX-PRUEBA-YTX-2026-00477-pagaré.pdf',
   ]);
 
-  const form = bodyOf('create_doc') as FormData;
-  expect(await (form.get('FileDoc') as File).slice(0, 5).text()).toBe('%PDF-');
-  const sent = bodyOf('signature/send') as {
+  const [sent] = bodiesOf('signature/send') as {
     SignatureCoordinates: string;
     Notify: boolean;
     FolioPremium: number;
-  };
+  }[];
   expect(sent).toMatchObject({ Notify: false, FolioPremium: 0 });
-  const places = JSON.parse(sent.SignatureCoordinates) as Record<string, number | string>[];
+  const places = JSON.parse(sent?.SignatureCoordinates ?? '') as Record<string, number | string>[];
   expect(places.map(({ firmante, nombre }) => [firmante, nombre])).toEqual([
     [11, 'Ana López'],
     [12, 'Luis Pérez'],
@@ -107,64 +58,75 @@ it('prepares a document with a separate place for each person', async () => {
   expect(y).toBe((Number(pagina) - 1) * Number(altoPagina) + Number(ydoc));
 });
 
-it('does not leave a document open when preparing it fails', async () => {
-  failingPath = '/api/sdk/signature/send';
-  await expect(service.prepare(request, quote.value, waiting)).rejects.toMatchObject({ code: 'rejected' });
-  expect(bodyOf('document/cancel')).toMatchObject({ IdDocument: 99 });
+it('creates a single document when the agreement has one', async () => {
+  const one = { ...request, documents: ['promissoryNote' as const] };
+  const session = await service.prepare(one, quote, waiting);
+  expect(session.documents.map(({ type }) => type)).toEqual(['promissoryNote']);
+  expect(bodiesOf('create_doc')).toHaveLength(1);
 });
 
-it('does not leave a document open when nobody waits for its reference', async () => {
-  await expect(service.prepare(request, quote.value, AbortSignal.abort())).rejects.toThrow('browser left');
-  expect(bodyOf('document/cancel')).toMatchObject({ IdDocument: 99 });
+it('gives only the signing links of the person who asks', async () => {
+  const reference = await prepare();
+  const linksFor = async (party?: 'creator' | 'counterparty') =>
+    (await service.read(reference, party)).documents.flatMap(({ signers }) =>
+      signers.map(({ signUrl }) => signUrl),
+    );
+  const own = 'https://digid.example/firma/12';
+  expect(await linksFor('counterparty')).toEqual([undefined, own, undefined, own]);
+  expect(await linksFor()).toEqual([undefined, undefined, undefined, undefined]);
 });
 
-it('limits the whole preparation and still cancels the document', async () => {
+it('is completed only once every document is', async () => {
+  const reference = await prepare();
+  change(99, { status: 'Completado', signed: [11, 12] });
+  expect((await service.read(reference)).status).toBe('pending');
+  change(100, { status: 'Completado', signed: [11, 12] });
+  expect((await service.read(reference)).status).toBe('completed');
+});
+
+it('cancels the first document when the second one fails', async () => {
+  fake.failing = { path: 'signature/send', call: 2, status: 400 };
+  await expect(prepare()).rejects.toMatchObject({ code: 'rejected' });
+  expect(cancelled()).toEqual([99, 100]);
+
+  fake.calls = [];
+  fake.documents = new Map();
+  fake.failing = { path: 'create_doc', call: 2, status: 400 };
+  await expect(prepare()).rejects.toMatchObject({ code: 'rejected' });
+  expect(cancelled()).toEqual([99]);
+});
+
+it('does not leave documents open when nobody waits for their reference', async () => {
+  await expect(service.prepare(request, quote, AbortSignal.abort())).rejects.toThrow('browser left');
+  expect(cancelled()).toEqual([99, 100]);
+});
+
+it('limits the whole preparation and still cancels the documents', async () => {
   const expired = AbortSignal.abort(new DOMException('', 'TimeoutError'));
   const answer = globalThis.fetch;
   vi.spyOn(AbortSignal, 'timeout').mockImplementation(() => new AbortController().signal);
+  let starts = 0;
   vi.stubGlobal('fetch', async (url: URL, init: RequestInit) => {
-    if (url.pathname.endsWith('signature/send')) throw expired.reason;
+    if (url.pathname.endsWith('signature/send') && (starts += 1) === 2) throw expired.reason;
     return answer(url, init);
   });
-  await expect(service.prepare(request, quote.value, waiting)).rejects.toMatchObject({ code: 'timeout' });
+  await expect(prepare()).rejects.toMatchObject({ code: 'timeout' });
   expect(AbortSignal.timeout).toHaveBeenCalledWith(35_000);
-  expect(bodyOf('document/cancel')).toMatchObject({ IdDocument: 99 });
-  vi.restoreAllMocks();
+  expect(cancelled()).toEqual([99, 100]);
 });
 
-it('logs the number of a document that could not be cancelled', async () => {
-  const log = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+it('logs the number of each document that could not be cancelled', async () => {
+  const log = silence();
   const answer = globalThis.fetch;
+  let starts = 0;
   vi.stubGlobal('fetch', async (url: URL, init: RequestInit) =>
-    /signature.send|document.cancel/.test(url.pathname)
+    url.pathname.endsWith('document/cancel') ||
+    (url.pathname.endsWith('signature/send') && (starts += 1) === 2)
       ? Response.json({ message: 'Ana López' }, { status: 500 })
       : answer(url, init),
   );
-  await expect(service.prepare(request, quote.value, waiting)).rejects.toMatchObject({ code: 'unavailable' });
-  expect(log.mock.calls).toEqual([
-    ['{"event":"digid-orphan-document","documentId":99,"code":"unavailable"}'],
-  ]);
-  log.mockRestore();
-});
-
-it('invites the person of the given party only', async () => {
-  const { reference } = await service.prepare(request, quote.value, waiting);
-  await service.invite(reference, 'counterparty');
-  expect(bodyOf('request_sign')).toMatchObject({ IdDocument: 99, IdSign: 12, email: true, whatsapp: false });
-  await expect(service.invite(reference, 'guarantor')).rejects.toThrow();
-});
-
-it('never discards a document that somebody signed', async () => {
-  const { reference } = await service.prepare(request, quote.value, waiting);
-  await expect(service.cancel(reference)).rejects.toThrow(SigningStartedError);
-  expect(bodyOf('document/cancel')).toBeUndefined();
-});
-
-it('states who lends and who owes', async () => {
-  const { file } = await createAgreementDocument(request, quote.value);
-  const text = await file.text();
-  expect(text).toContain('Prestatario: Ana');
-  expect(text).toContain('Prestamista: Luis');
+  await expect(prepare()).rejects.toMatchObject({ code: 'unavailable' });
+  expect(log.mock.calls).toEqual([orphan(99), orphan(100)]);
 });
 
 it.each([
@@ -172,6 +134,6 @@ it.each([
   ['Cancelado', 'cancelled'],
   ['Algo nuevo', 'pending'],
 ])('translates the status %s', async (status, expected) => {
-  documentStatus = status;
-  expect((await service.prepare(request, quote.value, waiting)).status).toBe(expected);
+  fake.initialStatus = status;
+  expect((await service.prepare(request, quote, waiting)).status).toBe(expected);
 });

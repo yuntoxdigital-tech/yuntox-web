@@ -11,6 +11,17 @@ function subjectOf(command: AgreementCommand): string | undefined {
   return undefined;
 }
 
+/** The provider's date, unless it is in the future or before the document was prepared. */
+function signatureDate(command: AgreementCommand, { events }: Agreement, now: string): string | undefined {
+  if (command.type !== 'sign' || !command.signedAt) return undefined;
+  const prepared = events.findLast(({ type }) => type === 'prepareDocuments');
+  if (!prepared) return undefined;
+  const signed = Date.parse(command.signedAt);
+  // The provider's dates have no fractions of a second.
+  const earliest = Math.floor(Date.parse(prepared.at) / 1000) * 1000;
+  return signed >= earliest && signed <= Date.parse(now) ? command.signedAt : undefined;
+}
+
 /** What a command leaves in the history, with what the system does because of it. */
 export function eventsOf(
   command: AgreementCommand,
@@ -19,7 +30,10 @@ export function eventsOf(
   now: string,
 ): Agreement['events'] {
   const subject = subjectOf(command);
-  const actor = actorOf(before, command.type, subject);
+  // Nobody acts when the time runs out.
+  const actor =
+    command.type === 'expireSigning' ? ('system' as const) : actorOf(before, command.type, subject);
+  const signedAt = signatureDate(command, before, now);
   const event = {
     type: command.type,
     at: now,
@@ -29,6 +43,7 @@ export function eventsOf(
     to: after.status,
     version: after.version,
     ...(subject ? { subject } : {}),
+    ...(signedAt ? { signedAt } : {}),
     ...(command.type === 'rejectEvidence' ? { reason: command.reason.trim() } : {}),
   };
   const isJustComplete =

@@ -14,6 +14,9 @@ export const GET = (request: Request, { params }: Context): Promise<Response> =>
 
 export const DELETE = (request: Request, { params }: Context): Promise<Response> =>
   handleSigning(request, async (service) => {
-    await service.cancel((await params).reference);
+    const { reference } = await params;
+    // An agreement that ended closes its documents even if somebody signed.
+    const hasEnded = new URL(request.url).searchParams.get('agreement') === 'ended';
+    await (hasEnded ? service.close(reference) : service.cancel(reference));
     return new Response(null, { status: 204 });
   });

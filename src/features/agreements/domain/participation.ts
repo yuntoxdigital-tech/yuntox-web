@@ -35,6 +35,7 @@ const GUARANTOR_EVENTS: readonly string[] = [
   'withdrawGuarantorProof',
   'prepareDocuments',
   'voidDocuments',
+  'expireSigning',
   'sign',
   'formalize',
   'confirmDisbursement',

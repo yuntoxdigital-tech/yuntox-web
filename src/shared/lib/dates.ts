@@ -25,6 +25,14 @@ export const businessDate = (instant: Date = new Date()): IsoDate =>
 /** Midnight in Mexico City, which has no daylight saving, as an instant. */
 export const startOfDay = (date: IsoDate): string => `${date}T06:00:00.000Z`;
 
+/** A "YYYY-MM-DD HH:MM:SS" wall time of Mexico City as an instant, or nothing if it is not one. */
+export function businessInstant(moment: string): string | undefined {
+  const [, date = '', time = ''] = /^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2})$/.exec(moment) ?? [];
+  if (!isIsoDate(date)) return undefined;
+  const instant = new Date(`${date}T${time}-06:00`);
+  return Number.isNaN(instant.getTime()) ? undefined : instant.toISOString();
+}
+
 export const addDays = (date: IsoDate, days: number): IsoDate => toIsoDate(toTime(date) + days * DAY_IN_MS);
 
 export const daysBetween = (start: IsoDate, end: IsoDate): number =>

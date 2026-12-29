@@ -7,7 +7,7 @@ import { currentDemoAccount } from '@/shared/http/demo-account';
  */
 const keyOf = (folio: string): string => {
   currentDemoAccount();
-  return `yuntox.signing.v3.${folio}`;
+  return `yuntox.signing.v4.${folio}`;
 };
 
 function guard<Value>(operation: () => Value): Value {

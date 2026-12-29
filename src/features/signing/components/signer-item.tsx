@@ -1,7 +1,7 @@
 'use client';
 
 import { notify } from '@/shared/ui/notify';
-import type { SessionSigner, SigningParty } from '@/shared/domain/signing';
+import { DOCUMENT_NAMES, type SessionPerson, type SigningParty } from '@/shared/domain/signing';
 import { Button } from '@/shared/ui/button';
 import { notifyError } from '@/shared/ui/notify-error';
 import { PersonRow } from '@/shared/ui/person-row';
@@ -25,15 +25,17 @@ export interface SignerDetail {
 
 interface SignerItemProps {
   reference: string;
-  signer: SessionSigner;
+  person: SessionPerson;
+  /** Signed some of the documents and not all of them. */
+  isPartial: boolean;
   detail: SignerDetail | undefined;
   isOwn: boolean;
   /** Who prepared the signing can have DIGID email the others. */
   canInvite: boolean;
 }
 
-export function SignerItem({ reference, signer, detail, isOwn, canInvite }: SignerItemProps) {
-  const { party, name, hasSigned } = signer;
+export function SignerItem({ reference, person, isPartial, detail, isOwn, canInvite }: SignerItemProps) {
+  const { party, name, hasSigned, missing } = person;
   const invite = useInviteSigner(reference);
   const sendInvitation = () =>
     invite.mutate(party, {
@@ -42,7 +44,18 @@ export function SignerItem({ reference, signer, detail, isOwn, canInvite }: Sign
     });
 
   return (
-    <PersonRow name={name} role={detail?.role ?? ''} isOwn={isOwn}>
+    <PersonRow
+      name={name}
+      role={detail?.role ?? ''}
+      isOwn={isOwn}
+      note={
+        isPartial ? (
+          <span className="block text-sm text-muted">
+            Falta: {missing.map((type) => DOCUMENT_NAMES[type].label).join(', ')}
+          </span>
+        ) : null
+      }
+    >
       <SignatureBadge
         state={hasSigned ? 'signed' : 'pending'}
         at={hasSigned ? detail?.signedAt : undefined}

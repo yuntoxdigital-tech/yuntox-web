@@ -32,7 +32,6 @@ export type Situation =
   | 'guarantorSignature'
   | 'formalize'
   | 'formalized'
-  | 'receipt'
   | 'active'
   | 'late'
   | 'settled'
@@ -63,6 +62,8 @@ export interface StageDetails {
   isMarkedOnly?: boolean;
   /** The guarantor was invited and its link ran out. */
   isExpiredInvitation?: boolean;
+  /** Who still has to sign, such as "Falta: tú". */
+  missing?: string;
 }
 
 export interface StageView {
@@ -86,7 +87,11 @@ export interface Reader {
   installment: string;
   isMarkedOnly: boolean;
   isExpiredInvitation: boolean;
+  missing: string;
 }
+
+const signing = ({ missing }: Reader): string =>
+  missing ? `Firmas pendientes · ${missing}` : 'Firmas pendientes';
 
 /** Line, guidance and action. */
 export type Cell = [string, string, StageAction?];
@@ -186,7 +191,7 @@ const TABLE: Record<Situation, { stage: Stage; read: (reader: Reader) => Cell }>
   yourSignature: {
     stage: 'accepted',
     // The guarantor signs too.
-    read: () => ['Te toca firmar', 'Revisa los documentos antes.', 'formalize'],
+    read: (reader) => [signing(reader), 'Revisa los documentos antes.', 'formalize'],
   },
   guarantorSignature: {
     stage: 'accepted',
@@ -195,7 +200,7 @@ const TABLE: Record<Situation, { stage: Stage; read: (reader: Reader) => Cell }>
   theirSignature: {
     stage: 'accepted',
     read: (reader) => [
-      reader.side === 'guarantor' ? 'Faltan firmas de las partes' : `Falta la firma de ${reader.them}`,
+      signing(reader),
       'El acuerdo se formaliza cuando firman todas las personas.',
       forParties(reader, 'formalize'),
     ],
@@ -210,7 +215,6 @@ const TABLE: Record<Situation, { stage: Stage; read: (reader: Reader) => Cell }>
   },
   formalized: { stage: 'formalized', read: awaitingReceipt },
   // The same question on a trust request, which is already active.
-  receipt: { stage: 'active', read: awaitingReceipt },
   active: { stage: 'active', read: (reader) => paying(reader, '') },
   late: {
     stage: 'late',
@@ -282,6 +286,7 @@ export function stageView(
     installment = 'la siguiente cuota',
     isMarkedOnly = false,
     isExpiredInvitation = false,
+    missing = '',
   }: StageDetails = {},
 ): StageView {
   const invited = isInitiator ? 'initiator' : 'other';
@@ -296,6 +301,7 @@ export function stageView(
     installment,
     isMarkedOnly,
     isExpiredInvitation,
+    missing,
   });
   return { stage, label: STAGE_LABELS[stage], line, guidance, action };
 }

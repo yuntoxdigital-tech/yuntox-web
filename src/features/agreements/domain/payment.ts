@@ -9,7 +9,8 @@ export type PaymentState = (typeof PAYMENT_STATES)[number];
 export function paymentStateOf(agreement: Agreement | undefined, today: IsoDate): PaymentState {
   if (!agreement || feeTotalCents(agreement) === 0) return 'invalid';
   const current = withExpiry(agreement, today);
-  if (current.closingReason === 'unpaid') return 'expired';
+  // The same closing also ends a signing that was not completed, with the service already paid.
+  if (current.closingReason === 'unpaid' && current.progress.feePaidWith === null) return 'expired';
   if (current.status === 'cancelled' || current.status === 'declined') return 'cancelled';
   if (current.progress.feePaidWith !== null) return 'paid';
   if (current.progress.paymentPending) return 'processing';

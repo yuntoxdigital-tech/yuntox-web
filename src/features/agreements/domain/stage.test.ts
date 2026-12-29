@@ -47,9 +47,9 @@ const correct = both('Ajustes solicitados: te toca modificar las condiciones', '
 const waiting = both('Enviado, espera aceptación de Daniela', 'share');
 const completion = both(`Falta que ${PARTY} complete la formalización`, 'formalize');
 const guarantorAccepts = both('Esperando firma del aval', 'formalize');
-const sign = both('Te toca firmar', 'formalize');
+const sign = both('Firmas pendientes', 'formalize');
 const guarantorSigns = both('Esperando firma del aval', 'formalize');
-const theirs = both(`Falta la firma de ${PARTY}`, 'formalize');
+const theirs = both('Firmas pendientes', 'formalize');
 const finish = both('Todo listo: falta completar la formalización', 'formalize');
 const settled = both('Todos los pagos registrados', null);
 const declined = both('No aceptaste la propuesta el 5 dic 2026', null);
@@ -117,17 +117,9 @@ const TABLE: Row[] = [
     ['Tu aval no puede o no respondió: propón a otra persona', 'formalize'],
     ['Tu invitación ya no está vigente', null],
   ],
-  ['yourSignature', 'Aceptado', sign, sign, sign, sign, ['Te toca firmar', 'formalize']],
+  ['yourSignature', 'Aceptado', sign, sign, sign, sign, ['Firmas pendientes', 'formalize']],
   ['guarantorSignature', 'Aceptado', guarantorSigns, guarantorSigns, guarantorSigns, guarantorSigns, null],
-  [
-    'theirSignature',
-    'Aceptado',
-    ['Falta la firma de Daniela', 'formalize'],
-    ['Falta la firma de Daniela', 'formalize'],
-    theirs,
-    theirs,
-    ['Faltan firmas de las partes', null],
-  ],
+  ['theirSignature', 'Aceptado', theirs, theirs, theirs, theirs, ['Firmas pendientes', null]],
   [
     'formalize',
     'Aceptado',

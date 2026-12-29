@@ -4,7 +4,6 @@ import { actorLabel } from './labels';
 import { applyCommand, type AgreementCommand } from './lifecycle';
 import { asCounterparty, fromCounterparty } from './participation';
 import { noticesOf } from './notices';
-import * as rules from './rules';
 import type { Agreement } from './types';
 
 const NOW = new Date('2026-12-28T18:00:00.000Z');
@@ -34,12 +33,9 @@ const run = (agreement: Agreement, command: AgreementCommand) =>
 const pay = { type: 'registerPayment', installmentNumber: 1 } as const;
 const confirm = { type: 'confirmDisbursement' } as const;
 
-/** Who asked for the loan confirmed the money, so a trust request takes installments. */
-const received = { events: [{ type: 'confirmDisbursement', at: NOW.toISOString() }] };
-
 describe('authority by role', () => {
   const invitedBorrower = asCounterparty(base);
-  const invitedLender = asCounterparty({ ...base, role: 'borrower', ...received });
+  const invitedLender = asCounterparty({ ...base, role: 'borrower' });
 
   it('lets only who lends register payments', () => {
     expect(run(base, pay).ok).toBe(true);
@@ -57,7 +53,7 @@ describe('authority by role', () => {
   it('keeps the demo aid while nobody real answered', () => {
     const alone = { ...base, responderName: undefined };
     expect(run({ ...alone, status: 'formalized' }, confirm).ok).toBe(true);
-    expect(run({ ...alone, role: 'borrower', ...received }, pay).ok).toBe(true);
+    expect(run({ ...alone, role: 'borrower' }, pay).ok).toBe(true);
     expect(run({ ...alone, status: 'sent' }, { type: 'accept' }).ok).toBe(true);
   });
 
@@ -74,9 +70,9 @@ describe('actor of each event', () => {
 
   it('is saved, also when the demo stands in for the other person', () => {
     expect(actorOf(base, pay)).toBe('creator');
-    expect(actorOf(asCounterparty({ ...base, role: 'borrower', ...received }), pay)).toBe('counterparty');
+    expect(actorOf(asCounterparty({ ...base, role: 'borrower' }), pay)).toBe('counterparty');
     const alone = { ...base, responderName: undefined };
-    expect(actorOf({ ...alone, role: 'borrower', ...received }, pay)).toBe('counterparty');
+    expect(actorOf({ ...alone, role: 'borrower' }, pay)).toBe('counterparty');
     expect(actorOf({ ...alone, status: 'formalized' }, confirm)).toBe('counterparty');
   });
 
@@ -85,21 +81,6 @@ describe('actor of each event', () => {
     expect(actorLabel({ type: 'registerPayment', at: NOW.toISOString() }, viewer)).toBe(
       viewer.counterpartyName,
     );
-  });
-});
-
-describe('a request whose money was not confirmed', () => {
-  const request: Agreement = {
-    ...base,
-    role: 'borrower',
-    progress: { ...base.progress, paidInstallments: 2 },
-  };
-
-  it('can be cancelled by who asked, even with installments registered', () => {
-    expect(rules.canCancel(request)).toBe(true);
-    expect(rules.canCancel({ ...request, status: 'late' })).toBe(true);
-    expect(rules.canCancel({ ...request, role: 'lender' })).toBe(false);
-    expect(rules.canCancel({ ...request, status: 'settled' })).toBe(false);
   });
 });
 

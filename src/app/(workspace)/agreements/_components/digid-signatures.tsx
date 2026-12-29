@@ -1,11 +1,15 @@
 'use client';
 
+import { useRouter } from 'next/navigation';
+import { useCallback } from 'react';
+
 import { signaturesTitle, SignaturesCard } from '@/features/agreements/components/signatures-card';
 import { signedAt } from '@/features/agreements/components/signed-at';
 import { useSignedNotice } from '@/features/agreements/components/use-signed-notice';
 import { SigningReadingPanel } from '@/features/agreements/components/signing-reading-panel';
 import { useSigningReading } from '@/features/agreements/components/use-signing-reading';
 import type { SignatureStepProps } from '@/features/agreements/components/signatures-card';
+import { useToday } from '@/features/agreements/data/use-today';
 import { partyLabel } from '@/features/agreements/domain/labels';
 import { participants } from '@/features/agreements/domain/party-names';
 import {
@@ -15,11 +19,12 @@ import {
   signableDocuments,
   toCreatorRole,
 } from '@/features/agreements/domain/rules';
-import { SAFEGUARDS } from '@/features/agreements/domain/safeguards';
+import { isSigningOverdue } from '@/features/agreements/domain/signing-deadline';
 import { DigidSigningCard } from '@/features/signing/components/digid-signing-card';
-import { hasEnded, useSigningSession } from '@/features/signing/data/signing-queries';
+import { useSigningSession } from '@/features/signing/data/signing-queries';
 import { useProfile } from '@/features/profile/data/profile-queries';
 import type { Profile } from '@/features/profile/domain/profile';
+import { ROUTES } from '@/shared/config/routes';
 import type { KeyValue } from '@/shared/ui/key-values';
 import { useSignatureSync } from './use-signature-sync';
 
@@ -38,7 +43,10 @@ export function DigidSignatures({ agreement, action }: SignatureStepProps) {
   const { folio, role, quote, counterpartyName, progress } = agreement;
   const own = ownPartyOf(agreement);
   const query = useSigningSession(folio, own);
-  useSignatureSync(agreement, action, query.data, hasEnded(query.error));
+  const today = useToday();
+  const router = useRouter();
+  const showClosing = useCallback(() => router.replace(ROUTES.result(folio)), [router, folio]);
+  useSignatureSync(agreement, action, query, showClosing);
   useSignedNotice(agreement, progress.signatures.includes('guarantor'));
   const profile = useProfile().data;
 
@@ -88,10 +96,8 @@ export function DigidSignatures({ agreement, action }: SignatureStepProps) {
           signedAt: signedAt(agreement, party),
         }))}
         isPreparer={isPreparer}
-        includes={signableDocuments(agreement)
-          .map((id) => SAFEGUARDS[id].label)
-          .join(' y ')}
-        canSignNow={reading.isReady}
+        documents={signableDocuments(agreement)}
+        canSignNow={reading.isReady && !isSigningOverdue(agreement, today)}
       />
     </>
   );

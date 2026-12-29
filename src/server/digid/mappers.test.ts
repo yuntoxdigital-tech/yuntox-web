@@ -68,7 +68,7 @@ it('sends the document as a form with numeric flags', async () => {
 });
 
 it('accepts the document number where the documentation and the sandbox put it', () => {
-  const created = { IdDocumento: 17388, UrlDocumento: 'https://digid.test/17388' };
+  const created = { IdDocumento: 1001, UrlDocumento: 'https://digid.example/1001' };
   expect(createdDocumentResponseSchema.parse({ Success: true, ...created })).toEqual(created);
   expect(createdDocumentResponseSchema.parse({ Success: true, Data: created })).toEqual(created);
 });
@@ -78,7 +78,7 @@ const DOCUMENTED = {
   success: true,
   message: 'Datos obtenidos correctamente',
   document: {
-    id: 38114,
+    id: 1002,
     name: 'TEST_doc',
     file: 'TEST_doc1234.pdf',
     created: '2026-05-12 12:07:04',
@@ -88,16 +88,16 @@ const DOCUMENTED = {
   },
   signatories: [
     {
-      id: 4419,
-      name: 'Juan Carlos García López',
+      id: 2003,
+      name: 'Persona Ficticia',
       attempt_kyc: 0,
       url_sign: 'https://digid.example/firma_autografa/token',
       status: 3,
       signature: {
         fecha: '2026-05-12 12:09:31',
         ipequipo: '203.0.113.45',
-        dispositivo: 'iOS/iPhone/26.5.2 (SDK)',
-        gps: 'Latitude: 19.432608 Longitude: -99.133209',
+        dispositivo: 'device',
+        gps: 'Latitude: 0.0 Longitude: 0.0',
       },
     },
   ],
@@ -105,17 +105,32 @@ const DOCUMENTED = {
 
 it('reads the documented example, leaving address, device and location behind', () => {
   expect(toSigningDocument(documentResponseSchema.parse(DOCUMENTED))).toEqual({
-    id: 38114,
+    id: 1002,
     status: 'completed',
     signatories: [
       {
-        id: 4419,
-        name: 'Juan Carlos García López',
+        id: 2003,
+        name: 'Persona Ficticia',
         signUrl: 'https://digid.example/firma_autografa/token',
         hasSigned: true,
+        signedAt: '2026-05-12T18:09:31.000Z',
       },
     ],
   });
+});
+
+it.each([
+  ['is missing', null],
+  ['has no date', { fecha: null }],
+  ['cannot be read', { fecha: '12/05/2026' }],
+  ['names a day that does not exist', { fecha: '2026-02-30 10:00:00' }],
+  ['names an hour that does not exist', { fecha: '2026-05-12 25:00:00' }],
+])('leaves the date out when the signature %s', (_, signature) => {
+  const [person] = DOCUMENTED.signatories;
+  const response = { ...DOCUMENTED, signatories: [{ ...person, signature }] };
+  const [signatory] = toSigningDocument(documentResponseSchema.parse(response)).signatories;
+  expect(signatory).toMatchObject({ hasSigned: true });
+  expect(signatory).not.toHaveProperty('signedAt');
 });
 
 it.each([

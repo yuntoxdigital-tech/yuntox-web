@@ -63,15 +63,17 @@ export async function signWithDigid(page: Page): Promise<void> {
   await page.route(/\/api\/signing/, async (route) => {
     const request = route.request();
     if (request.method() === 'POST') {
-      const { signers } = request.postDataJSON() as { signers: { party: string; name: string }[] };
+      const { signers, documents } = request.postDataJSON() as {
+        signers: { party: string; name: string }[];
+        documents: string[];
+      };
       session = {
         reference: 'fake',
         status: 'completed',
-        signers: signers.map(({ party, name }) => ({
-          party,
-          name,
-          signUrl: 'https://digid.example/firma',
-          hasSigned: true,
+        documents: documents.map((type) => ({
+          type,
+          status: 'completed',
+          signers: signers.map(({ party, name }) => ({ party, name, hasSigned: true })),
         })),
       };
     }

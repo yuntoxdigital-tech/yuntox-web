@@ -181,13 +181,15 @@ describe('15 days to pay', () => {
     expect(later.ok && paymentDueOn(later.value)).toBe('2026-12-16');
   });
 
-  // What is processing is waited for three days more: see data/payment-documents-rules.test.ts.
-  it('does not close what was paid or has no fee', () => {
-    for (const other of [
-      run(accepted, card),
-      run(draft(['officialId']), { type: 'send' }, { type: 'accept' }),
-    ])
-      expect(withExpiry(other, '2027-06-01')).toBe(other);
+  it('closes on the same day what was paid and never had documents to sign', () => {
+    const paid = run(accepted, card);
+    expect(withExpiry(paid, '2026-12-16')).toBe(paid);
+    expect(withExpiry(paid, '2026-12-17')).toMatchObject({ status: 'cancelled', closingReason: 'unpaid' });
+  });
+
+  it('does not close what has no fee', () => {
+    const free = run(draft(['officialId']), { type: 'send' }, { type: 'accept' });
+    expect(withExpiry(free, '2027-06-01')).toBe(free);
   });
 
   it('tells both people', () => {

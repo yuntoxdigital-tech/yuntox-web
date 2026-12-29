@@ -7,7 +7,7 @@ import { notifyError } from '@/shared/ui/notify-error';
 import { useForgetSigning } from '../data/signing-queries';
 import { SIGNING_MESSAGES } from './signing-messages';
 
-/** Explains why a prepared document disappeared, before offering a new one. */
+/** Explains why a prepared signing disappeared, before offering a new one. */
 export function EndedSigning({
   folio,
   error,
@@ -23,7 +23,7 @@ export function EndedSigning({
       <Notice tone="warning">{describeError(error, SIGNING_MESSAGES)}</Notice>
       {canRestart ? (
         <Button onClick={() => forget.mutate(undefined, { onError: (failure) => notifyError(failure) })}>
-          Preparar otro documento
+          Preparar la firma de nuevo
         </Button>
       ) : null}
     </div>

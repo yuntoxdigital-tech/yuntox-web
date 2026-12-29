@@ -16,10 +16,18 @@ interface InstallmentTableProps {
   isCollapsible?: boolean;
   /** Every row from the start, for who has to see the whole schedule. */
   isFull?: boolean;
+  /** Tells apart two schedules on the same screen. */
+  label?: string;
 }
 
 /** The layout depends on the width of the container, because the table also lives in half-page columns. */
-export function InstallmentTable({ quote, renderStatus, isCollapsible, isFull }: InstallmentTableProps) {
+export function InstallmentTable({
+  quote,
+  renderStatus,
+  isCollapsible,
+  isFull,
+  label = 'Tabla de pagos',
+}: InstallmentTableProps) {
   const { installments } = quote;
   const [visibleCount, setVisibleCount] = useState(isFull ? installments.length : INITIAL_ROWS);
   const [first] = installments;
@@ -31,7 +39,7 @@ export function InstallmentTable({ quote, renderStatus, isCollapsible, isFull }:
       {/* Focusable, so a schedule with very long amounts can be scrolled with the keyboard. */}
       <div
         role="region"
-        aria-label="Tabla de pagos"
+        aria-label={label}
         tabIndex={0}
         className="relative overflow-x-auto rounded-control border border-line"
       >
@@ -41,7 +49,7 @@ export function InstallmentTable({ quote, renderStatus, isCollapsible, isFull }:
             !first?.split && !hasStatus && '@min-[17.5rem]:text-xs',
           )}
         >
-          <caption className="sr-only">Tabla de pagos</caption>
+          <caption className="sr-only">{label}</caption>
           <thead className="bg-field text-left text-xs text-muted">
             <tr>
               <th scope="col" className={LEADING}>

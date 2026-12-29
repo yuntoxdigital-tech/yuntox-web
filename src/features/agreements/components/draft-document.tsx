@@ -7,7 +7,7 @@ import { DraftNotice } from '@/shared/ui/draft-notice';
 import { InstallmentTable } from '@/shared/ui/installment-table';
 import { KeyValues, type KeyValue } from '@/shared/ui/key-values';
 import { partyNames } from '../domain/party-names';
-import type { SafeguardId } from '../domain/safeguards';
+import { SAFEGUARDS, type SafeguardId } from '../domain/safeguards';
 import type { Agreement } from '../domain/types';
 
 /** The document as it can be read inside the web. Reaching its end, or showing it whole, counts as read. */
@@ -52,7 +52,7 @@ export function DraftDocument({
       <h3 className="font-bold">Cláusulas</h3>
       <p>Las cláusulas del documento están pendientes de la redacción y aprobación legal.</p>
       <h3 className="font-bold">Tabla de pagos</h3>
-      <InstallmentTable quote={quote} isFull />
+      <InstallmentTable quote={quote} isFull label={`Tabla de pagos: ${SAFEGUARDS[documentId].label}`} />
       <p ref={end} className="font-semibold">
         Fin del documento.
       </p>

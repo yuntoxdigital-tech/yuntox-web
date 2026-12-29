@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
-import type { SigningParty, SigningRequest } from '@/shared/domain/signing';
+import type { SignableDocument, SigningParty, SigningRequest } from '@/shared/domain/signing';
 import { AppError } from '@/shared/http/app-error';
 import { prepareOnce, readSession } from './prepare-document';
 import { referenceStore } from './reference-store';
@@ -28,8 +28,8 @@ export function usePrepareSigning(folio: string) {
   const queryClient = useQueryClient();
   return useMutation({
     meta: {
-      loadingMessage: 'Creando el documento en DIGID…',
-      successMessage: 'DIGID creó el documento. Ya se puede firmar.',
+      loadingMessage: 'Preparando la firma en DIGID…',
+      successMessage: 'DIGID preparó la firma. Ya se puede firmar.',
     },
     mutationFn: (request: SigningRequest) =>
       navigator.locks.request(`yuntox-signing-${folio}`, () => prepareOnce(folio, request)),
@@ -44,6 +44,25 @@ async function clearSession(queryClient: QueryClient, folio: string): Promise<vo
   queryClient.setQueriesData({ queryKey: sessionKey(folio) }, null);
 }
 
+/**
+ * Closes at DIGID the documents of an agreement that was cancelled, in the background: nobody waits for it. A
+ * failure is logged by the server and tried again the next time the agreement is opened.
+ */
+export const useCloseSigning = (folio: string, isCancelled: boolean): void => {
+  useQuery({
+    queryKey: ['signing-closure', folio],
+    queryFn: async () => {
+      const reference = referenceStore.read(folio);
+      if (reference) await signingClient.close(reference);
+      return null;
+    },
+    enabled: isCancelled,
+    retry: false,
+    gcTime: 0,
+    refetchOnWindowFocus: false,
+  });
+};
+
 /** Lets the person start again after a document ended. */
 export function useForgetSigning(folio: string) {
   const queryClient = useQueryClient();
@@ -57,8 +76,8 @@ export function useCancelSigning(folio: string) {
   const queryClient = useQueryClient();
   return useMutation({
     meta: {
-      loadingMessage: 'Cancelando el documento en DIGID…',
-      successMessage: 'DIGID confirmó la cancelación del documento.',
+      loadingMessage: 'Cancelando la firma en DIGID…',
+      successMessage: 'DIGID confirmó la cancelación de la firma.',
     },
     mutationFn: async (reference: string) => {
       await signingClient.cancel(reference);
@@ -76,11 +95,11 @@ export const useInviteSigner = (reference: string) =>
     mutationFn: (party: SigningParty) => signingClient.invite(reference, party),
   });
 
-export const useSignedPackage = (reference: string) =>
+export const useSignedPackage = (reference: string, type: SignableDocument) =>
   useMutation({
     meta: {
       loadingMessage: 'Descargando de DIGID el documento firmado…',
       successMessage: 'DIGID entregó el documento firmado.',
     },
-    mutationFn: () => signingClient.download(reference),
+    mutationFn: () => signingClient.download(reference, type),
   });

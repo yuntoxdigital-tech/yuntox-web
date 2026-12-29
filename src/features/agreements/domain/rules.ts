@@ -1,5 +1,5 @@
 import { IS_DEMO } from '@/shared/config/env';
-import type { SigningParty } from '@/shared/domain/signing';
+import { SIGNABLE_DOCUMENTS, type SignableDocument, type SigningParty } from '@/shared/domain/signing';
 import type { Installment } from '@/shared/domain/loan';
 import { addDays, businessDate, daysBetween, startOfDay, type IsoDate } from '@/shared/lib/dates';
 import { formalizationFee } from './formalization-fee';
@@ -30,7 +30,8 @@ export const isVerifiedWhenSigning = ({ safeguards }: Agreement, id: SafeguardId
   id === 'officialId' && ofKind(safeguards, 'document').length > 0;
 export const requiredEvidence = (agreement: Agreement): SafeguardId[] =>
   ofKind(agreement.safeguards, 'evidence').filter((id) => !isVerifiedWhenSigning(agreement, id));
-export const signableDocuments = ({ safeguards }: Agreement): SafeguardId[] => ofKind(safeguards, 'document');
+export const signableDocuments = ({ safeguards }: Agreement): SignableDocument[] =>
+  SIGNABLE_DOCUMENTS.filter((id) => safeguards.includes(id));
 export const needsGuarantor = ({ safeguards }: Agreement): boolean => safeguards.includes('guarantor');
 
 export const feeTotalCents = ({ safeguards, quote }: Agreement): number =>
@@ -202,13 +203,6 @@ export const ownPartyOf = ({ role, isInitiator }: Pick<Agreement, 'role' | 'isIn
   return isInitiator ? 'creator' : 'counterparty';
 };
 
-/**
- * Provisional: who asked for a loan has not confirmed receiving the money, so installments that the
- * other person registered do not take the cancellation away. Only a trust agreement runs without confirming it.
- */
-const isUnconfirmedRequest = (agreement: Agreement): boolean =>
-  agreement.role === 'borrower' && isRunning(agreement);
-
 /** Cancelling is possible until the service fee is paid. */
 export function canCancel(agreement: Agreement): boolean {
   const { feePaidWith, paymentPending } = agreement.progress;
@@ -217,8 +211,8 @@ export function canCancel(agreement: Agreement): boolean {
   const isUnpaidTrust =
     !isReinforced(agreement.safeguards) &&
     agreement.responderName !== undefined &&
-    (isUnconfirmedRequest(agreement) ||
-      (agreement.status === 'active' && agreement.progress.paidInstallments === 0));
+    agreement.status === 'active' &&
+    agreement.progress.paidInstallments === 0;
   if (isUnpaidTrust) return true;
   return ['draft', 'sent', 'adjustmentsRequested', 'accepted'].includes(agreement.status);
 }
@@ -260,28 +254,29 @@ export const RESPONSE_DAYS = 30;
 export const isExpired = ({ status, updatedAt }: Agreement, today: IsoDate): boolean =>
   status === 'sent' && daysBetween(businessDate(new Date(updatedAt)), today) > RESPONSE_DAYS;
 
-/** Days to pay for the service, from the acceptance. */
+/** Days to complete the formalization, payment and signatures, from the acceptance. */
 export const PAYMENT_DAYS = 15;
 
-/** Last day to pay, or null when there is nothing to pay or nobody knows when it was accepted. */
+/** Last day to pay, and to sign, or null when there is nothing to pay or nobody knows when it was accepted. */
 export function paymentDueOn(agreement: Agreement): IsoDate | null {
   const acceptance = agreement.events.findLast(({ type }) => type === 'accept');
   if (!acceptance || feeTotalCents(agreement) === 0) return null;
   return addDays(businessDate(new Date(acceptance.at)), PAYMENT_DAYS);
 }
 
-/** Days a payment that was started in time may still take to be confirmed, after the last day to pay. */
-export const PROCESSING_DAYS = 3;
-
-/** The last day the agreement waits for the money, or null when nothing is waited for. */
-function lastPaymentDay(agreement: Agreement): IsoDate | null {
-  if (agreement.status !== 'accepted' || isFeeSettled(agreement)) return null;
+/**
+ * The last day the agreement waits by its dates alone, or null when it does not. With documents to sign, only the
+ * signing provider knows whether they were signed in time.
+ */
+function lastDayWaited(agreement: Agreement): IsoDate | null {
+  if (agreement.status !== 'accepted') return null;
   const due = paymentDueOn(agreement);
-  return due && agreement.progress.paymentPending ? addDays(due, PROCESSING_DAYS) : due;
+  if (!isFeeSettled(agreement)) return due;
+  return isDocumentPrepared(agreement) || isFullySigned(agreement) ? null : due;
 }
 
-export function isPaymentExpired(agreement: Agreement, today: IsoDate): boolean {
-  const last = lastPaymentDay(agreement);
+export function isFormalizationExpired(agreement: Agreement, today: IsoDate): boolean {
+  const last = lastDayWaited(agreement);
   return last !== null && today > last;
 }
 
@@ -303,7 +298,7 @@ export const withExpiry = (agreement: Agreement, today: IsoDate): Agreement => {
       'expired',
       addDays(businessDate(new Date(agreement.updatedAt)), RESPONSE_DAYS + 1),
     );
-  const last = isPaymentExpired(agreement, today) ? lastPaymentDay(agreement) : null;
+  const last = isFormalizationExpired(agreement, today) ? lastDayWaited(agreement) : null;
   return last ? closedBy(agreement, 'unpaid', addDays(last, 1)) : agreement;
 };
 
@@ -331,7 +326,7 @@ export const counterpartName = ({
 
 /** What people see: late or expired as soon as a date passes, even if nobody marked it. */
 export const currentStatus = (agreement: Agreement, today: IsoDate): AgreementStatus => {
-  if (isExpired(agreement, today) || isPaymentExpired(agreement, today)) return 'cancelled';
+  if (isExpired(agreement, today) || isFormalizationExpired(agreement, today)) return 'cancelled';
   return isNextInstallmentOverdue(agreement, today) ? 'late' : agreement.status;
 };
 
@@ -366,20 +361,10 @@ export const canForgetEvidence = (agreement: Agreement): boolean =>
   !keepsEvidence(agreement) && actsAs(agreement, 'borrower');
 export const canReviewDocuments = (agreement: Agreement): boolean =>
   acceptsEvidence(agreement) && actsAs(agreement, 'lender');
-/**
- * A trust request runs as soon as it is accepted, so who asked for the loan confirms the money before any
- * installment is registered. Otherwise registering them all would leave no way to cancel.
- */
-export const isAwaitingReceipt = (agreement: Agreement): boolean =>
-  agreement.status === 'active' &&
-  !isReinforced(agreement.safeguards) &&
-  creatorRole(agreement) === 'borrower' &&
-  agreement.progress.paidInstallments === 0 &&
-  !agreement.events.some(({ type }) => type === 'confirmDisbursement');
 export const canRegisterPayment = (agreement: Agreement): boolean =>
-  isRunning(agreement) && !isAwaitingReceipt(agreement) && actsAs(agreement, 'lender');
+  isRunning(agreement) && actsAs(agreement, 'lender');
 export const canConfirmDisbursement = (agreement: Agreement): boolean =>
-  (agreement.status === 'formalized' || isAwaitingReceipt(agreement)) && actsAs(agreement, 'borrower');
+  agreement.status === 'formalized' && actsAs(agreement, 'borrower');
 
 /** Answering belongs to who was invited. */
 export const canAnswer = (agreement: Agreement): boolean =>

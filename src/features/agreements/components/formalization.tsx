@@ -13,7 +13,7 @@ import { Card } from '@/shared/ui/card';
 import { Notice } from '@/shared/ui/notice';
 import { PageHeader } from '@/shared/ui/page-header';
 import { formalizationStep } from '../domain/formalization-step';
-import { canFormalize, canOperate } from '../domain/rules';
+import { canFormalize, canOperate, currentStatus } from '../domain/rules';
 import type { Agreement } from '../domain/types';
 import { DocumentDownloads } from './document-downloads';
 import { GuarantorCard } from './guarantor-card';
@@ -32,9 +32,9 @@ interface FormalizationProps {
 export function Formalization({ agreement, SignatureStep = SignaturesCard }: FormalizationProps) {
   const router = useRouter();
   const action = useAgreementAction(agreement);
-  const { folio, status, quote } = agreement;
+  const { folio, quote } = agreement;
   const isParty = canOperate(agreement);
-  const isAvailable = status === 'accepted';
+  const isAvailable = currentStatus(agreement, businessDate()) === 'accepted';
   const step = formalizationStep(agreement, businessDate());
   // The page keeps its content while the confirmation just made here navigates to the detail.
   if (!isAvailable && !action.isBusy) return <UnavailableStep folio={folio} />;

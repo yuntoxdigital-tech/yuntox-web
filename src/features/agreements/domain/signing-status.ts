@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { SIGNING_PARTIES, type SigningParty } from '@/shared/domain/signing';
+import { documentSchema, SIGNING_PARTIES, type SigningParty } from '@/shared/domain/signing';
 import { orAbsent } from './or-absent';
 
 const party = z.enum(SIGNING_PARTIES);
@@ -28,7 +28,7 @@ export const signingStatusSchema = z.object({
   dueOn: orAbsent(z.iso.date()),
   documents: z.array(
     z.object({
-      id: z.enum(['loanContract', 'promissoryNote']),
+      id: documentSchema,
       state: z.enum(STATES),
       reason: orAbsent(z.string()),
       signers: z.array(signerSchema),

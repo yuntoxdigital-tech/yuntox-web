@@ -28,6 +28,7 @@ const SERVER_ONLY: readonly AgreementCommand['type'][] = [
   'failPayment',
   'prepareDocuments',
   'voidDocuments',
+  'expireSigning',
   'sign',
   'formalize',
 ];

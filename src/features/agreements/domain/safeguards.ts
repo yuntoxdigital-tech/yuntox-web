@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { DOCUMENT_NAMES } from '@/shared/domain/signing';
 
 export const SAFEGUARD_IDS = [
   'officialId',
@@ -36,13 +37,13 @@ export const SAFEGUARDS: Readonly<Record<SafeguardId, Safeguard>> = {
     kind: 'evidence',
   },
   loanContract: {
-    label: 'Contrato de mutuo con interés',
+    label: DOCUMENT_NAMES.loanContract.label,
     detail: 'Firma electrónica al formalizar',
     tier: 'reinforced',
     kind: 'document',
   },
   promissoryNote: {
-    label: 'Pagaré mercantil digital',
+    label: DOCUMENT_NAMES.promissoryNote.label,
     detail: 'Firma electrónica al formalizar',
     tier: 'reinforced',
     kind: 'document',

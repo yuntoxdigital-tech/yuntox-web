@@ -95,6 +95,16 @@ describe('2. signatures belong to their document', () => {
     for (const party of rules.requiredSignatures(again)) expect(rules.canSign(again, party)).toBe(true);
   });
 
+  it('are dated by the provider only between the preparation and now', () => {
+    const later = '2099-01-01T00:00:00.000Z';
+    const signedOn = (signedAt?: string) =>
+      run(prepared(), { type: 'sign', party: 'creator', signedAt }).events.at(-1)?.signedAt;
+    expect(signedOn(NOW)).toBe(NOW);
+    expect(signedOn(new Date(Date.parse(NOW) - 60_000).toISOString())).toBeUndefined();
+    expect(signedOn(later)).toBeUndefined();
+    expect(signedOn()).toBeUndefined();
+  });
+
   it('are dropped by another document, and the guarantor can record both steps', () => {
     const signed = run(prepared(), { type: 'sign', party: 'creator' });
     const other = asAval(signed, { type: 'prepareDocuments', document: 'doc-2' });

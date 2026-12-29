@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   signingSessionSchema,
+  type SignableDocument,
   type SigningParty,
   type SigningRequest,
   type SigningSession,
@@ -37,6 +38,13 @@ export const signingClient = {
     }),
   cancel: (reference: string): Promise<void> =>
     serverRequest(pathOf(reference), { method: 'DELETE', schema: z.void(), timeoutMs: OPERATION_TIMEOUT_MS }),
-  download: (reference: string): Promise<Blob> =>
-    serverFile(`${pathOf(reference)}/package`, OPERATION_TIMEOUT_MS),
+  /** For an agreement that ended: cancels what is still open, even if somebody signed. */
+  close: (reference: string): Promise<void> =>
+    serverRequest(`${pathOf(reference)}?agreement=ended`, {
+      method: 'DELETE',
+      schema: z.void(),
+      timeoutMs: OPERATION_TIMEOUT_MS,
+    }),
+  download: (reference: string, type: SignableDocument): Promise<Blob> =>
+    serverFile(`${pathOf(reference)}/package?document=${type}`, OPERATION_TIMEOUT_MS),
 };

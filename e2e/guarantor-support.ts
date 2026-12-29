@@ -6,8 +6,11 @@ import { accept, name, openAs, OTHER, OWNER, share, THIRD } from './two-accounts
 export const AVAL_PASSWORD = 'Aval2026!';
 
 /** The lender shares, the borrower accepts naming its guarantor, and the lender pays. */
-export async function inviteGuarantor(page: Page): Promise<{ folio: string; invitation: string }> {
-  const { path, folio } = await share(page, ['Aval - Obligado solidario']);
+export async function inviteGuarantor(
+  page: Page,
+  safeguards: readonly string[] = [],
+): Promise<{ folio: string; invitation: string }> {
+  const { path, folio } = await share(page, ['Aval - Obligado solidario', ...safeguards]);
   await openAs(page, OTHER, path);
   await name(page).fill('Daniela García');
   await page.getByLabel('Nombre completo del aval').fill('Persona Aval');
@@ -80,8 +83,8 @@ export async function deliverProof(page: Page): Promise<void> {
 }
 
 /** Everything the guarantor does, ending where the lender prepares the signature. */
-export async function reachSignature(page: Page): Promise<string> {
-  const { folio, invitation } = await inviteGuarantor(page);
+export async function reachSignature(page: Page, safeguards: readonly string[] = []): Promise<string> {
+  const { folio, invitation } = await inviteGuarantor(page, safeguards);
   await openInvitation(page, invitation);
   await confirmPhone(page);
   await acceptGuarantee(page);

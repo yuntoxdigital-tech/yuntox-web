@@ -2,8 +2,8 @@
 export const SIGNING_MESSAGES: Record<string, string> = {
   'signing-off': 'La firma con DIGID no está configurada en este ambiente.',
   'signing-not-found': 'El documento ya no está disponible.',
-  'signing-cancelled': 'El documento se canceló y sus enlaces ya no funcionan.',
-  'signing-started': 'El documento ya tiene al menos una firma y no se puede cancelar.',
+  'signing-cancelled': 'La firma se canceló y sus enlaces ya no funcionan.',
+  'signing-started': 'Ya hay al menos una firma y no se puede cancelar.',
   'signing-credentials': 'DIGID rechazó las credenciales del servicio. Contacta al equipo de YUNTOX.',
   'signing-rejected': 'DIGID rechazó la operación. Revisa los datos e inténtalo de nuevo.',
   'signing-timeout': 'DIGID no respondió a tiempo. Inténtalo de nuevo en unos minutos.',

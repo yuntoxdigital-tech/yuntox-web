@@ -173,17 +173,17 @@ describe('a payment in process has a way out', () => {
     expect((await payments.resolve(token)).state).toBe('paid');
   });
 
-  it('is waited for three days after the last day to pay, and then the agreement closes', async () => {
+  it('closes with the last day to pay, and a later confirmation is refused', async () => {
     const { signInAs, run } = await setUp();
     signInAs(OWNER);
     const processing = await run({ type: 'startPayment' });
     const due = addDays(businessDate(), 15);
-    expect(withExpiry(processing, addDays(due, 3)).status).toBe('accepted');
-    expect(withExpiry(processing, addDays(due, 4))).toMatchObject({
+    expect(withExpiry(processing, due).status).toBe('accepted');
+    expect(withExpiry(processing, addDays(due, 1))).toMatchObject({
       status: 'cancelled',
       closingReason: 'unpaid',
     });
-    const late = `${addDays(due, 10)}T18:00:00.000Z`;
+    const late = `${addDays(due, 2)}T18:00:00.000Z`;
     expect(applyCommand(processing, { type: 'payFee', method: 'card' }, late).ok).toBe(false);
   });
 

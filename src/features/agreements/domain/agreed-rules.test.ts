@@ -4,7 +4,6 @@ import { applyCommand, createDraft, type AgreementCommand } from './lifecycle';
 import { asCounterparty, asGuarantor } from './participation';
 import * as rules from './rules';
 import type { SafeguardId } from './safeguards';
-import { viewOf } from './stage';
 import type { Agreement, CreatorRole } from './types';
 
 const NOW = '2026-12-01T18:00:00.000Z';
@@ -63,30 +62,16 @@ describe('history', () => {
   });
 });
 
-describe('a trust request: the money is confirmed before any installment', () => {
-  // The lender started nothing here: who asked for the loan is the initiator.
+describe('a trust request', () => {
   const active = answered([], 'borrower');
-  const asLender = asCounterparty(active);
 
-  it('takes no installment until who borrows confirms, so it can still cancel', () => {
+  it('takes installments as soon as it is accepted, and then it cannot be cancelled', () => {
+    const asLender = asCounterparty(active);
     expect(active.status).toBe('active');
-    expect(rejects(asLender, register)).toBe(true);
     expect(rules.canCancel(active)).toBe(true);
-    expect(rejects(asLender, receive)).toBe(true);
-    const confirmed = run(active, receive);
-    expect(confirmed.status).toBe('active');
-    expect(rejects(confirmed, receive)).toBe(true);
-    expect(rules.canRegisterPayment(asCounterparty(confirmed))).toBe(true);
-  });
-
-  it('asks who borrows for the confirmation and tells who lends to wait for it', () => {
-    expect(viewOf(active, '2026-12-01').action).toBe('confirmDisbursement');
-    expect(viewOf(asLender, '2026-12-01').action).toBeNull();
-    expect(viewOf(asLender, '2026-12-01').line).toMatch(/^Falta que .+ confirme que recibió el dinero$/);
-  });
-
-  it('asks nothing of a trust proposal', () => {
-    expect(rules.canRegisterPayment(answered([]))).toBe(true);
+    expect(rejects(active, receive)).toBe(true);
+    expect(rules.canRegisterPayment(asLender)).toBe(true);
+    expect(rules.canCancel(asCounterparty(run(asLender, register)))).toBe(false);
   });
 });
 

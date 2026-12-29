@@ -109,6 +109,7 @@ const EVENT_LABELS: Record<
   },
   prepareDocuments: () => 'Documentos listos para firmar',
   voidDocuments: () => 'El documento anterior dejó de valer y sus firmas ya no cuentan',
+  expireSigning: () => 'Cancelado sin completar la formalización',
   formalize: () => 'Acuerdo formalizado',
   confirmData: () => 'Datos confirmados',
   confirmDisbursement: () => 'Entrega del dinero confirmada',

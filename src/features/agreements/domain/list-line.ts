@@ -22,7 +22,7 @@ function acceptedLine(agreement: Agreement, today: IsoDate): string | null {
 
 function runningLine(agreement: Agreement, today: IsoDate): string | null {
   const next = rules.nextInstallment(agreement);
-  if (!next || rules.isAwaitingReceipt(agreement)) return null;
+  if (!next) return null;
   const amount = formatMoney(next.paymentCents);
   if (rules.isNextInstallmentOverdue(agreement, today)) {
     const days = daysBetween(next.date, today);

@@ -67,12 +67,16 @@ export function signingFacts(agreement: Agreement): Fact[] {
   return facts;
 }
 
+/** When it was cancelled, by somebody or because the formalization was not completed in time. */
+const cancellations = ({ closingReason, updatedAt, events }: Agreement): string[] =>
+  closingReason === 'unpaid'
+    ? [updatedAt]
+    : events.filter(({ type }) => type === 'cancel').map(({ at }) => at);
+
 /** The guarantor is told about its signature and when the agreement is cancelled. */
 export function guarantorFacts(agreement: Agreement): Fact[] {
   return [
     ...signingFacts(agreement),
-    ...agreement.events
-      .filter(({ type }) => type === 'cancel')
-      .map(({ at }) => ({ kind: 'guarantorCancelled' as const, at })),
+    ...cancellations(agreement).map((at) => ({ kind: 'guarantorCancelled' as const, at })),
   ];
 }

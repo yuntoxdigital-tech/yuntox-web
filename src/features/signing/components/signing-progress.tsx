@@ -1,10 +1,9 @@
 'use client';
 
-import type { SigningParty, SigningSession } from '@/shared/domain/signing';
+import { peopleOf, type SigningParty, type SigningSession } from '@/shared/domain/signing';
 import { Notice } from '@/shared/ui/notice';
 import { CancelSigningButton } from './cancel-signing-button';
-import { OwnSignatureButton } from './own-signature-button';
-import { SignedPackageButton } from './signed-package-button';
+import { DocumentItem } from './document-item';
 import { SignerItem, type SignerDetail } from './signer-item';
 
 interface SigningProgressProps {
@@ -22,33 +21,47 @@ interface SigningProgressProps {
 
 export function SigningProgress(props: SigningProgressProps) {
   const { session, folio, isOutdated, ownParty, isPreparer, canSignNow, details } = props;
-  const { reference, signers, status } = session;
-  const hasStarted = signers.some(({ hasSigned }) => hasSigned);
+  const { reference, documents, status } = session;
+  const hasStarted = documents.some(({ signers }) => signers.some(({ hasSigned }) => hasSigned));
   const order = details.map(({ party }) => party);
-  const listed = [...signers].sort((one, other) => order.indexOf(one.party) - order.indexOf(other.party));
-  const own = signers.find(({ party }) => party === ownParty);
+  const listed = peopleOf(session).sort(
+    (one, other) => order.indexOf(one.party) - order.indexOf(other.party),
+  );
+  const next = documents.find(({ signers }) =>
+    signers.some(({ party, hasSigned }) => party === ownParty && !hasSigned),
+  );
   return (
     <div className="space-y-4">
       <ul className="divide-y divide-line">
-        {listed.map((signer) => (
+        {listed.map((person) => (
           <SignerItem
-            key={signer.party}
+            key={person.party}
             reference={reference}
-            signer={signer}
-            detail={details.find(({ party }) => party === signer.party)}
-            isOwn={signer.party === ownParty}
+            person={person}
+            isPartial={person.missing.length > 0 && person.missing.length < documents.length}
+            detail={details.find(({ party }) => party === person.party)}
+            isOwn={person.party === ownParty}
             canInvite={isPreparer}
           />
         ))}
       </ul>
-      {own ? <OwnSignatureButton signer={own} canSignNow={canSignNow} /> : null}
+      <div className="divide-y divide-line">
+        {documents.map((document) => (
+          <DocumentItem
+            key={document.type}
+            reference={reference}
+            folio={folio}
+            document={document}
+            ownParty={ownParty}
+            canSignNow={canSignNow}
+            isNext={document === next}
+          />
+        ))}
+      </div>
       {status === 'completed' ? (
-        <>
-          <Notice tone="success">Todas las personas firmaron.</Notice>
-          <SignedPackageButton reference={reference} folio={folio} />
-        </>
+        <Notice tone="success">Todas las personas firmaron.</Notice>
       ) : (
-        <p className="text-sm text-muted">
+        <p role="status" className="text-sm text-muted">
           {isOutdated
             ? 'No pudimos actualizar el avance. Seguimos intentando.'
             : 'El avance se actualiza solo mientras esta página está abierta.'}

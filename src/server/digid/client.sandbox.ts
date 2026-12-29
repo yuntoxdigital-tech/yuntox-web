@@ -53,4 +53,6 @@ it('sends a document to two people and cancels it', { timeout: 60_000 }, async (
   }
   await client.cancelDocument(documentId);
   await expect(client.getDocument(documentId)).resolves.toMatchObject({ status: 'cancelled' });
+  // The service relies on this answer to take a second cancellation as done.
+  await expect(client.cancelDocument(documentId)).rejects.toMatchObject({ context: { status: 404 } });
 });

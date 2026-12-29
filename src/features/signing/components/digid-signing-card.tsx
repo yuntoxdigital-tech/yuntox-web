@@ -3,7 +3,13 @@
 import type { UseQueryResult } from '@tanstack/react-query';
 import { useEffect, useRef } from 'react';
 import type { LoanTerms } from '@/shared/domain/loan';
-import type { SigningParty, SigningRequest, SigningSession } from '@/shared/domain/signing';
+import {
+  DOCUMENT_NAMES,
+  type SignableDocument,
+  type SigningParty,
+  type SigningRequest,
+  type SigningSession,
+} from '@/shared/domain/signing';
 import { afterLoading, isLoaderOpen } from '@/shared/ui/after-loading';
 import { Card } from '@/shared/ui/card';
 import { QueryState } from '@/shared/ui/query-state';
@@ -24,8 +30,7 @@ interface DigidSigningCardProps {
   isEnabled: boolean;
   ownParty: SigningParty;
   isPreparer: boolean;
-  /** The documents that one signature covers, by name. */
-  includes: string;
+  documents: SignableDocument[];
   canSignNow: boolean;
   title: string;
   details: readonly SignerDetail[];
@@ -36,7 +41,7 @@ export function DigidSigningCard({
   folio,
   ownParty,
   isPreparer,
-  includes,
+  documents,
   canSignNow,
   title,
   details,
@@ -53,7 +58,7 @@ export function DigidSigningCard({
     <Card
       title={title}
       titleRef={heading}
-      description={`Se firma: ${includes}. Ambiente de pruebas de DIGID, sin validez jurídica.`}
+      description={`Se firma: ${documents.map((type) => DOCUMENT_NAMES[type].label).join(' y ')}. Ambiente de pruebas de DIGID, sin validez jurídica.`}
     >
       {hasEnded(query.error) ? (
         <EndedSigning folio={folio} error={query.error} canRestart={isPreparer} />
@@ -71,7 +76,7 @@ export function DigidSigningCard({
                 details={details}
               />
             ) : (
-              <PrepareSigningForm folio={folio} {...form} />
+              <PrepareSigningForm folio={folio} documents={documents} {...form} />
             )
           }
         </QueryState>

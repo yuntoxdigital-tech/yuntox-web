@@ -1,4 +1,3 @@
-import type { SigningParty } from '@/shared/domain/signing';
 import { displayName, type LoanQuote } from '@/shared/domain/loan';
 import { businessDate } from '@/shared/lib/dates';
 import { fail, ok, type Result } from '@/shared/lib/result';
@@ -8,6 +7,7 @@ import { DOCUMENT_HANDLERS, type DocumentCommand } from './document-commands';
 import { isForThisRole, namesPartyPhone } from './command-guards';
 import { eventsOf } from './command-events';
 import * as rules from './rules';
+import { SIGNING_HANDLERS, type SigningCommand } from './signing-commands';
 import { guarantorContactSchema, isReinforced, withRequired, type GuarantorContact } from './safeguards';
 import type {
   Agreement,
@@ -44,10 +44,7 @@ export type AgreementCommand =
   /** The guarantor withdrew the consent to use what shows who it is. */
   | { type: 'withdrawGuarantorProof' }
   | { type: 'payFee'; method: Exclude<PaymentMethod, 'waived'> }
-  | { type: 'sign'; party: SigningParty }
-  /** The signing provider has a document to sign, or the one it had ended without everybody signing. */
-  | { type: 'prepareDocuments'; document: string }
-  | { type: 'voidDocuments' }
+  | SigningCommand
   | { type: 'formalize' }
   | { type: 'confirmData' }
   | { type: 'confirmDisbursement' }
@@ -241,18 +238,7 @@ const HANDLERS: { [Type in CommandType]: Handler<Type> } = {
           : {}),
       });
     }),
-  sign: (agreement, { party }) =>
-    when(rules.canSign(agreement, party), () =>
-      withProgress(agreement, { signatures: [...agreement.progress.signatures, party] }),
-    ),
-  prepareDocuments: (agreement, { document }) =>
-    when(rules.canPrepareDocuments(agreement) && agreement.progress.document !== document, () =>
-      withProgress(agreement, { document, signatures: [] }),
-    ),
-  voidDocuments: (agreement) =>
-    when(agreement.status === 'accepted' && rules.isDocumentPrepared(agreement), () =>
-      withProgress(agreement, { document: undefined, signatures: [] }),
-    ),
+  ...SIGNING_HANDLERS,
   formalize: (agreement) => when(rules.canFormalize(agreement), () => ({ status: 'formalized' })),
   // The borrower confirms its data before the documents, and it is recorded.
   confirmData: (agreement) =>
