@@ -34,9 +34,9 @@ const VARIANTS: Record<ChoiceVariant, string> = {
   filter: 'rounded-full border-control bg-white hover:bg-field has-checked:border-ink has-checked:bg-popular',
   segmented:
     // A basis in rem: with large text they take a row each instead of cutting a word.
-    'grow basis-24 rounded-control border-control bg-white hover:bg-field has-checked:border-primary has-checked:bg-primary has-checked:text-white',
+    'grow basis-28 rounded-control border-control bg-white hover:bg-field has-checked:border-primary has-checked:bg-primary has-checked:text-white',
   cards:
-    'flex-1 basis-32 flex-col items-start! rounded-control border-control bg-white py-3 text-left hover:bg-field has-checked:border-primary has-checked:bg-violet',
+    'flex-1 basis-40 flex-col items-start! rounded-control border-control bg-white py-3 text-left hover:bg-field has-checked:border-primary has-checked:bg-violet',
 };
 
 /** Native radio buttons drawn as chips: arrow keys and form registration work for free. */
